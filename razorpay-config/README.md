@@ -29,6 +29,8 @@ Then rebuild `orderin_admin` and redeploy the Razorpay functions (`npm run deplo
 
 `node razorpay-config/sync.js --check` reports any file that is missing or out of date. Neither command ever writes a file that git would track.
 
+Both scripts also work in a plain copy of the folder with no `.git` (a zip or OneDrive copy). There, `sync.js` writes only the file names `.gitignore` covers (`razorpay.env`, `.env`, `.env.local`, `.secret.local`), and `check-secrets.js --all` scans every file on disk except `node_modules`, `dist`, `build` and `coverage`.
+
 ## Stopping leaks before they're pushed
 
 `.githooks/pre-commit` runs `scripts/check-secrets.js` on every commit. It blocks the commit if the staged changes contain:

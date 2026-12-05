@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import path from 'node:path'
+import os from 'node:os'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 
 // cacheDir is moved outside the OneDrive-synced project folder: OneDrive's
@@ -17,5 +19,5 @@ export default defineConfig(({ mode }) => ({
     loader: 'jsx',
     include: /src\/.*\.[jt]sx?$/,
   },
-  cacheDir: 'C:/Users/HP/AppData/Local/Temp/vite-cache/order_clients-Maroon',
+  cacheDir: path.join(os.tmpdir(), 'vite-cache', 'order_clients-Green'),
 }))

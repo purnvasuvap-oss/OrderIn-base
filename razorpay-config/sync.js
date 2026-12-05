@@ -54,7 +54,21 @@ const upsertEnv = (file, values) => {
   fs.writeFileSync(file, text);
 };
 
+const IN_GIT = (() => {
+  try {
+    execFileSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: ROOT, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+// Outside a git checkout (e.g. a zip/OneDrive copy) git can't answer, so only
+// allow the exact file names the repo's .gitignore covers. They then stay
+// ignored if the folder is later put under git.
+const KNOWN_IGNORED = /(^|[\\/])(razorpay\.env|\.env|\.env\.local|\.secret\.local)$/;
+
 const isIgnored = (file) => {
+  if (!IN_GIT) return KNOWN_IGNORED.test(file);
   try {
     execFileSync('git', ['check-ignore', '-q', file], { cwd: ROOT, stdio: 'ignore' });
     return true;

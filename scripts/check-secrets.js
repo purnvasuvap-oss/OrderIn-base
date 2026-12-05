@@ -10,11 +10,37 @@
 'use strict';
 
 const { execFileSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 const ALL = process.argv.includes('--all');
-const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const git = (args, opts = {}) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, ...opts });
+
+// Works in a git checkout and in a plain copy of the folder (no .git).
+let ROOT;
+let IN_GIT = true;
+try {
+  ROOT = git(['rev-parse', '--show-toplevel'], { stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+} catch {
+  IN_GIT = false;
+  ROOT = path.resolve(__dirname, '..');
+}
+if (!IN_GIT && !ALL) {
+  console.log('Not a git repository, so nothing is staged. Use --all to scan every file.');
+  process.exit(0);
+}
+
+/** Every file under ROOT, skipping dependency/build folders (non-git mode). */
+const walk = (dir, out = []) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isSymbolicLink()) continue;
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (!/^(node_modules|\.git|dist|build|coverage|\.firebase)$/.test(e.name)) walk(full, out);
+    } else out.push(path.relative(ROOT, full));
+  }
+  return out;
+};
 
 const FORBIDDEN_FILES = [
   { re: /(^|\/)\.env(\.[^/]*)?$/, why: '.env files hold real keys', allow: /\.env\.example$/ },
@@ -37,15 +63,21 @@ const PATTERNS = [
 // Generated / vendored output that is never hand-written.
 const SKIP = /(^|\/)(node_modules|dist|build|coverage|\.firebase)\/|\.(png|jpe?g|gif|webp|ico|pdf|woff2?|ttf|mp4|zip)$|package-lock\.json$/i;
 
-const files = ALL
-  ? git(['ls-files']).split('\n').filter(Boolean)
-  : git(['diff', '--cached', '--name-only', '--diff-filter=ACMR']).split('\n').filter(Boolean);
+const files = !IN_GIT
+  ? walk(ROOT)
+  : ALL
+    ? git(['ls-files']).split('\n').filter(Boolean)
+    : git(['diff', '--cached', '--name-only', '--diff-filter=ACMR']).split('\n').filter(Boolean);
 
 const findings = [];
 for (const file of files) {
   const posix = file.split(path.sep).join('/');
-  for (const f of FORBIDDEN_FILES) {
-    if (f.re.test(posix) && !(f.allow && f.allow.test(posix))) findings.push({ file: posix, line: 0, why: f.why });
+  const forbidden = FORBIDDEN_FILES.find((f) => f.re.test(posix) && !(f.allow && f.allow.test(posix)));
+  if (forbidden) {
+    // In git, a tracked/staged key file is a leak. Without git these are the
+    // local, gitignored places keys are *supposed* to live, so skip them.
+    if (IN_GIT) findings.push({ file: posix, line: 0, why: forbidden.why });
+    continue;
   }
   if (SKIP.test(posix)) continue;
   let text;
@@ -53,7 +85,7 @@ for (const file of files) {
     // --all reads the working tree (fast, and sees uncommitted fixes);
     // the hook reads the staged copy, which is what will be committed.
     text = ALL
-      ? require('fs').readFileSync(path.join(ROOT, posix), 'utf8')
+      ? fs.readFileSync(path.join(ROOT, posix), 'utf8')
       : git(['show', `:${posix}`], { stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
     continue;
@@ -71,7 +103,7 @@ for (const file of files) {
 }
 
 if (findings.length === 0) {
-  console.log(`✔ No secrets found in ${files.length} ${ALL ? 'tracked' : 'staged'} file(s).`);
+  console.log(`✔ No secrets found in ${files.length} ${!IN_GIT ? '' : ALL ? 'tracked ' : 'staged '}file(s).`);
   process.exit(0);
 }
 console.error('✖ Possible secrets found. Nothing was committed.\n');
