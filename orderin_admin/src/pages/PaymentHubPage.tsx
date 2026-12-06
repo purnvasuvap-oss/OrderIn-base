@@ -17,10 +17,9 @@ interface CustomerData {
 interface RestaurantData {
   Restaurant_name?: string;
   code?: string;
-  IFSC?: string;
-  ifscCode?: string;
-  account?: string;
-  accountNumber?: string;
+  // Whether the restaurant's bank details are set. The details themselves
+  // live in Restaurant/{id}/private/bank and never reach this page.
+  bankConfigured?: boolean;
   [key: string]: unknown;
 }
 
@@ -222,7 +221,7 @@ export const PaymentHubPage = () => {
 
   // Restaurant name from params (for embedded use)
   const restaurantNameParam = searchParams.get('restaurantName');
-  const ifscParam = searchParams.get('ifscCode');
+  const bankConfiguredParam = searchParams.get('bankConfigured') === '1';
 
   const restaurant = restaurantId ? getRestaurantById(restaurantId) : null;
 
@@ -246,10 +245,7 @@ export const PaymentHubPage = () => {
             setRestaurantData({
               Restaurant_name: paymentData.restaurantName,
               code: paymentData.restaurantId,
-              IFSC: paymentData.ifscCode,
-              ifscCode: paymentData.ifscCode,
-              account: paymentData.accountNumber,
-              accountNumber: paymentData.accountNumber,
+              bankConfigured: paymentData.bankConfigured === true,
             } as RestaurantData);
             addDebugLog(`✓ Loaded restaurant from localStorage: ${paymentData.restaurantName}`);
           }
@@ -819,7 +815,7 @@ export const PaymentHubPage = () => {
                       {!restaurantNameParam && (
                         <p>Code: {restaurantData?.code || restaurant?.code}</p>
                       )}
-                      {(restaurantData?.IFSC || restaurantData?.ifscCode || ifscParam) && (
+                      {(restaurantData?.bankConfigured || bankConfiguredParam) && (
                         <p style={{ color: '#64748b', fontSize: '0.75rem' }}>Account Details: Configured</p>
                       )}
                     </div>

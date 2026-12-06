@@ -315,8 +315,8 @@ function Payments({ onBackClick }) {
               useProvidedTax: true, // Tell embedded page: don't recalculate, use this tax value
               restaurantId: APP_RESTAURANT_ID,
               restaurantName: restaurantData.Restaurant_name || 'Restaurant',
-              ifscCode: restaurantData.IFSC || '',
-              accountNumber: restaurantData.account || '',
+              // Only whether bank details exist; the details themselves stay private.
+              bankConfigured: Boolean(restaurantData.bankDetailsSet || restaurantData.IFSC),
               paymentMethod: selectedPayment,
               customerPhone: phoneNumber,
               timestamp: new Date().toISOString()

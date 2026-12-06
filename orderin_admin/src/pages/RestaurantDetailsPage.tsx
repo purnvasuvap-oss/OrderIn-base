@@ -8,6 +8,7 @@ import { Badge } from '../components/Badge';
 import { DataTable } from '../components/DataTable';
 import { Modal } from '../components/Modal';
 import { PlatformFeeCard } from '../components/PlatformFeeCard';
+import { loadBankDetails, type BankDetails } from '../lib/bankDetails';
 import { format } from 'date-fns';
 import { DollarSign, TrendingUp, Zap, Activity, ChevronLeft, Eye, EyeOff, Plus, KeyRound, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -63,6 +64,12 @@ export const RestaurantDetailsPage = () => {
   };
 
   const restaurant = getRestaurantById(restaurantId!);
+  const [bank, setBank] = useState<BankDetails | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (restaurantId) void loadBankDetails(restaurantId).then((b) => { if (alive) setBank(b); });
+    return () => { alive = false; };
+  }, [restaurantId]);
   const allTransactions = getRestaurantTransactions(restaurantId!);
   
   // Filter transactions to only show those explicitly marked as 'online' payment method
@@ -488,11 +495,11 @@ export const RestaurantDetailsPage = () => {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">Bank Account</p>
-                  <p className="text-lg font-semibold text-gray-900">{restaurant.account}</p>
+                  <p className="text-lg font-semibold text-gray-900">{bank?.account || restaurant.account}</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-600">IFSC</p>
-                  <p className="text-lg font-semibold text-gray-900">{restaurant.IFSC}</p>
+                  <p className="text-lg font-semibold text-gray-900">{bank?.IFSC || restaurant.IFSC}</p>
                 </div>
               </div>
             )}

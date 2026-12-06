@@ -45,6 +45,7 @@ test.before(async () => {
       await db.doc(`Restaurant/${rid}/secureCredentials/login__mainLogin__owner`).set({ hash: 'scrypt$x' });
       await db.doc(`Restaurant/${rid}/accessControl/roles/mainLogin/owner`).set({ password: 'old' });
       await db.doc(`Restaurant/${rid}/orders/o1`).set({ phone: PHONE, total: 100 });
+      await db.doc(`Restaurant/${rid}/private/bank`).set({ account: '00011122233', IFSC: 'HDFC0000123' });
     }
     await db.doc(`Restaurant/${GREEN}`).set({ name: 'Green' });
     await db.doc(`Restaurant/${GREEN}/payrollConfig/settings`).set({ x: 1 });
@@ -87,6 +88,15 @@ test('credentials are never readable by any browser', { skip }, async () => {
     await no(db.collection(`Restaurant/${R1}/accessControl/roles/mainLogin`).get());
     await no(db.doc(`Restaurant/${R1}/accessControl/roles/mainLogin/owner`).set({ password: 'x' }));
     await no(db.doc('authAttempts/abc').get());
+  }
+});
+
+test('bank details: admins only', { skip }, async () => {
+  await ok(adminUser().doc(`Restaurant/${R1}/private/bank`).get());
+  await ok(adminUser().doc(`Restaurant/${R1}/private/bank`).set({ account: '1', IFSC: 'X' }));
+  for (const db of [staff(R1), diner(), anon()]) {
+    await no(db.doc(`Restaurant/${R1}/private/bank`).get());
+    await no(db.doc(`Restaurant/${R1}/private/bank`).set({ account: 'mine' }));
   }
 });
 

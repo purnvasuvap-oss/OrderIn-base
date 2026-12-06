@@ -11,6 +11,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => mockNavigate, useParams: () => params };
 });
 vi.mock('../../store', () => ({ useAppStore: vi.fn() }));
+vi.mock('../../lib/bankDetails', () => ({ loadBankDetails: vi.fn(async () => null) }));
 vi.mock('../../layouts/AppLayout', () => ({
   AppLayout: ({ children }: { children: React.ReactNode }) => <div data-testid="app-layout">{children}</div>,
 }));

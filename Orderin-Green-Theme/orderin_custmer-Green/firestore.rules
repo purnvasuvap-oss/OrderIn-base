@@ -53,15 +53,15 @@ service cloud.firestore {
     }
 
     // Server-only paths: hashed credentials, old plain-text credentials
-    // (Green's PayrollAccess is still read there by the server), private data.
+    // (Green's PayrollAccess is still read there by the server).
     function isServerOnly(coll) {
-      return coll in ['secureCredentials', 'accessControl', 'private'];
+      return coll in ['secureCredentials', 'accessControl'];
     }
 
     // Collections with their own rules below.
     function hasOwnRules(coll) {
       return coll in ['menu', 'promotions', 'settings', 'customers', 'orders',
-        'dailyOrderCounters', 'serviceRequests'];
+        'dailyOrderCounters', 'serviceRequests', 'private'];
     }
 
     function isLockedAttendance(rid, coll) {
@@ -125,6 +125,11 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isStaffOf(rid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['platformFee']));
       allow delete: if isAdmin();
+    }
+
+    // Bank details and anything else only OrderIn admins may see.
+    match /Restaurant/{rid}/private/{rest=**} {
+      allow read, write: if isAdmin();
     }
 
     // A diner's own record (profile, past orders, review) is theirs alone.

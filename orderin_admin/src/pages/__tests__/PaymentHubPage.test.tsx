@@ -48,12 +48,14 @@ describe('PaymentHubPage', () => {
   it('reads restaurant details from localStorage payment data', () => {
     localStorage.setItem(
       'paymentData',
-      JSON.stringify({ restaurantName: 'Cafe Mocha', restaurantId: 'REST09', ifscCode: 'HDFC0000999', accountNumber: '123456' }),
+      JSON.stringify({ restaurantName: 'Cafe Mocha', restaurantId: 'REST09', bankConfigured: true }),
     );
 
     render(<PaymentHubPage />);
 
     expect(screen.getByText('Cafe Mocha')).toBeInTheDocument();
+    expect(screen.getByText('Account Details: Configured')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/HDFC|123456/);
   });
 
   it('falls back to the store restaurant when the rid param is set', () => {

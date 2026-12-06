@@ -68,8 +68,7 @@ export async function ensureRestaurantDoc() {
       Owner_Contact: "",
       email: "",
       address: "",
-      account: "",
-      IFSC: "",
+      // Bank details go in Restaurant/{id}/private/bank (admins only), not here.
     });
   } catch (err) {
     console.warn("ensureRestaurantDoc failed:", err?.message || err);
