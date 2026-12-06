@@ -263,7 +263,8 @@ const derivePaymentInfo = (order) => {
     paymentStatus,
     paidDisplay,
     paidAmount: effectivePaidAmount,
-    verificationCode,
+    // One-time code: never shown again once the order is paid.
+    verificationCode: paymentStatus === "paid" ? "" : verificationCode,
   };
 };
 

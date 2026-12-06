@@ -8,10 +8,18 @@ const earlier = { toMillis: () => now - 3600000 };
 const onOffer = { id: "a", name: "Milk Shake", price: "59", offer: { originalPrice: 99, offerPrice: 59, endsAt: later } };
 
 describe("offerPricing", () => {
-  it("never invents an original price for a dish flagged as a promotion", () => {
-    for (const flag of [{ promotion: true }, { onPromotion: "yes" }, { promo: 1 }]) {
-      expect(getPriceDisplay({ id: "p", price: "200", ...flag }, now)).toEqual({ value: 200, original: null, isOffer: false, percent: 0 });
+  it("shows the restaurant's chosen discount on a promotion dish (default 20%)", () => {
+    for (const flag of [{ promotions: true }, { onPromotion: "yes" }, { promo: 1 }]) {
+      expect(getPriceDisplay({ id: "p", price: "200", ...flag }, now)).toEqual({ value: 200, original: 250, isOffer: false, percent: 20 });
     }
+    expect(getPriceDisplay({ price: "200", promotions: true, promotionShownOff: 50 }, now)).toMatchObject({ value: 200, original: 400, percent: 50 });
+    expect(getPriceDisplay({ price: "200", promotions: true, promotionShownOff: 95 }, now)).toMatchObject({ original: 250, percent: 20 });
+    expect(getPriceDisplay({ price: "200", promotions: false, promotionShownOff: 50 }, now).original).toBeNull();
+    expect(getPriceDisplay({ price: "200" }, now).original).toBeNull();
+  });
+
+  it("a real offer wins over a shown discount", () => {
+    expect(getPriceDisplay({ ...onOffer, promotions: true, promotionShownOff: 60 }, now)).toEqual({ value: 59, original: 99, isOffer: true, percent: 40 });
   });
 
   it("shows the real price struck through while an offer runs", () => {

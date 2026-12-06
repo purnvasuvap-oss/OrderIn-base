@@ -86,6 +86,11 @@ const COPIES = [
     source: `shared/auth/${name}`,
     targets: [...STAFF_APPS, 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/utils/${name}`),
   })),
+  // Dish editor: shown discount (promotion flag) and real offers.
+  ...['DishPriceOffers.jsx', 'DishPriceOffers.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/DishPriceOffers/${name}`),
+  })),
   {
     source: 'shared/staff/ServiceRequests.jsx',
     targets: STAFF_APPS.map((app) => `${app}/src/components/ServiceRequests/ServiceRequests.jsx`),

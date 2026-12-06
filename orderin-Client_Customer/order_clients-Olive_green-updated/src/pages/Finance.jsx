@@ -186,7 +186,7 @@ function App() {
       console.log("=== FINANCE PAGE: Fetching all orders for earnings calculation ===");
       subscribeAllCustomerOrders((orders) => {
         console.log(`Finance (earnings) - received ${orders.length} orders`);
-        setEarningsOrders(orders);
+        setEarningsOrders(orders.filter(isOrderFinalizedForFinance)); // paid orders only
         setLoadingEarnings(false);
       });
     }

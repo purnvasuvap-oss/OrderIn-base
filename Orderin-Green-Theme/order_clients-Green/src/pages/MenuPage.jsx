@@ -25,6 +25,7 @@ import "./MenuPage.css";
 import ExtraChargesEditor from "../components/BillingSettings/ExtraChargesEditor";
 import { cleanExtraCharges } from "../components/BillingSettings/billingSettingsModel";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { ShownDiscountField, RealOfferField } from "../components/DishPriceOffers/DishPriceOffers";
 // Placeholder images for the item images (use actual image paths or URLs)
 const imageBase64 = {
   biryani: "/images/placeholder.jpg", // Replace with actual image path
@@ -1267,6 +1268,11 @@ const MenuPage = () => {
                 </label>
               </div>
             </div>
+
+
+            <ShownDiscountField item={activeEditItem} onChange={handleDraftChange} />
+
+            <RealOfferField item={activeEditItem} onChange={handleDraftChange} />
 
             <div className="menu-editor-field menu-editor-image-field">
               <span>Item Image</span>

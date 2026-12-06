@@ -245,6 +245,7 @@ function CounterCode({ onBackClick }) {
               if (orderIndex !== -1) {
                 pastOrders[orderIndex].paymentStatus = 'paid';
                 pastOrders[orderIndex].paidAt = new Date().toISOString();
+                pastOrders[orderIndex].verificationCode = null; // one-time code: gone once used
                 await setDoc(customerRef, { pastOrders }, { merge: true });
                 console.log('Order successfully updated to paymentStatus=paid, orderId=', orderIdToCheck);
               }

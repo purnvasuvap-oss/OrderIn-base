@@ -279,8 +279,10 @@ function App() {
       console.log("=== FINANCE PAGE: Subscribing to all customer orders (real-time) ===");
       unsubscribe = subscribeAllCustomerOrders((orders) => {
         console.log(`Finance (accounts) - received ${orders.length} orders`);
-        setAllCustomerOrders(orders);
-        setFilteredOrders(orders);
+        // Accounts list only paid orders (prepaid ordering): an unpaid order isn't income yet.
+        const paidOrders = orders.filter(isOrderPaymentCollected);
+        setAllCustomerOrders(paidOrders);
+        setFilteredOrders(paidOrders);
         setLoadingAccounts(false);
       });
     }
@@ -314,7 +316,7 @@ function App() {
       console.log("=== FINANCE PAGE: Fetching all orders for earnings calculation ===");
       subscribeAllCustomerOrders((orders) => {
         console.log(`Finance (earnings) - received ${orders.length} orders`);
-        setEarningsOrders(orders);
+        setEarningsOrders(orders.filter(isOrderPaymentCollected)); // paid orders only
         setLoadingEarnings(false);
       });
     }
