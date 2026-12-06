@@ -129,7 +129,7 @@ test('tax on the platform fee: off by default, shown inside the fee or added on 
   const items = [{ price: 200, quantity: 1 }];
   const plain = computeBill(items, {}, { paymentMethod: 'Online' });
   assert.equal(plain.platformFeeTax, 0);
-  assert.equal(plain.lines.find((l) => l.code === 'platform_fee').label, 'Other charges');
+  assert.equal(plain.lines.find((l) => l.code === 'platform_fee').label, 'Platform charge');
 
   const incl = computeBill(items, { platformFee: { value: 5, tax: { label: 'GST', rate: 18 } } }, { paymentMethod: 'Online' });
   assert.equal(incl.platformFee, 10);
@@ -142,15 +142,16 @@ test('tax on the platform fee: off by default, shown inside the fee or added on 
   assert.equal(added.platformFee, 12);
   assert.equal(added.total, 212);
   assert.equal(added.restaurantAmount, 200);
-  assert.equal(added.lines.find((l) => l.code === 'platform_fee_tax').label, 'VAT 20% on Other charges');
+  assert.equal(added.lines.find((l) => l.code === 'platform_fee_tax').label, 'VAT 20% on Platform charge');
 });
 
-test('customers never see the fee called a platform/payment fee or a tax', () => {
+test('the fee is an open platform charge, never called a tax or a payment fee', () => {
   const label = (l) => computeBill([{ price: 100, quantity: 1 }], { platformFee: { value: 5, label: l } }, { paymentMethod: 'Cash' })
     .lines.find((x) => x.code === 'platform_fee').label;
-  for (const bad of ['Platform fee', 'Platform Fees', 'GST', 'CGST 9%', 'SGST', 'VAT', 'Taxes', 'Razorpay fee', 'Payment fee', 'Gateway charges', '', null]) {
-    assert.equal(label(bad), 'Other charges', String(bad));
+  for (const bad of ['GST', 'CGST 9%', 'SGST', 'VAT', 'Taxes', 'Razorpay fee', 'Payment fee', 'Gateway charges', '', null]) {
+    assert.equal(label(bad), 'Platform charge', String(bad));
   }
+  assert.equal(label('Platform fee'), 'Platform fee');
   assert.equal(label('Service charges'), 'Service charges');
   assert.equal(label('Convenience charges'), 'Convenience charges');
 });

@@ -175,7 +175,7 @@ exports[`Payments > matches the snapshot for the confirmed-order checkout screen
           class="billing-row"
         >
           <span>
-            Other charges :
+            Platform charge :
           </span>
           <span>
             ₹12.00

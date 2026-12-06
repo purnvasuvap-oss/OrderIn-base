@@ -25,13 +25,13 @@ export const PAYMENT_METHODS = ['Online', 'Cash', 'Card'];
 
 
 /**
- * What the customer sees for OrderIn's fee. It must not be called a
- * "platform" fee, and it must not be named as a government tax (GST, CGST,
- * SGST, IGST, VAT...): an amount billed as tax has to be paid to the
- * government. Such names fall back to the neutral default.
+ * What the customer sees for OrderIn's fee: an open "Platform charge" by
+ * default. It must not be named as a government tax (GST, CGST, SGST, IGST,
+ * VAT...): an amount billed as tax has to be paid to the government. Nor as
+ * a Razorpay/payment/gateway fee. Such names fall back to the default.
  */
-export const DEFAULT_FEE_LABEL = 'Other charges';
-const BLOCKED_FEE_LABEL = /platform|\b(c|s|i|u)?gst\b|\bvat\b|\btax(es)?\b|razorpay|payment|gateway/i;
+export const DEFAULT_FEE_LABEL = 'Platform charge';
+const BLOCKED_FEE_LABEL = /\b(c|s|i|u)?gst\b|\bvat\b|\btax(es)?\b|razorpay|payment|gateway/i;
 export const feeLabel = (label) => {
   const text = String(label || '').trim();
   return text && !BLOCKED_FEE_LABEL.test(text) ? text.slice(0, 40) : DEFAULT_FEE_LABEL;

@@ -1020,7 +1020,7 @@ export const PaymentHubPage = () => {
 
                       {platformFees !== '0' && (
                         <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.875rem' }}>
-                          <span>Other charges</span>
+                          <span>Platform charge</span>
                           <span>₹{parseFloat(platformFees).toFixed(2)}</span>
                         </div>
                       )}
