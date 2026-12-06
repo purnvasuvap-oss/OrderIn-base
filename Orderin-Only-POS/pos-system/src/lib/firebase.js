@@ -2,44 +2,29 @@ import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, doc, getDoc, setDoc } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { getMessaging, isSupported as isMessagingSupported } from "firebase/messaging";
+import { APP_ENV } from "../config/appEnv";
 
-// Same Firebase project used by the other Orderin apps (order_clients-Maroon,
-// orderin_custmer-Maroon, etc.) — see src/firebase.js in those folders. The
-// POS syncs into its own restaurant's data under "Restaurant/{RESTAURANT_ID}/..."
-// (orders, products, categories, inventory, employees, suppliers, expenses,
-// wastage, customers, settings — see sync.js / realtime.js), matching the
-// same nested convention the other client apps and orderin_admin use, so it's
-// safe to share the project and visible to the shared admin dashboard.
-// A client-side Firebase config isn't a secret — access is controlled by
-// Firestore security rules, not by hiding this object — so hardcoding it
-// here matches how every sibling app in this repo does it.
-const DEFAULT_CONFIG = {
-  apiKey: "AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E",
-  authDomain: "orderin-7f8bc.firebaseapp.com",
-  projectId: "orderin-7f8bc",
-  storageBucket: "orderin-7f8bc.firebasestorage.app",
-  messagingSenderId: "977042319750",
-  appId: "1:977042319750:web:3ddde13ba464854b69a407",
-  measurementId: "G-K939RFQGZ4",
-};
+// Firebase project and restaurant come only from VITE_FIREBASE_* and
+// VITE_RESTAURANT_ID (config/appEnv.js). There is no built-in project or
+// restaurant (TODO B2): with either missing, the POS runs fully offline (the
+// Sync panel says "Not configured") and never reads or writes any project.
+// The POS syncs into "Restaurant/{RESTAURANT_ID}/..." (orders, products,
+// categories, inventory, employees, suppliers, expenses, wastage, customers,
+// settings; see sync.js / realtime.js), the same layout the other apps and
+// orderin_admin use.
+const cfg = APP_ENV.firebaseConfig;
 
-const cfg = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || DEFAULT_CONFIG.apiKey,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || DEFAULT_CONFIG.authDomain,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || DEFAULT_CONFIG.projectId,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || DEFAULT_CONFIG.storageBucket,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || DEFAULT_CONFIG.messagingSenderId,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || DEFAULT_CONFIG.appId,
-};
+export const firebaseEnabled = APP_ENV.firebaseReady && APP_ENV.restaurantReady;
 
-export const firebaseEnabled = Boolean(cfg.apiKey && cfg.projectId);
-
-// Restaurant doc id this POS syncs under — mirrors the other apps' hardcoded
-// RESTAURANT_ID pattern (e.g. Orderin-RED-Theme's "orderin_restaurant_1"), but
-// overridable per deployment since each restaurant needs its own POS
+// Restaurant doc id this POS syncs under. Each restaurant needs its own POS
 // credentials (Restaurant/{RESTAURANT_ID}/accessControl/...) to line up with
 // what orderin_admin saves for that restaurant.
-export const RESTAURANT_ID = import.meta.env.VITE_RESTAURANT_ID || "orderin_restaurant_pos";
+export const RESTAURANT_ID = APP_ENV.restaurantId;
+
+/** Settings the background service worker needs (passed in its URL). */
+export const messagingWorkerParams = () => new URLSearchParams({
+  apiKey: cfg.apiKey, projectId: cfg.projectId, messagingSenderId: cfg.messagingSenderId, appId: cfg.appId,
+}).toString();
 
 const app = getApps().length ? getApps()[0] : initializeApp(cfg);
 const db = getFirestore(app);

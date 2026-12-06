@@ -6,6 +6,9 @@
  *    instead of a blank white page.
  *  - OfflineBanner: a bar at the top while the device has no internet, so
  *    people know why things are not loading or saving.
+ *  - ConfigGate: if the build is missing its Firebase project or restaurant
+ *    (config/appEnv.js), shows "not set up" instead of the app, so it never
+ *    reads or writes anywhere (TODO B2).
  * Mounted around <App /> in each app's entry file.
  */
 import { Component, useEffect, useState } from "react";
@@ -72,6 +75,25 @@ export function OfflineBanner() {
       background: "#b45309", color: "#fff", fontSize: 14, fontWeight: 600, textAlign: "center",
     }}>
       {online ? "" : "You're offline. Some things won't load or save until the internet is back."}
+    </div>
+  );
+}
+
+/** Shows the app only when nothing in `missing` (setting names) is missing. */
+export function ConfigGate({ missing = [], children }) {
+  if (!missing.length) return children;
+  return (
+    <div style={wrap}>
+      <div role="alert" style={{ maxWidth: 420 }}>
+        <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>This app is not set up yet</h1>
+        <p style={{ margin: "0 0 12px", color: "#475569" }}>
+          It has no database or restaurant to connect to, so nothing is shown or saved.
+          Whoever installs it needs to set these values (see .env.example) and build it again:
+        </p>
+        <ul style={{ textAlign: "left", margin: "0 auto", display: "inline-block", color: "#0f172a" }}>
+          {missing.map((name) => <li key={name}><code>{name}</code></li>)}
+        </ul>
+      </div>
     </div>
   );
 }

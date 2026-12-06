@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, act, cleanup } from "@testing-library/react";
-import { AppErrorBoundary, OfflineBanner } from "./AppStatus";
+import { AppErrorBoundary, OfflineBanner, ConfigGate } from "./AppStatus";
 
 afterEach(cleanup);
 
@@ -26,5 +26,17 @@ describe("app status", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/offline/);
     act(() => { window.dispatchEvent(new Event("online")); });
     expect(screen.getByRole("status")).toHaveTextContent("");
+  });
+
+  it("shows the not-set-up screen, not the app, when settings are missing", () => {
+    render(<ConfigGate missing={["VITE_FIREBASE_PROJECT_ID", "VITE_RESTAURANT_ID"]}><p>menu</p></ConfigGate>);
+    expect(screen.getByRole("alert")).toHaveTextContent("not set up");
+    expect(screen.getByText("VITE_RESTAURANT_ID")).toBeInTheDocument();
+    expect(screen.queryByText("menu")).toBeNull();
+  });
+
+  it("shows the app when nothing is missing", () => {
+    render(<ConfigGate missing={[]}><p>menu</p></ConfigGate>);
+    expect(screen.getByText("menu")).toBeInTheDocument();
   });
 });

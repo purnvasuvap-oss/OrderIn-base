@@ -87,10 +87,21 @@ const COPIES = [
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
   })),
   // Production build checks (TODO A7, B2).
+  ...['productionEnvCheck.mjs', 'productionEnvCheck.test.mjs'].map((name) => ({
+    source: `shared/build/${name}`,
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin'].map((app) => `${app}/${name}`),
+  })),
+  { source: 'shared/build/productionEnvCheck.d.mts', targets: ['orderin_admin/productionEnvCheck.d.mts'] },
+  // Firebase project and restaurant from env only; no built-in defaults (TODO B2).
   {
-    source: 'shared/build/productionEnvCheck.mjs',
-    targets: CUSTOMER_APPS.map((app) => `${app}/productionEnvCheck.mjs`),
+    source: 'shared/build/appEnv.js',
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin', 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/config/appEnv.js`),
   },
+  {
+    source: 'shared/build/appEnv.test.js',
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin', 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/config/__tests__/appEnv.test.js`),
+  },
+  { source: 'shared/build/appEnv.d.ts', targets: ['orderin_admin/src/config/appEnv.d.ts'] },
   // Razorpay settlement sync for every staff app's functions/ (TODO E1).
   {
     source: 'shared/payments/razorpayFunctions.js',

@@ -6,7 +6,7 @@ import os from 'node:os'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [productionEnvCheck({ orderApi: true }), react()],
+  plugins: [productionEnvCheck({ orderApi: true, firebase: true, restaurant: true }), react()],
   // This project lives under OneDrive, whose background sync locks files
   // mid-write and collides with Vite renaming its dep-cache temp folder
   // (EPERM on node_modules/.vite/deps). Keeping the cache outside the

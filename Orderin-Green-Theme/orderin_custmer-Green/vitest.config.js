@@ -5,6 +5,17 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   test: {
+    // Tests use a demo- project (never a live one) and this app's restaurant;
+    // the apps have no built-in defaults (TODO B2).
+    env: {
+      VITE_FIREBASE_API_KEY: 'test-key',
+      VITE_FIREBASE_AUTH_DOMAIN: 'demo-orderin.firebaseapp.com',
+      VITE_FIREBASE_PROJECT_ID: 'demo-orderin',
+      VITE_FIREBASE_STORAGE_BUCKET: 'demo-orderin.appspot.com',
+      VITE_FIREBASE_MESSAGING_SENDER_ID: '0',
+      VITE_FIREBASE_APP_ID: '1:0:web:test',
+      VITE_RESTAURANT_ID: 'orderin_restaurant_6',
+    },
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],

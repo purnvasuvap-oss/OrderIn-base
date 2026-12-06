@@ -10,9 +10,11 @@
 
 import { getToken, deleteToken, onMessage } from "firebase/messaging";
 import { doc, setDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
-import { db, RESTAURANT_ID, firebaseEnabled, getMessagingIfSupported, FCM_VAPID_KEY } from "./firebase";
+import { db, RESTAURANT_ID, firebaseEnabled, getMessagingIfSupported, FCM_VAPID_KEY, messagingWorkerParams } from "./firebase";
 
 const DEVICE_ID_KEY = "orderin_pos_device_id";
+// The worker gets the Firebase settings in its URL (it cannot read the
+// app's env), so no project is written into public/ (TODO B2).
 const SW_URL = "/firebase-messaging-sw.js";
 
 function deviceId() {
@@ -52,7 +54,7 @@ export async function registerPush({ employeeId, role } = {}) {
   if (Notification.permission !== "granted") return null;
 
   try {
-    const registration = await navigator.serviceWorker.register(SW_URL);
+    const registration = await navigator.serviceWorker.register(`${SW_URL}?${messagingWorkerParams()}`);
     const token = await getToken(messaging, {
       vapidKey: FCM_VAPID_KEY,
       serviceWorkerRegistration: registration,

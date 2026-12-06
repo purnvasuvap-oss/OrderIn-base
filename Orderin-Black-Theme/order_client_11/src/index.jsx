@@ -4,7 +4,8 @@ import App from "./App.jsx";
 import "./App.css";
 import "./redesign.css";
 import './mobile-fixes.css';
-import { AppErrorBoundary, OfflineBanner } from "./components/AppStatus/AppStatus";
+import { AppErrorBoundary, OfflineBanner, ConfigGate } from "./components/AppStatus/AppStatus";
+import { APP_ENV } from "./config/appEnv";
 
 const rootContainer = document.getElementById("root");
 
@@ -16,9 +17,11 @@ if (!rootContainer._root) {
 // Direct render — no ImgBB startup requirement anymore
 rootContainer._root.render(
   <React.StrictMode>
+    <ConfigGate missing={[...APP_ENV.missingFirebase, ...APP_ENV.missingRestaurant]}>
     <AppErrorBoundary>
       <OfflineBanner />
       <App />
     </AppErrorBoundary>
+  </ConfigGate>
   </React.StrictMode>
 );

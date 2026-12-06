@@ -6,7 +6,7 @@ import { productionEnvCheck } from './productionEnvCheck.mjs'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [productionEnvCheck({ orderApi: true }), react()],
+  plugins: [productionEnvCheck({ orderApi: true, firebase: true, restaurant: true }), react()],
   // Keep the dep-optimizer cache OUT of the project folder. This repo lives
   // under OneDrive, whose sync/locking makes Vite's atomic rename of
   // node_modules/.vite/deps fail with "EPERM: operation not permitted".

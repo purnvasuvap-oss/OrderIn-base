@@ -4,19 +4,11 @@ import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getAuth, initializeAuth, browserLocalPersistence, connectAuthEmulator } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+import { APP_ENV } from "./config/appEnv";
 
-// Your web app's Firebase configuration
-// Use the working Firebase configuration provided
-// Values can be overridden per build with VITE_FIREBASE_* env vars (see .env.example).
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "orderin-7f8bc.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "orderin-7f8bc",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "orderin-7f8bc.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "977042319750",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:977042319750:web:65ade8580e56d15569a407",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-1J216ST3S1"
-};
+// Firebase web app settings come only from VITE_FIREBASE_* (config/appEnv.js).
+// There is no built-in project: a build missing them talks to nothing (TODO B2).
+const firebaseConfig = APP_ENV.firebaseConfig;
 
 // Initialize Firebase
 export const app = initializeApp(firebaseConfig);

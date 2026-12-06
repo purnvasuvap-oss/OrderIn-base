@@ -6,17 +6,20 @@ import App from './App';
 import { CartProvider } from './context/CartContext';
 import reportWebVitals from './reportWebVitals';
 import './mobile-fixes.css';
-import { AppErrorBoundary, OfflineBanner } from "./components/AppStatus/AppStatus";
+import { AppErrorBoundary, OfflineBanner, ConfigGate } from "./components/AppStatus/AppStatus";
+import { APP_ENV } from "./config/appEnv";
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
+    <ConfigGate missing={[...APP_ENV.missingFirebase, ...APP_ENV.missingRestaurant]}>
     <CartProvider>
       <AppErrorBoundary>
       <OfflineBanner />
       <App />
     </AppErrorBoundary>
     </CartProvider>
+  </ConfigGate>
   </React.StrictMode>
 );
 

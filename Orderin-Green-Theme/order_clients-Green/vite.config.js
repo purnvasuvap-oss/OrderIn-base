@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { productionEnvCheck } from './productionEnvCheck.mjs'
 import path from 'node:path'
 import os from 'node:os'
 import basicSsl from '@vitejs/plugin-basic-ssl'
@@ -13,7 +14,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 // phones only allow camera + geolocation (QR attendance) on secure origins.
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === 'https' ? [basicSsl()] : [])],
+  plugins: [productionEnvCheck({ firebase: true, restaurant: true }), react(), ...(mode === 'https' ? [basicSsl()] : [])],
   esbuild: {
     // Production builds drop debug logging but keep console.warn/error so real
     // problems still show up in the browser console.

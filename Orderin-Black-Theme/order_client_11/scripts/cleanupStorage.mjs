@@ -1,15 +1,27 @@
 import { initializeApp } from 'firebase/app';
 import { getStorage, ref, listAll, deleteObject } from 'firebase/storage';
 
-const firebaseConfig = {
-  apiKey: 'AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E',
-  authDomain: 'orderin-7f8bc.firebaseapp.com',
-  projectId: 'orderin-7f8bc',
-  storageBucket: 'orderin-7f8bc.firebasestorage.app',
-  messagingSenderId: '977042319750',
-  appId: '1:977042319750:web:9c904f389a44fa7c69a407',
-  measurementId: 'G-GFP5VLL3S4'
+// The project comes from the same VITE_FIREBASE_* values as the app (set them
+// in the shell, e.g. `set -a; . ./.env.production.local; set +a`). There is no
+// built-in project, so this can never list or delete someone else's files by
+// accident (TODO B2).
+const env = (name) => {
+  const v = String(process.env[name] || '').trim();
+  if (!v) {
+    console.error(`Set ${name} first (see .env.example). Nothing was listed or deleted.`);
+    process.exit(1);
+  }
+  return v;
 };
+const firebaseConfig = {
+  apiKey: env('VITE_FIREBASE_API_KEY'),
+  authDomain: env('VITE_FIREBASE_AUTH_DOMAIN'),
+  projectId: env('VITE_FIREBASE_PROJECT_ID'),
+  storageBucket: env('VITE_FIREBASE_STORAGE_BUCKET'),
+  messagingSenderId: env('VITE_FIREBASE_MESSAGING_SENDER_ID'),
+  appId: env('VITE_FIREBASE_APP_ID'),
+};
+console.log(`Project: ${firebaseConfig.projectId}`);
 
 const shouldDelete = process.argv.includes('--delete');
 const app = initializeApp(firebaseConfig);

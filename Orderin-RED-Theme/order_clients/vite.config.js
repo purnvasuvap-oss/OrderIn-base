@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { productionEnvCheck } from './productionEnvCheck.mjs'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [productionEnvCheck({ firebase: true, restaurant: true }), react()],
   esbuild: {
     // Production builds drop debug logging but keep console.warn/error so real
     // problems still show up in the browser console.

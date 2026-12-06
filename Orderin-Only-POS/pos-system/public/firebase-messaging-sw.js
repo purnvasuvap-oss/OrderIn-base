@@ -4,7 +4,7 @@
 // -> https://<host>/firebase-messaging-sw.js) — that's a hard FCM requirement,
 // not a convention. It runs in a separate worker context with no access to
 // the app's modules, so it uses the "compat" SDK via importScripts() and
-// re-declares the same Firebase config from src/lib/firebase.js by hand.
+// gets the app's Firebase settings in its URL (see below).
 //
 // Push messages are sent as *data-only* (see functions/index.js sendPush()),
 // deliberately with no top-level "notification" field, so this handler is the
@@ -16,18 +16,20 @@
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
 
-firebase.initializeApp({
-  apiKey: "AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E",
-  authDomain: "orderin-7f8bc.firebaseapp.com",
-  projectId: "orderin-7f8bc",
-  storageBucket: "orderin-7f8bc.firebasestorage.app",
-  messagingSenderId: "977042319750",
-  appId: "1:977042319750:web:3ddde13ba464854b69a407",
-});
+// Settings come from this worker's URL (src/lib/push.js registers it with
+// ?apiKey=&projectId=&messagingSenderId=&appId= from the app's env), so no
+// project is written into this file (TODO B2). Without them it does nothing.
+const params = new URL(self.location.href).searchParams;
+const swConfig = {
+  apiKey: params.get("apiKey"),
+  projectId: params.get("projectId"),
+  messagingSenderId: params.get("messagingSenderId"),
+  appId: params.get("appId"),
+};
+const swConfigured = Object.values(swConfig).every(Boolean);
+if (swConfigured) firebase.initializeApp(swConfig);
 
-const messaging = firebase.messaging();
-
-messaging.onBackgroundMessage((payload) => {
+if (swConfigured) firebase.messaging().onBackgroundMessage((payload) => {
   const data = payload.data || {};
   const title = data.title || "Orderin POS";
   self.registration.showNotification(title, {

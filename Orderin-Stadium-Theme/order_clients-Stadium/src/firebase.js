@@ -4,17 +4,11 @@ import { getFirestore, collection, getDocs, doc, getDoc, updateDoc } from "fireb
 import { getAuth, signInAnonymously, onAuthStateChanged } from "firebase/auth";
 import { APP_RESTAURANT_ID } from "./config/appRestaurant";
 import { staffServerAuthEnabled, serverStaffSignIn, serverUnlockSection } from "./utils/serverAuth";
+import { APP_ENV } from "./config/appEnv";
 
-// Values can be overridden per build with VITE_FIREBASE_* env vars (see .env.example).
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "orderin-7f8bc.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "orderin-7f8bc",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "orderin-7f8bc.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "977042319750",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:977042319750:web:36a3e66712ab2fe669a407",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-GT1BJ8L5PJ"
-};
+// Firebase web app settings come only from VITE_FIREBASE_* (config/appEnv.js).
+// There is no built-in project: a build missing them talks to nothing (TODO B2).
+const firebaseConfig = APP_ENV.firebaseConfig;
 
 const app = initializeApp(firebaseConfig);
 
