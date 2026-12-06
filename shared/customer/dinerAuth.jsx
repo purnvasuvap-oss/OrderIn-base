@@ -142,6 +142,8 @@ const link = { background: "none", border: "none", color: "#2563eb", padding: 0,
  */
 export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "password" }) {
   const [step, setStep] = useState(startWith);
+  // D3: "Forgot password?" runs the OTP login, then asks for a new password.
+  const [resetting, setResetting] = useState(false);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -217,7 +219,7 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
     <div style={box} role="dialog" aria-modal="true" aria-labelledby="diner-auth-title">
       <div style={card}>
         <h2 id="diner-auth-title" style={{ margin: "0 0 4px", fontSize: 20 }}>
-          {step === "set-password" ? "Set a password" : "Verify it's you"}
+          {step === "set-password" ? (resetting ? "Set a new password" : "Set a password") : "Verify it's you"}
         </h2>
         <p style={{ margin: "0 0 14px", color: "#6b7280", fontSize: 14 }}>{phone}</p>
 
@@ -228,7 +230,10 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
               onChange={(e) => setPassword(e.target.value)} style={input} autoFocus />
             <button type="submit" style={primary} disabled={busy || !password}>{busy ? "Checking…" : "Log in"}</button>
             <p style={{ margin: "14px 0 0", fontSize: 14 }}>
-              First time here, or forgot your password?{" "}
+              <button type="button" style={link} onClick={() => { setError(""); setResetting(true); setStep("otp-send"); }}>Forgot password?</button>
+            </p>
+            <p style={{ margin: "8px 0 0", fontSize: 14 }}>
+              First time here?{" "}
               <button type="button" style={link} onClick={() => { setError(""); setStep("otp-send"); }}>Log in with an OTP</button>
             </p>
           </form>
@@ -236,10 +241,14 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
 
         {step === "otp-send" && (
           <div>
-            <p style={{ fontSize: 14, marginTop: 0 }}>We'll send a 6-digit code by SMS to this number.</p>
+            <p style={{ fontSize: 14, marginTop: 0 }}>
+              {resetting
+                ? "To reset your password, we'll send a 6-digit code by SMS to this number."
+                : "We'll send a 6-digit code by SMS to this number."}
+            </p>
             <button type="button" style={primary} disabled={busy} onClick={sendOtp}>{busy ? "Sending…" : "Send OTP"}</button>
             <p style={{ margin: "14px 0 0", fontSize: 14 }}>
-              <button type="button" style={link} onClick={() => setStep("password")}>I have a password</button>
+              <button type="button" style={link} onClick={() => { setResetting(false); setStep("password"); }}>I have a password</button>
             </p>
           </div>
         )}
@@ -258,7 +267,11 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
 
         {step === "set-password" && (
           <form onSubmit={savePassword}>
-            <p style={{ fontSize: 14, marginTop: 0 }}>Next time, log in with this password instead of an OTP.</p>
+            <p style={{ fontSize: 14, marginTop: 0 }}>
+              {resetting
+                ? "You're logged in. Choose a new password for next time."
+                : "Next time, log in with this password instead of an OTP."}
+            </p>
             <label htmlFor="diner-new-password" style={{ fontSize: 14 }}>New password</label>
             <input id="diner-new-password" type="password" autoComplete="new-password" value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)} style={input} autoFocus />
