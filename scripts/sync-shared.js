@@ -77,6 +77,7 @@ const COPIES = [
     // Server-side order placement (VITE_ORDER_API=server).
     ['serverOrders.js', 'utils/serverOrders.js'],
     ['serverOrders.test.js', 'utils/serverOrders.test.js'],
+    ['noBrowserOrderWrites.test.js', 'utils/noBrowserOrderWrites.test.js'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),

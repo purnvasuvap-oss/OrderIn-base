@@ -4,7 +4,7 @@ import { Minus, Plus, Trash2, X, CreditCard, Wallet, Banknote } from "lucide-rea
 import { useCart } from "../context/CartContext";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db, app } from "../firebaseConfig";
-import { serverOrdersEnabled, placeOrderOnServer, rememberServerOrder } from "../utils/serverOrders";
+import { serverOrdersEnabled, placeOrderOnServer, choosePaymentOnServer, rememberServerOrder } from "../utils/serverOrders";
 import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import Loading from "../Loading";
@@ -161,8 +161,13 @@ function Payments({ onBackClick }) {
 
       // VITE_ORDER_API=server: the server prices and saves the order (order-functions).
       if (serverOrdersEnabled()) {
-        const saved = await placeOrderOnServer({ app, rid: APP_RESTAURANT_ID, cartItems, paymentMethod: selectedPayment, tableNo: tableNumber });
-        order = Object.assign(placeOrder(selectedPayment) || {}, saved);
+        // A confirmed order (Cart -> Awaiting Confirmation) already exists on
+        // the server: only the payment method is chosen, and the server redoes
+        // the bill. Otherwise the server places a new order.
+        const saved = confirmedOrderId
+          ? await choosePaymentOnServer({ app, rid: APP_RESTAURANT_ID, orderId: confirmedOrderId, paymentMethod: selectedPayment })
+          : await placeOrderOnServer({ app, rid: APP_RESTAURANT_ID, cartItems, paymentMethod: selectedPayment, tableNo: tableNumber });
+        order = confirmedOrderId ? saved : Object.assign(placeOrder(selectedPayment) || {}, saved);
         rememberServerOrder(saved, phoneNumber, APP_RESTAURANT_ID);
         saveOrderTempState(saved.id, cartItems, { subtotal: saved.subtotal, taxes: saved.taxes, total: saved.total }, 'unpaid');
       } else {
