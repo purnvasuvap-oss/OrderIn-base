@@ -4,7 +4,8 @@ import { Minus, Plus, Trash2, CreditCard, Wallet, Banknote } from "lucide-react"
 import closeIcon from "../assets/icon-close.svg";
 import { useCart } from "../context/CartContext";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "../firebaseConfig";
+import { db, app } from "../firebaseConfig";
+import { serverOrdersEnabled, placeOrderOnServer, rememberServerOrder } from "../utils/serverOrders";
 import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import Loading from "../Loading";
@@ -128,6 +129,14 @@ function Payments({ onBackClick }) {
         throw new Error("User not logged in or phone number missing");
       }
       phoneNumber = user.phone; // Assign to the outer variable
+
+      // VITE_ORDER_API=server: the server prices and saves the order (order-functions).
+      if (serverOrdersEnabled()) {
+        const saved = await placeOrderOnServer({ app, rid: APP_RESTAURANT_ID, cartItems, paymentMethod: selectedPayment, tableNo: tableNumber });
+        order = Object.assign(placeOrder(selectedPayment) || {}, saved);
+        rememberServerOrder(saved, phoneNumber, APP_RESTAURANT_ID);
+        saveOrderTempState(saved.id, cartItems, { subtotal: saved.subtotal, taxes: saved.taxes, total: saved.total }, 'unpaid');
+      } else {
 
       // Firestore path: Restaurant/orderin_restaurant_5/customers/<phoneNumber>
       const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
@@ -260,6 +269,7 @@ function Payments({ onBackClick }) {
       
       console.log("Order saved to Firestore with id:", orderId, "Status: unpaid");
       console.log("Saved billing:", billing);
+      } // end of the in-browser order flow
     } catch (err) {
       console.error("Error during order processing:", err);
       orderSaveError = err;

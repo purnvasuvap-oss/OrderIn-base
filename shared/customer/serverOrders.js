@@ -1,0 +1,54 @@
+/**
+ * Server-side order placement (order-functions placeOrder).
+ *
+ * Off until the build sets VITE_ORDER_API=server (after order-functions is
+ * deployed and diners sign in with VITE_DINER_AUTH=otp). The browser then
+ * sends only dish IDs, quantities, options, payment method and table; the
+ * server works out prices, the bill and the order number.
+ * Optional: VITE_ORDER_FUNCTIONS_BASE_URL if not at the default region URL.
+ */
+import { getFunctions, httpsCallable, httpsCallableFromURL } from "firebase/functions";
+
+export const serverOrdersEnabled = () =>
+  String(import.meta.env?.VITE_ORDER_API || "").trim().toLowerCase() === "server";
+
+/** Only what the diner chose; never prices. */
+export const cartToOrderItems = (cartItems) =>
+  (Array.isArray(cartItems) ? cartItems : []).map((ci) => ({
+    id: String(ci.id ?? ""),
+    quantity: Number(ci.quantity) || 0,
+    instructions: String(ci.instructions || ""),
+    selectedOptions: (Array.isArray(ci.selectedOptions) ? ci.selectedOptions : []).map((o) => ({
+      group: String(o?.group ?? ""),
+      label: String(o?.label ?? ""),
+    })),
+  }));
+
+/** Places the order on the server and returns the saved order. */
+export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, tableNo }) {
+  const fns = getFunctions(app, "asia-south1");
+  const base = String(import.meta.env?.VITE_ORDER_FUNCTIONS_BASE_URL || "").replace(/\/+$/, "");
+  const fn = base ? httpsCallableFromURL(fns, `${base}/placeOrder`) : httpsCallable(fns, "placeOrder");
+  const res = await fn({ rid, items: cartToOrderItems(cartItems), paymentMethod, tableNo: String(tableNo || "1") });
+  const order = res?.data?.order;
+  if (!order?.id) throw new Error("The order was not saved. Please try again.");
+  return order;
+}
+
+/** Keeps the same browser-side records the old flow kept (counter code, refresh recovery). */
+export function rememberServerOrder(order, phoneNumber, restaurantId) {
+  try {
+    if (order.verificationCode) {
+      sessionStorage.setItem("pendingVerificationCode", order.verificationCode);
+      localStorage.setItem("pendingVerificationCode", order.verificationCode);
+    } else {
+      sessionStorage.removeItem("pendingVerificationCode");
+      localStorage.removeItem("pendingVerificationCode");
+    }
+    const backup = JSON.stringify({ phoneNumber, restaurantId, order });
+    sessionStorage.setItem("pendingOrderForFirestore", backup);
+    localStorage.setItem("pendingOrderForFirestore", backup);
+  } catch {
+    /* storage full or blocked: the order is saved on the server anyway */
+  }
+}

@@ -23,6 +23,8 @@ Pending billing review (written and tested, **not allowed to deploy yet**):
 
 - `staffSignIn`, `unlockSection`, `staffSetLoginPassword`, `staffSyncEmployeeLogin`, `staffRemoveEmployeeLogin`, `adminListCredentials`, `adminSetCredential` and `adminDeleteCredential` in `/auth-functions` (server-checked staff logins and passcodes, admin credential screen). Callables only: they run once per login or admin action, with no schedules or triggers, and are capped at 10 instances each. Not referenced by any `firebase.json`. Order of rollout: see `AUTH_ROLLOUT.md`.
 
+- `placeOrder` in `/order-functions` (server-side prices, bill and order number for customer orders). Callable only, once per order placed, capped at 10 instances. Not referenced by any `firebase.json`.
+
 Do not add or deploy these without an explicit billing review:
 
 - App Engine services or versions.

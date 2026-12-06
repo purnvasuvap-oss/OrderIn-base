@@ -1,0 +1,81 @@
+'use strict';
+/** Runs against the Firestore emulator (skipped without FIRESTORE_EMULATOR_HOST). */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const HOST = process.env.FIRESTORE_EMULATOR_HOST;
+const skip = !HOST && 'set FIRESTORE_EMULATOR_HOST to run';
+const RID = `order_test_${process.pid}`;
+const PHONE = '+919800000001';
+const diner = { phone_number: PHONE };
+let admin; let db; let service;
+
+test.before(async () => {
+  if (skip) return;
+  admin = require('firebase-admin');
+  if (!admin.apps.length) admin.initializeApp({ projectId: 'demo-orderin' });
+  db = admin.firestore();
+  const engine = await import('../src/billingEngine.mjs');
+  const { createOrderService } = require('../src/placeOrder');
+  service = createOrderService({
+    db, FieldValue: admin.firestore.FieldValue, engine,
+    now: () => Date.parse('2026-12-06T06:30:00Z'), randomCode: () => '0420',
+  });
+  const r = db.collection('Restaurant').doc(RID);
+  await r.set({ name: 'T', status: 'Active' });
+  await r.collection('settings').doc('billing').set({
+    taxes: [{ code: 'GST', label: 'GST', rate: 5 }],
+    platformFee: { enabled: true, mode: 'percent', value: 5 },
+  });
+  await r.collection('menu').doc('dosa').set({
+    name: 'Dosa', price: '₹80',
+    customizations: [{ id: 'size', label: 'Size', options: [{ name: 'Large', price: 20 }, 'Regular'] }],
+  });
+  await r.collection('menu').doc('tea').set({ name: 'Tea', price: '15', availability: 'sold out' });
+});
+
+test.after(async () => {
+  if (!skip) await db.recursiveDelete(db.collection('Restaurant').doc(RID));
+});
+
+const req = (over = {}) => ({ caller: diner, rid: RID, paymentMethod: 'Card', tableNo: '4', items: [{ id: 'dosa', quantity: 2, price: 1 }], ...over });
+
+test('prices from the menu, bill from the engine, order saved in both places', { skip }, async () => {
+  const { order } = await service.placeOrder(req({
+    items: [{ id: 'dosa', quantity: 2, price: 1, effectivePrice: 1, selectedOptions: [{ group: 'Size', label: 'Large', price: 0 }] }],
+  }));
+  assert.equal(order.id, 'ORD-0612261');
+  assert.equal(order.items[0].price, 100); // 80 + 20, not the 1 the browser sent
+  assert.equal(order.subtotal, 200);
+  assert.equal(order.total, 220); // + 5% GST (10) + 5% platform fee (10)
+  assert.equal(order.platformFee, 10);
+  assert.equal(order.restaurantAmount, 210);
+  assert.equal(order.verificationCode, '0420');
+  const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
+  assert.equal(customer.pastOrders.at(-1).id, 'ORD-0612261');
+  const doc = (await db.doc(`Restaurant/${RID}/orders/ORD-0612261`).get()).data();
+  assert.equal(doc.phone, PHONE);
+  assert.equal(doc.total, 220);
+});
+
+test('order numbers count up', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: 'Online' }));
+  assert.equal(order.id, 'ORD-0612262');
+  assert.equal(order.verificationCode, null);
+});
+
+test('cash in INR rounds to the rupee', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: 'Cash', items: [{ id: 'dosa', quantity: 1 }] }));
+  assert.equal(order.total, 88); // 80 + 4 + 4 = 88 exactly
+  assert.equal(Number.isInteger(order.total), true);
+});
+
+test('refusals', { skip }, async () => {
+  await assert.rejects(service.placeOrder(req({ caller: null })), { code: 'unauthenticated' });
+  await assert.rejects(service.placeOrder(req({ items: [{ id: 'tea', quantity: 1 }] })), { code: 'failed-precondition' });
+  await assert.rejects(service.placeOrder(req({ items: [{ id: 'nope', quantity: 1 }] })), { code: 'failed-precondition' });
+  await assert.rejects(service.placeOrder(req({ items: [{ id: 'dosa', quantity: 1, selectedOptions: [{ group: 'Size', label: 'Free' }] }] })), { code: 'failed-precondition' });
+  await db.doc(`Restaurant/${RID}`).update({ acceptingOrders: false });
+  await assert.rejects(service.placeOrder(req()), { code: 'failed-precondition' });
+  await db.doc(`Restaurant/${RID}`).update({ acceptingOrders: true });
+});

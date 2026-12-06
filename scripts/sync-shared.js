@@ -41,6 +41,11 @@ const COPIES = [
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/billingEngine.js`),
   },
   {
+    // Server-side order pricing uses the very same engine.
+    source: 'shared/billing/billing.mjs',
+    targets: ['order-functions/src/billingEngine.mjs'],
+  },
+  {
     source: 'shared/ui/notify.js',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/notify.js`),
   },
@@ -59,6 +64,9 @@ const COPIES = [
     ['dinerAuth.jsx', 'utils/dinerAuth.jsx'],
     ['dinerAuth.test.jsx', 'utils/dinerAuth.test.jsx'],
     ['DinerPasswordSection.jsx', 'components/DinerAuth/DinerPasswordSection.jsx'],
+    // Server-side order placement (VITE_ORDER_API=server).
+    ['serverOrders.js', 'utils/serverOrders.js'],
+    ['serverOrders.test.js', 'utils/serverOrders.test.js'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
