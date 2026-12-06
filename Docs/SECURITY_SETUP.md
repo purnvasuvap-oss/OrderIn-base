@@ -3,6 +3,22 @@
 Settings that live in the Firebase, Google Cloud and Razorpay consoles rather
 than in code. Do them before the new builds go live.
 
+Checklist (each item is explained below):
+
+- [ ] Razorpay: auto-capture ON, webhook added.
+- [ ] reCAPTCHA Enterprise key created and registered in App Check for
+      every web app.
+- [ ] `VITE_APPCHECK_SITE_KEY` in every app's `.env.production.local`.
+- [ ] App Check enforced on Firestore, Storage and Authentication, after the
+      metrics show almost every request verified.
+- [ ] SMS region policy: India only (or the buyer's countries).
+- [ ] SMS fraud protection (reCAPTCHA SMS defense) on.
+- [ ] Identity Toolkit SMS quotas lowered.
+- [ ] Budget alerts, and an alert on SMS volume.
+- [ ] Identity Platform turned on (needed by the sign-in blocking functions).
+- [ ] `firebase deploy --only firestore:indexes` run once (auto-delete rules).
+- [ ] Failed-login alert (Docs/MONITORING.md).
+
 ## Razorpay
 
 - **Auto-capture must be ON.** Dashboard → Account & Settings → Payment
@@ -35,26 +51,71 @@ The POS now does too.
 
 Order of steps (the owner runs deploys):
 
-1. Firebase console → App Check → Apps. Register each web app with
-   **reCAPTCHA Enterprise** and add every domain the app is served from. Copy
+1. **Register the reCAPTCHA Enterprise key** (TODO C8). Google Cloud console
+   → Security → reCAPTCHA → Create key. Type: Website. Add every domain the
+   apps are served from (each Firebase Hosting `*.web.app` domain and any
+   custom domain). Leave the checkbox challenge off. Copy the key ID: this is
    the site key.
-2. Put the site key in each app's `.env.production.local` as
+2. Firebase console → App Check → Apps. For each web app, choose
+   **reCAPTCHA Enterprise** and paste the same site key.
+3. Put the site key in each app's `.env.production.local` as
    `VITE_APPCHECK_SITE_KEY`, then build and deploy the apps.
-3. Firebase console → App Check → APIs. Watch the request metrics for Cloud
-   Functions for a day: almost all calls should be "verified".
-4. Deploy `auth-functions` and `order-functions`. Enforcement is on by
-   default.
+4. Firebase console → App Check → APIs → Cloud Firestore. Watch the request
+   metrics for a few days: almost all requests should be "verified". Any
+   app still showing "unverified" requests has not been rebuilt with the key.
+5. Deploy `auth-functions` and `order-functions`. Enforcement is on by
+   default for every callable.
+6. **Enforce App Check on Firestore, Storage and Authentication** (TODO C8),
+   only once every app sends tokens (step 4 shows almost no unverified
+   requests). Firebase console → App Check → APIs → Cloud Firestore →
+   Enforce. Then do the same for Cloud Storage and Authentication.
+   - Scripts that use the Admin SDK (migrations, the functions) are not
+     affected.
+   - Any old app build that is still open in someone's browser stops
+     working until it is reloaded.
+   - To undo, choose Unenforce on the same page. It takes effect within
+     about 15 minutes.
 
-If the functions must go out before step 2 is done everywhere, put
+If the functions must go out before step 3 is done everywhere, put
 `APP_CHECK_ENFORCE=false` in that codebase's `.env` (next to its
 `package.json`) for that deploy, then remove it and deploy again once the
 apps send tokens. While it is `false`, anyone can call the functions from a
 script, which is what App Check is meant to stop.
 
-Local development and tests: the emulators do not check tokens. For a
-browser against the real project, use an App Check debug token (Firebase
-console → App Check → Apps → Manage debug tokens) and set
-`self.FIREBASE_APPCHECK_DEBUG_TOKEN = true` in the browser console once.
+Local development and tests: the emulators do not check tokens. To run a
+local build against the real project, register a debug token (Firebase
+console → App Check → Apps → Manage debug tokens). Firebase's guide "Use App
+Check with the debug provider in web apps" explains how.
+
+## SMS abuse (TODO C8)
+
+Phone sign-in is on, and every OTP is a paid SMS. The functions limit how
+often one number or one IP can sign in ("Sign-in and order limits" below),
+but they run only after the SMS is sent. These console settings stop the
+sends themselves:
+
+1. **SMS region policy.** Firebase console → Authentication → Settings →
+   SMS region policy → Allow only the countries you serve: India for
+   OrderIn today, or the buyer's countries. This is the most effective
+   protection against toll fraud (SMS pumping to premium numbers abroad).
+2. **SMS fraud protection.** Firebase console → Authentication → Settings →
+   reCAPTCHA. Turn on SMS defense (reCAPTCHA SMS toll fraud protection) in
+   audit mode for a week. Then switch to enforce, with a risk threshold
+   that blocks the worst-scoring requests.
+3. **SMS quotas.** Google Cloud console → IAM & Admin → Quotas & system
+   limits. Filter on the Identity Toolkit API and lower the SMS quotas to a
+   few times a normal busy day. Authentication → Usage in the Firebase
+   console shows the daily SMS count to base this on.
+4. **Budget alerts.** Google Cloud console → Billing → Budgets & alerts →
+   Create budget for the project. Set alerts at 50%, 90% and 100% of a
+   normal month. Add a second, smaller budget filtered to the Identity
+   Platform service, which is where SMS is billed. Budgets only send
+   alerts; they do not stop spending.
+5. **Alert on SMS volume.** Cloud Monitoring → Alerting → Create policy.
+   In Metrics explorer, search "SMS" for the Identity Toolkit metric, then
+   alert when the hourly count is several times normal. As a second signal,
+   create a log-based metric on `jsonPayload.message="phone_signin_limited"`
+   (from `beforeSignIn`), the same way as in Docs/MONITORING.md.
 
 ## Auto-delete (TTL) for short-lived records
 
