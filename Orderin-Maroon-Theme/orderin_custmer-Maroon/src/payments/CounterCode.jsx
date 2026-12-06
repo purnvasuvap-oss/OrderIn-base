@@ -173,7 +173,6 @@ function CounterCode({ onBackClick }) {
       }
 
       const data = customerSnap.data();
-      console.log('CounterCode: fetched customer doc for phone:', phoneNumber, 'data:', data);
       console.log('CounterCode: pastOrders length:', Array.isArray(data.pastOrders) ? data.pastOrders.length : 0);
       const pastOrders = Array.isArray(data.pastOrders) ? data.pastOrders : [];
 

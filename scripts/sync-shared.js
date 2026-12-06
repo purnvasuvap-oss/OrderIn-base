@@ -111,6 +111,16 @@ const COPIES = [
     targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin', 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/config/__tests__/appEnv.test.js`),
   },
   { source: 'shared/build/appEnv.d.ts', targets: ['orderin_admin/src/config/appEnv.d.ts'] },
+  // Tiny logger, silent in production (TODO E2).
+  {
+    source: 'shared/build/logger.js',
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin', 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/config/logger.js`),
+  },
+  {
+    source: 'shared/build/logger.test.js',
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin', 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/config/__tests__/logger.test.js`),
+  },
+  { source: 'shared/build/logger.d.ts', targets: ['orderin_admin/src/config/logger.d.ts'] },
   // Razorpay settlement sync for every staff app's functions/ (TODO E1).
   {
     source: 'shared/payments/razorpayFunctions.js',
