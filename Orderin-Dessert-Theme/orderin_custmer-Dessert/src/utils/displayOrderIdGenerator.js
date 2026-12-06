@@ -15,7 +15,7 @@
  * - 17th order on 03-01-2026 → ORD-312617
  */
 
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, runTransaction } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 
 /**
@@ -52,25 +52,23 @@ export const getAndIncrementDailyCounter = async (date = new Date()) => {
       dateKey
     );
     
-    // Get current counter
-    const counterSnap = await getDoc(counterRef);
-    let currentCount = 0;
-    
-    if (counterSnap.exists()) {
-      currentCount = counterSnap.data().count || 0;
-    }
-    
-    // Increment and save
-    const nextSequence = currentCount + 1;
-    await setDoc(
-      counterRef,
-      {
-        count: nextSequence,
-        date: date.toISOString().split('T')[0], // YYYY-MM-DD
-        lastUpdated: new Date().toISOString()
-      },
-      { merge: true }
-    );
+    // Read and increment in one transaction, so two orders placed at the
+    // same moment can't both get the same number.
+    const nextSequence = await runTransaction(db, async (tx) => {
+      const counterSnap = await tx.get(counterRef);
+      const currentCount = counterSnap.exists() ? counterSnap.data().count || 0 : 0;
+      const next = currentCount + 1;
+      tx.set(
+        counterRef,
+        {
+          count: next,
+          date: date.toISOString().split('T')[0], // YYYY-MM-DD
+          lastUpdated: new Date().toISOString()
+        },
+        { merge: true }
+      );
+      return next;
+    });
     
     console.log(`Daily counter for ${dateKey}: incremented to ${nextSequence}`);
     return nextSequence;

@@ -55,6 +55,10 @@ function Payments({ onBackClick }) {
   };
 
   const [isSaving, setIsSaving] = useState(false);
+  // setIsSaving(true) doesn't take effect until the next render, so two fast
+  // taps before that render would both get through and each create an order.
+  // This ref is checked and set synchronously.
+  const isSavingRef = React.useRef(false);
   const [resolvedImages, setResolvedImages] = useState({});
 
   useEffect(() => {
@@ -102,6 +106,8 @@ function Payments({ onBackClick }) {
       alert("Please select a payment method");
       return;
     }
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
 
     // --- Firestore order saving logic with human-readable order ID ---
     let order; // declared here so it's available after the try/catch
@@ -249,6 +255,7 @@ function Payments({ onBackClick }) {
       // Don't show alert yet - check if order was actually saved and has an ID
     } finally {
       setIsSaving(false);
+      isSavingRef.current = false;
     }
 
     // Only show error alert if order creation completely failed
@@ -427,8 +434,8 @@ function Payments({ onBackClick }) {
         </div>
 
         {/* Place Order Button */}
-        <button className="place-order-btn" onClick={handlePlaceOrder}>
-          Place Order
+        <button className="place-order-btn" onClick={handlePlaceOrder} disabled={isSaving}>
+          {isSaving ? "Placing Order…" : "Place Order"}
         </button>
       </div>
     </div>
