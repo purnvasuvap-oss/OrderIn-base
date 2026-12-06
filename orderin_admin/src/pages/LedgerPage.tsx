@@ -829,11 +829,11 @@ export const LedgerPage = () => {
 
                   <div style={{ paddingLeft: '2rem', color: '#94a3b8' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginTop: '0.5rem' }}>
-                      <span>Less: Razorpay Fee (2% + 18% of 2%)</span>
+                      <span>Less: Razorpay Fee (online only, 2% + 18% of 2%)</span>
                       <span style={{ color: '#ef4444' }}>-₹{selectedTxn.razorpayFee}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginTop: '0.25rem' }}>
-                      <span>Less: GST (18% on net)</span>
+                      <span>Less: tax on platform fee (as billed; older orders 18% on net)</span>
                       <span style={{ color: '#ef4444' }}>-₹{selectedTxn.gst}</span>
                     </div>
                   </div>

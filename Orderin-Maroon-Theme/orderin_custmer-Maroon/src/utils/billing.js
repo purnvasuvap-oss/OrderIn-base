@@ -85,6 +85,8 @@ export const billForOrder = (billing) => ({
   currency: billing.bill.currency,
   paymentMethod: billing.bill.paymentMethod,
   platformFee: billing.platformFee,
+  // Tax on the platform fee (0 when none is set), for OrderIn's ledger.
+  platformFeeTax: billing.bill.platformFeeTax || 0,
   restaurantAmount: billing.restaurantAmount,
   total: billing.total,
 });

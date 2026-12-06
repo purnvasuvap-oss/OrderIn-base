@@ -57,6 +57,8 @@ interface FirebaseOrderData {
   subtotal?: string | number;
   taxes?: string | number;
   platformFee?: string | number;
+  platformFeeTax?: string | number;
+  bill?: { platformFeeTax?: unknown };
   restaurantAmount?: string | number;
   paymentStatus?: string;
   createdAt?: string | number;
@@ -408,8 +410,13 @@ const buildTransactionsFromCustomers = (
         // orders put the restaurant share in `subtotal` and OrderIn's cut in `taxes`.
         const platformFee = toFiniteNumber(orderData.platformFee) ?? taxes;
         const restaurantReceivable = toFiniteNumber(orderData.restaurantAmount) ?? subtotal;
-        const razorpayFee = restaurantReceivable * (0.02 + 0.18 * 0.02);
-        const gst = 0.18 * (platformFee - razorpayFee);
+        // Razorpay's fee (2% + 18% GST on it) only applies to online payments;
+        // cash and card at the counter never go through Razorpay.
+        const razorpayFee = paymentMethod === 'Online' ? restaurantReceivable * (0.02 + 0.18 * 0.02) : 0;
+        // Tax on the platform fee: what the bill recorded when the restaurant has
+        // one set (Admin > Platform fee); older orders keep the 18%-of-net estimate.
+        const recordedFeeTax = toFiniteNumber(orderData.platformFeeTax) ?? toFiniteNumber(orderData.bill?.platformFeeTax);
+        const gst = recordedFeeTax != null && recordedFeeTax > 0 ? recordedFeeTax : 0.18 * Math.max(0, platformFee - razorpayFee);
         const earnings = platformFee - gst;
         const sourceOrderId = orderData.id || `order_${index}`;
 

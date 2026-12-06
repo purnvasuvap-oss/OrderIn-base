@@ -54,6 +54,7 @@ const billRecord = (bill) => ({
   currency: bill.currency,
   paymentMethod: bill.paymentMethod,
   platformFee: bill.platformFee,
+  platformFeeTax: bill.platformFeeTax || 0,
   restaurantAmount: bill.restaurantAmount,
   total: bill.total,
 });

@@ -434,7 +434,7 @@ export const RestaurantDetailsPage = () => {
             color="orange"
           />
           <StatCard
-            label="GST (18%)"
+            label="Tax on platform fee"
             value={`₹${formatValue(stats.gstPayable)}`}
             icon={<TrendingUp size={24} />}
             color="cyan"
@@ -1060,11 +1060,11 @@ export const RestaurantDetailsPage = () => {
 
                   <div className="pl-4 text-xs space-y-1">
                     <div className="flex justify-between text-gray-600">
-                      <span>Less: Razorpay Fee (2% + 18% of 2%)</span>
+                      <span>Less: Razorpay Fee (online only, 2% + 18% of 2%)</span>
                       <span className="text-red-600 font-semibold">-₹{selectedTransaction.razorpayFee}</span>
                     </div>
                     <div className="flex justify-between text-gray-600">
-                      <span>Less: GST (18% on net)</span>
+                      <span>Less: tax on platform fee (as billed; older orders 18% on net)</span>
                       <span className="text-red-600 font-semibold">-₹{selectedTransaction.gst}</span>
                     </div>
                   </div>
