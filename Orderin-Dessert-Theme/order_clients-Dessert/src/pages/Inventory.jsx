@@ -880,7 +880,7 @@ function App() {
                   alert("Please select or enter a storage location."); return;
                 }
 
-                const inventoryCollection = collection(db, "Restaurant", "orderin_restaurant_3", "inventory");
+                const inventoryCollection = collection(db, "Restaurant", "orderin_restuarant_5", "inventory");
                 const itemDocRef = doc(inventoryCollection, itemNameValue);
 
                 try {
