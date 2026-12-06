@@ -33,7 +33,7 @@ function RejectReasonModal({ isOpen, onClose, onConfirm }) {
       <div className="RejectReason-modal" onClick={(e) => e.stopPropagation()}>
         <div className="RejectReason-header">
           <h3>Select Reason</h3>
-          <button className="RejectReason-close" onClick={handleClose}>
+          <button className="RejectReason-close" onClick={handleClose} aria-label="Close">
             <X size={20} />
           </button>
         </div>

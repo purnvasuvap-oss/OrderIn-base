@@ -277,7 +277,7 @@ function Payments({ onBackClick }) {
     <div className="payments-container">
       <Loading isLoading={isSaving} />
       <div className="payments-card">
-        <button className="close-button" onClick={handleBackClick}>
+        <button className="close-button" onClick={handleBackClick} aria-label="Close">
           <X size={22} />
         </button>
 

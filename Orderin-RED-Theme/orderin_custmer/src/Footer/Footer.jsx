@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { AiOutlineHome, AiOutlineShoppingCart, AiOutlineUser } from "react-icons/ai";
 import { useCart } from "../context/CartContext";
 import './Footer.css';
+import { activateOnKey } from "../utils/a11y";
 
 function Footer({ onCartClick, onHomeClick, onProfileClick }) {
   const location = useLocation();
@@ -12,14 +13,14 @@ function Footer({ onCartClick, onHomeClick, onProfileClick }) {
 
   return (
     <div className="footer-bar">
-      <div
+      <div role="button" tabIndex={0} onKeyDown={activateOnKey}
       className={`icon-container ${location.pathname === '/menu' ? 'active' : ''}`}
         onClick={onHomeClick}
       >
         <AiOutlineHome className="footer-icon" />
         <span>Home</span>
       </div>
-      <div
+      <div role="button" tabIndex={0} onKeyDown={activateOnKey}
         className={`icon-container ${location.pathname === '/cart' ? 'active' : ''}`}
         onClick={onCartClick}
       >
@@ -29,7 +30,7 @@ function Footer({ onCartClick, onHomeClick, onProfileClick }) {
         </span>
         <span>Cart</span>
       </div>
-      <div
+      <div role="button" tabIndex={0} onKeyDown={activateOnKey}
         className={`icon-container ${location.pathname === '/profile' ? 'active' : ''}`}
         onClick={onProfileClick}
       >

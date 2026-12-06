@@ -7,6 +7,8 @@ exports[`Footer > matches the snapshot 1`] = `
   >
     <div
       class="icon-container active"
+      role="button"
+      tabindex="0"
     >
       <svg
         class="footer-icon"
@@ -28,6 +30,8 @@ exports[`Footer > matches the snapshot 1`] = `
     </div>
     <div
       class="icon-container "
+      role="button"
+      tabindex="0"
     >
       <span
         class="footer-icon-wrap"
@@ -53,6 +57,8 @@ exports[`Footer > matches the snapshot 1`] = `
     </div>
     <div
       class="icon-container "
+      role="button"
+      tabindex="0"
     >
       <svg
         class="footer-icon"

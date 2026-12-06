@@ -15,6 +15,7 @@ import { getPlaceholder } from "../utils/placeholder";
 import { resolveImageUrl } from "../utils/storageResolver";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { activateOnKey } from "../utils/a11y";
 
 function Profile({ onBackClick, onCartClick }) {
   const navigate = useNavigate();
@@ -351,7 +352,7 @@ function Profile({ onBackClick, onCartClick }) {
   return (
     <div className="profile-container">
       <header className="profile-header">
-        <div className="back-icon" onClick={() => { if (onBackClick) onBackClick(); else navigate(-1); }}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="back-icon" onClick={() => { if (onBackClick) onBackClick(); else navigate(-1); }}>
           <ChevronLeft size={20} />
         </div>
         <h1 className="profile-title">Profile</h1>
@@ -372,7 +373,7 @@ function Profile({ onBackClick, onCartClick }) {
       <div className="profile-menu">
 
         {/* Order History */}
-        <div className="profile-menu-card" onClick={() => toggleSection("orders")}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="profile-menu-card" onClick={() => toggleSection("orders")}>
           <div className="profile-menu-left">
             <div className="menu-icon order-icon">
               <FiFileText />
@@ -447,7 +448,7 @@ function Profile({ onBackClick, onCartClick }) {
         )}
 
         {/* Liked List */}
-        <div className="profile-menu-card" onClick={() => toggleSection("liked")}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="profile-menu-card" onClick={() => toggleSection("liked")}>
           <div className="profile-menu-left">
             <div className="menu-icon heart-icon">
               <FiHeart />

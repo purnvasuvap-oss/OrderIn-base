@@ -38,6 +38,8 @@ exports[`Profile > matches the snapshot 1`] = `
     >
       <div
         class="back-icon"
+        role="button"
+        tabindex="0"
       >
         <svg
           aria-hidden="true"

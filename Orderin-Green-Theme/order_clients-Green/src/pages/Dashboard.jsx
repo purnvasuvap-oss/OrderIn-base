@@ -37,6 +37,7 @@ import {
 import { subscribeAcceptingOrders, setAcceptingOrders } from "../firebase";
 import routes from "../routes";
 import "./Dashboard.css";
+import { activateOnKey } from "../utils/a11y";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -326,7 +327,7 @@ const Dashboard = () => {
       <h3 className="section-label">Manage your restaurant</h3>
 
       <div className="modules-grid">
-        <div className="module-card orders-module" onClick={goTo("/orders")}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card orders-module" onClick={goTo("/orders")}>
           <div className="module-badge">
             <DoorOpen size={12} />
             <span>Open to all</span>
@@ -343,7 +344,7 @@ const Dashboard = () => {
           <div className="module-bottom yellow-text">Open Orders →</div>
         </div>
 
-        <div className="module-card tables-module" onClick={goTo(routes.tableManagement)}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card tables-module" onClick={goTo(routes.tableManagement)}>
           <div className="module-badge">
             <DoorOpen size={12} />
             <span>Open to all</span>
@@ -359,7 +360,7 @@ const Dashboard = () => {
           <div className="module-bottom blue-text">Open Tables →</div>
         </div>
 
-        <div className="module-card menu-module" onClick={goTo("/menu-login")}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card menu-module" onClick={goTo("/menu-login")}>
           <div className="module-badge">
             <Lock size={12} />
             <span>PIN</span>
@@ -375,7 +376,7 @@ const Dashboard = () => {
           <div className="module-bottom">Open Menu →</div>
         </div>
 
-        <div
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey}
           className="module-card finance-module"
           onClick={goTo("/finance-login")}
         >
@@ -394,7 +395,7 @@ const Dashboard = () => {
           <div className="module-bottom green-text">Open Financial →</div>
         </div>
 
-        <div
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey}
           className="module-card inventory-module"
           onClick={goTo("/inventory-login")}
         >
@@ -416,7 +417,7 @@ const Dashboard = () => {
           <div className="module-bottom green-text">Open Inventory →</div>
         </div>
 
-        <div className="module-card kitchen-module" onClick={goTo(routes.kitchen)}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card kitchen-module" onClick={goTo(routes.kitchen)}>
           <div className="module-badge">
             <DoorOpen size={12} />
             <span>Open to all</span>
@@ -432,7 +433,7 @@ const Dashboard = () => {
           <div className="module-bottom yellow-text">Open Kitchen Display →</div>
         </div>
 
-        <div className="module-card staff-module" onClick={goTo(routes.staffManagement)}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card staff-module" onClick={goTo(routes.staffManagement)}>
           <div className="module-badge">
             <ShieldCheck size={12} />
             <span>Owner &amp; Manager</span>
@@ -448,7 +449,7 @@ const Dashboard = () => {
           <div className="module-bottom purple-text">Open Staff Management →</div>
         </div>
 
-        <div className="module-card staff-self-service-module" onClick={goTo(routes.staffSelfService)}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card staff-self-service-module" onClick={goTo(routes.staffSelfService)}>
           <div className="module-badge">
             <UserRound size={12} />
             <span>Staff login</span>

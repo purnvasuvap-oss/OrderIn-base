@@ -9,6 +9,7 @@ exports[`Payments > matches the snapshot for the confirmed-order checkout screen
       class="payments-card"
     >
       <button
+        aria-label="Close"
         class="close-button"
       >
         <svg

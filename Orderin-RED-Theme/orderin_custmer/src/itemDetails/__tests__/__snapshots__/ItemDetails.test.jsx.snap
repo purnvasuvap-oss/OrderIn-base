@@ -9,6 +9,7 @@ exports[`ItemDetails > matches the snapshot 1`] = `
       class="itemdetails-header"
     >
       <button
+        aria-label="Go back"
         class="bac-button"
       >
         <svg
@@ -56,6 +57,8 @@ exports[`ItemDetails > matches the snapshot 1`] = `
         </h1>
         <div
           class="favorite-btn"
+          role="button"
+          tabindex="0"
         >
           <svg
             class="favorite-default"

@@ -6,6 +6,7 @@ import App from './App';
 import { CartProvider } from './context/CartContext';
 import reportWebVitals from './reportWebVitals';
 import './mobile-fixes.css';
+import { AppErrorBoundary, OfflineBanner } from "./components/AppStatus/AppStatus";
 
 // One-time cleanup: the withdrawn "Movie Mode" feature could leave this
 // attribute stuck on <html>, and its CSS `filter` breaks every position:fixed
@@ -17,7 +18,10 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <CartProvider>
+      <AppErrorBoundary>
+      <OfflineBanner />
       <App />
+    </AppErrorBoundary>
     </CartProvider>
   </React.StrictMode>
 );

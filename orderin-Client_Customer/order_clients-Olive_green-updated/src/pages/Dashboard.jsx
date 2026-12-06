@@ -19,6 +19,7 @@ import {
 import { getTodaysCustomersCount } from "../utils/CustomerCount";
 import { getOccupiedTablesCount } from "../utils/tableCount";
 import "./Dashboard.css";
+import { activateOnKey } from "../utils/a11y";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -142,7 +143,7 @@ const Dashboard = () => {
       {/* Modules */}
 
       <div className="modules-grid">
-        <div className="module-card menu-module" onClick={goTo("/menu-login")}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card menu-module" onClick={goTo("/menu-login")}>
           <div className="module-top">
             <div className="module-icon-circle menu-bg">
               <img src={MenuIcon} alt="" />
@@ -157,7 +158,7 @@ const Dashboard = () => {
           <div className="module-bottom">Open Menu →</div>
         </div>
 
-        <div
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey}
           className="module-card finance-module"
           onClick={goTo("/finance-login")}
         >
@@ -175,7 +176,7 @@ const Dashboard = () => {
           <div className="module-bottom green-text">Open Financial →</div>
         </div>
 
-        <div className="module-card orders-module" onClick={goTo("/orders")}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card orders-module" onClick={goTo("/orders")}>
           <div className="module-top">
             <div className="module-icon-circle orders-bg">
               <img src={OrdersIcon} alt="" />
@@ -190,7 +191,7 @@ const Dashboard = () => {
           <div className="module-bottom yellow-text">Open Orders →</div>
         </div>
 
-        <div
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey}
           className="module-card inventory-module"
           onClick={goTo("/inventory-login")}
         >

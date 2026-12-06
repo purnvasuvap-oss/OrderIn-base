@@ -12,6 +12,7 @@ import resolveImageUrl from "../utils/storageResolver";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { HiOutlineShoppingCart } from "react-icons/hi2";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { activateOnKey } from "../utils/a11y";
 
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
@@ -188,14 +189,14 @@ function Cart({ onBackClick }) {
   return (
     <div className="cart-container">
       <header className="cart-header">
-        <div className="back-icon" onClick={() => { if (onBackClick) onBackClick(); else navigate(getPathWithTable('/menu')); }}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="back-icon" onClick={() => { if (onBackClick) onBackClick(); else navigate(getPathWithTable('/menu')); }}>
           <ChevronLeft size={20} />
         </div>
         <h1 className="cart-title">Your Cart</h1>
       </header>
 
       <div className="cart-tabs">
-        <div
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey}
           className={`tab-item ${
             activeTab === "Current Order" ? "active" : ""
           }`}
@@ -203,7 +204,7 @@ function Cart({ onBackClick }) {
         >
           Current Order
         </div>
-        <div
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey}
           className={`tab-item ${
             activeTab === "Order Track" ? "active" : ""
           }`}

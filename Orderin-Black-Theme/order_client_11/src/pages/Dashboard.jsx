@@ -22,6 +22,7 @@ import { getTodaysCustomersCount } from "../utils/CustomerCount";
 import { getOccupiedTablesCount } from "../utils/tableCount";
 
 import "./Dashboard.css";
+import { activateOnKey } from "../utils/a11y";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -185,7 +186,7 @@ const STATS = [
 
         <section className="cards-grid">
           {cards.map(({ icon: Icon, color, title, desc, path }) => (
-            <div className="action-card" key={title} onClick={goTo(path)}>
+            <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="action-card" key={title} onClick={goTo(path)}>
               <div className={`action-icon ${color}`}>
                 <Icon size={26} />
               </div>

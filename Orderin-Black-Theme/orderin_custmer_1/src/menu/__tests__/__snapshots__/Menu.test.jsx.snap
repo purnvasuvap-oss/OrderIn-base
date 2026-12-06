@@ -84,9 +84,10 @@ exports[`Menu > matches the snapshot 1`] = `
     >
       <div
         class="no-results"
+        role="status"
       >
         <p>
-          No items found matching your search.
+          The menu isn't available yet. Please ask the staff for help.
         </p>
       </div>
     </div>

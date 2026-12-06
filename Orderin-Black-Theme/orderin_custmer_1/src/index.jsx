@@ -5,12 +5,16 @@ import App from './App';
 import { CartProvider } from './context/CartContext';
 import reportWebVitals from './reportWebVitals';
 import './mobile-fixes.css';
+import { AppErrorBoundary, OfflineBanner } from "./components/AppStatus/AppStatus";
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <CartProvider>
+      <AppErrorBoundary>
+      <OfflineBanner />
       <App />
+    </AppErrorBoundary>
     </CartProvider>
   </React.StrictMode>
 );

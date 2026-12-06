@@ -23,6 +23,7 @@ import {
   formatReservedAt,
 } from "../services/tableService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { activateOnKey } from "../utils/a11y";
 
 const STATUS_META = {
   available: { label: "Available", key: "available" },
@@ -135,7 +136,7 @@ function ReserveTableModal({ table, onClose, onConfirm }) {
       <div className="tm-modal tm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="tm-modal-head">
           <h3>{isUpdate ? "Update Reservation — " : "Reserve "}Table {table.num}</h3>
-          <button className="tm-icon-btn" onClick={onClose}>
+          <button className="tm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -201,7 +202,7 @@ function AddTableModal({ suggestedNum, onClose, onConfirm }) {
       <div className="tm-modal tm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="tm-modal-head">
           <h3>Add Table</h3>
-          <button className="tm-icon-btn" onClick={onClose}>
+          <button className="tm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -252,7 +253,7 @@ function DeleteTableConfirmModal({ table, onClose, onConfirm }) {
       <div className="tm-modal tm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="tm-modal-head">
           <h3>Delete Table {table.num}</h3>
-          <button className="tm-icon-btn" onClick={onClose}>
+          <button className="tm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -298,7 +299,7 @@ function TableDetailModal({ table, liveOrders, onClose, actions }) {
             Table {table.num}
             <span className={`tm-pill tm-pill-${meta.key}`}>{meta.label}</span>
           </h3>
-          <button className="tm-icon-btn" onClick={onClose}>
+          <button className="tm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -472,7 +473,7 @@ function TableTile({ table, liveOrders, onOpen, actions }) {
   const primaryOrder = liveOrders && liveOrders[0];
 
   return (
-    <div className={`tm-tile tm-tile-${meta.key}`} onClick={() => onOpen(table)}>
+    <div role="button" tabIndex={0} onKeyDown={activateOnKey} className={`tm-tile tm-tile-${meta.key}`} onClick={() => onOpen(table)}>
       <div className="tm-tile-top">
         <span className="tm-tile-num">Table {table.num}</span>
         <span className={`tm-pill tm-pill-${meta.key}`}>{meta.label}</span>

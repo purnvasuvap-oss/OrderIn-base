@@ -22,6 +22,7 @@ import { settleOfferPrice, settleMenuItems, getPriceDisplay } from "../utils/off
 import "../utils/offerPricing.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
+import { activateOnKey } from "../utils/a11y";
 function ItemDetails() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -276,7 +277,7 @@ function ItemDetails() {
     >
       {/* HEADER */}
       <div className="itemdetails-header">
-        <button className="bac-button" onClick={handleBack}>
+        <button className="bac-button" onClick={handleBack} aria-label="Go back">
           <FiArrowLeft size={22} />
         </button>
       </div>
@@ -305,7 +306,7 @@ function ItemDetails() {
       <div className="itemdetails-info">
         <div className="itemdetails-header-row">
           <h1 className="itemdetails-title">{item.name}</h1>
-<div
+<div role="button" tabIndex={0} onKeyDown={activateOnKey}
     className="favorite-btn"
     onClick={handleFavoriteToggle}
 >

@@ -14,6 +14,7 @@ import { getPriceDisplay, getPromotionPrices, settleMenuItems } from "../utils/o
 import "../utils/offerPricing.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import DietMark from "../components/DietMark";
+import { activateOnKey } from "../utils/a11y";
 
 // Export a stable store object to avoid changing export shapes during HMR. The store
 // has a small subscribe API so consumers can react when products change.
@@ -105,6 +106,9 @@ function Menu({ setIsLoading }) {
   const [adImageSrc, setAdImageSrc] = useState("");
   const adObjectUrlRef = useRef(null);
   const [fetchedProducts, setFetchedProducts] = useState([]);
+  // Load failure vs. an empty menu vs. no search match: each gets its own message.
+  const [menuLoadFailed, setMenuLoadFailed] = useState(false);
+  const [menuReloadKey, setMenuReloadKey] = useState(0);
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -112,6 +116,7 @@ function Menu({ setIsLoading }) {
     const fetchMenu = async () => {
       try {
         setIsLoading(true);
+        setMenuLoadFailed(false);
         const snap = await withTimeout(getDocs(collection(db, "Restaurant", APP_RESTAURANT_ID, "menu")), 8000);
         const data = settleMenuItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         if (!alive) return;
@@ -215,6 +220,7 @@ function Menu({ setIsLoading }) {
         })();
       } catch (err) {
         console.warn("fetchMenu error", err);
+        if (alive) setMenuLoadFailed(true);
         setIsLoading(false);
       }
     };
@@ -226,7 +232,7 @@ function Menu({ setIsLoading }) {
         adObjectUrlRef.current = null;
       }
     };
-  }, [setIsLoading]);
+  }, [setIsLoading, menuReloadKey]);
 
   const handleSearchChange = (e) => setSearchTerm(e.target.value);
   const handleCategorySelect = (c) => {
@@ -338,7 +344,7 @@ function Menu({ setIsLoading }) {
       {showAd && adPromotion && (
         <div className={`ad-overlay visible`}>
           <div className="ad-popup">
-            <button className="ad-close-btn" onClick={handleCloseAd}>
+            <button className="ad-close-btn" onClick={handleCloseAd} aria-label="Close">
               <X size={20} />
             </button>
             <div className="ad-content">
@@ -408,7 +414,7 @@ function Menu({ setIsLoading }) {
             {isDropdownOpen && (
               <div className="dropdown-menu">
                 {categories.map((category) => (
-                  <div key={category} className="dropdown-item" onClick={() => handleCategorySelect(category)}>
+                  <div role="button" tabIndex={0} onKeyDown={activateOnKey} key={category} className="dropdown-item" onClick={() => handleCategorySelect(category)}>
                     {category === "all" ? "All" : category.charAt(0).toUpperCase() + category.slice(1)}
                   </div>
                 ))}
@@ -493,8 +499,17 @@ function Menu({ setIsLoading }) {
             ));
           })()
         ) : (
-          <div className="no-results">
-            <p>No items found matching your search.</p>
+          <div className="no-results" role={menuLoadFailed ? "alert" : "status"}>
+            {menuLoadFailed ? (
+              <>
+                <p>We couldn't load the menu. Check your internet connection and try again.</p>
+                <button type="button" className="retry-btn" onClick={() => setMenuReloadKey((k) => k + 1)}>Try again</button>
+              </>
+            ) : fetchedProducts.length === 0 ? (
+              <p>The menu isn't available yet. Please ask the staff for help.</p>
+            ) : (
+              <p>No items found matching your search.</p>
+            )}
           </div>
         )}
       </div>

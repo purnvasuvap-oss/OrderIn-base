@@ -51,6 +51,7 @@ import {
   getAttendanceForDateRange,
 } from "../services/staffService";
 import notify from "../utils/notify";
+import { activateOnKey } from "../utils/a11y";
 
 const ROLE_META = {
   Admin: { key: "admin", label: "Admin" },
@@ -158,7 +159,7 @@ function StaffFormModal({ zones, teams, onClose, onConfirm, onManageZonesTeams }
       <div className="sm-modal" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Add Staff</h3>
-          <button className="sm-icon-btn" onClick={onClose}>
+          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -293,7 +294,7 @@ function ManageZonesTeamsModal({ zones, teams, onClose }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Manage Zones &amp; Teams</h3>
-          <button className="sm-icon-btn" onClick={onClose}>
+          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -409,7 +410,7 @@ function ConfirmModal({ title, body, confirmLabel, danger, onClose, onConfirm })
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>{title}</h3>
-          <button className="sm-icon-btn" onClick={onClose}>
+          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -437,7 +438,7 @@ function ResetPinModal({ staff, newPin, onClose }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>PIN Reset</h3>
-          <button className="sm-icon-btn" onClick={onClose}>
+          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -711,7 +712,7 @@ function ShiftEditorModal({ staff, dayLabel, dayIndex, current, onClose, onSave 
           <h3>
             {staff.name} · {dayLabel}
           </h3>
-          <button className="sm-icon-btn" onClick={onClose}>
+          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -793,7 +794,7 @@ function LogRequestModal({ staffList, kind, onClose, onConfirm }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Log {kind === "timeoff" ? "Time-off" : "Shift-swap"} Request</h3>
-          <button className="sm-icon-btn" onClick={onClose}>
+          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -938,7 +939,7 @@ function RosterTab({ staffList }) {
                 {days.map((shift, i) => {
                   const meta = shift ? SHIFT_META[shift.type] : null;
                   return (
-                    <div
+                    <div role="button" tabIndex={0} onKeyDown={activateOnKey}
                       className="sm-roster-cell"
                       key={i}
                       onClick={() => setEditCell({ staff: s, dayIndex: i, current: shift })}
@@ -1266,7 +1267,7 @@ function DayAttendanceModal({ dateLabel, records, onClose }) {
       <div className="sm-modal sm-modal-cal-day" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Attendance · {dateLabel}</h3>
-          <button className="sm-icon-btn" onClick={onClose}>
+          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>

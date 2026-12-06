@@ -23,6 +23,7 @@ import {
 } from "../utils/pricing";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
+import { activateOnKey } from "../utils/a11y";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
   const { cartItems, updateQuantity, updateInstructions, updateSelectedOptions, removeFromCart, clearCart, getTotalPrice, placeOrder, saveOrderTempState } = useCart();
@@ -363,7 +364,7 @@ function Cart({ onBackClick }) {
     <div className="cart-container">
       <Loading isLoading={isSavingCart} />
       <header className="cart-header">
-        <div className="back-icon" onClick={() => { if (onBackClick) onBackClick(); else navigate(getPathWithTable("/menu")); }}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="back-icon" onClick={() => { if (onBackClick) onBackClick(); else navigate(getPathWithTable("/menu")); }}>
           <ChevronLeft size={20} />
         </div>
         <div>
@@ -373,10 +374,10 @@ function Cart({ onBackClick }) {
       </header>
 
       <div className="cart-tabs">
-        <div className={`tab-item ${activeTab === "Current Order" ? "active" : ""}`} onClick={() => setActiveTab("Current Order")}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className={`tab-item ${activeTab === "Current Order" ? "active" : ""}`} onClick={() => setActiveTab("Current Order")}>
           Current Order
         </div>
-        <div className={`tab-item ${activeTab === "Order Track" ? "active" : ""}`} onClick={() => setActiveTab("Order Track")}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className={`tab-item ${activeTab === "Order Track" ? "active" : ""}`} onClick={() => setActiveTab("Order Track")}>
           Order Track
         </div>
       </div>

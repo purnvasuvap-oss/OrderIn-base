@@ -36,6 +36,16 @@ const STAFF_APPS = [
 ];
 
 const COPIES = [
+  // Keyboard access for clickable cards, icons and tabs.
+  ...['a11y.js', 'a11y.test.jsx'].map((name) => ({
+    source: `shared/ui/${name}`,
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/utils/${name}`),
+  })),
+  // Crash screen and offline banner, mounted in each app's entry file.
+  ...['AppStatus.jsx', 'AppStatus.test.jsx'].map((name) => ({
+    source: `shared/ui/${name}`,
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/components/AppStatus/${name}`),
+  })),
   {
     source: 'shared/billing/billing.mjs',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/billingEngine.js`),

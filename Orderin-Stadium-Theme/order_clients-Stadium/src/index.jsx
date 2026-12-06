@@ -5,6 +5,7 @@ import "./App.css";
 import "./responsive.css";
 import "./industrial-theme.css";
 import './mobile-fixes.css';
+import { AppErrorBoundary, OfflineBanner } from "./components/AppStatus/AppStatus";
 
 const rootContainer = document.getElementById("root");
 
@@ -16,6 +17,9 @@ if (!rootContainer._root) {
 // Direct render — no ImgBB startup requirement anymore
 rootContainer._root.render(
   <React.StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <OfflineBanner />
+      <App />
+    </AppErrorBoundary>
   </React.StrictMode>
 );

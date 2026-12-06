@@ -10,6 +10,8 @@ exports[`Cart > matches the snapshot when empty 1`] = `
     >
       <div
         class="back-icon"
+        role="button"
+        tabindex="0"
       >
         <svg
           aria-hidden="true"
@@ -40,11 +42,15 @@ exports[`Cart > matches the snapshot when empty 1`] = `
     >
       <div
         class="tab-item active"
+        role="button"
+        tabindex="0"
       >
         Current Order
       </div>
       <div
         class="tab-item "
+        role="button"
+        tabindex="0"
       >
         Order Track
       </div>

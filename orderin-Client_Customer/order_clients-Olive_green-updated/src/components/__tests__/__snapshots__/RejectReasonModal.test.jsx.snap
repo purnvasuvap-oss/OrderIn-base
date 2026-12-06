@@ -15,6 +15,7 @@ exports[`RejectReasonModal > matches the snapshot when open 1`] = `
           Select Reason
         </h3>
         <button
+          aria-label="Close"
           class="RejectReason-close"
         >
           <svg

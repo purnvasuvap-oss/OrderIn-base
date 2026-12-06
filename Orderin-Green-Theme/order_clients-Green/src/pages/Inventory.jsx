@@ -649,7 +649,7 @@ function App() {
           <div className="Inventory-modal-box">
             <div className="Inventory-modal-header">
               <h3>Update stock</h3>
-              <button className="Inventory-modal-close" onClick={handleCloseModal}><X size={20} /></button>
+              <button className="Inventory-modal-close" onClick={handleCloseModal} aria-label="Close"><X size={20} /></button>
             </div>
 
             <div className="Inventory-modal-body">
@@ -990,7 +990,7 @@ function App() {
           <div className="Inventory-modal-box">
             <div className="Inventory-modal-header">
               <h3>Set Alerts</h3>
-              <button className="Inventory-modal-close" onClick={handleCloseAlertsModal}><X size={22} /></button>
+              <button className="Inventory-modal-close" onClick={handleCloseAlertsModal} aria-label="Close"><X size={22} /></button>
             </div>
 
             <div className="Inventory-modal-body">
@@ -1145,7 +1145,7 @@ function App() {
           <div className="Inventory-actions-modal" onClick={(e) => e.stopPropagation()}>
             <div className="Inventory-modal-header">
               <h3>History — {historyModalItem.name}</h3>
-              <button className="Inventory-modal-close" onClick={closeHistoryModal}><X size={20} /></button>
+              <button className="Inventory-modal-close" onClick={closeHistoryModal} aria-label="Close"><X size={20} /></button>
             </div>
             {historyItemExpiryChips.length > 0 && (
               <div className="Inventory-expiry-chips-row">

@@ -59,7 +59,7 @@ const IllusionPricingModal = ({ inventoryItem, onClose, onCreated }) => {
       <div className="Illusion-modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="Illusion-modal-header">
           <h3><Flame size={18} color="#dc2626" /> Activate Illusion Pricing</h3>
-          <button onClick={onClose}><X size={20} /></button>
+          <button onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
         <div className="Illusion-modal-body">
           <p className="Illusion-intro">

@@ -136,7 +136,7 @@ function AwaitingConfirmation() {
     <div className="awaiting-confirmation-container">
       <div className="awaiting-confirmation-card">
         <div className="awaiting-header">
-          <button className="awaiting-back-btn" onClick={handleBackToMenu}><ChevronLeft size={22} /></button>
+          <button className="awaiting-back-btn" onClick={handleBackToMenu} aria-label="Go back"><ChevronLeft size={22} /></button>
           <h1>Order Confirmation</h1>
         </div>
 

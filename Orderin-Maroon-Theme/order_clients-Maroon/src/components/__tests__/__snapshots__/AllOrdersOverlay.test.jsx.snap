@@ -63,6 +63,7 @@ exports[`AllOrdersOverlay > matches the snapshot 1`] = `
           </div>
         </div>
         <button
+          aria-label="Close"
           class="AllOrdersOverlay-close"
         >
           <svg

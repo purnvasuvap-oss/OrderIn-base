@@ -44,7 +44,7 @@ function OrderItemListModal({ order, onClose }) {
               </p>
             </div>
           </div>
-          <button className="OrderItemList-close" onClick={onClose}>
+          <button className="OrderItemList-close" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
         </div>

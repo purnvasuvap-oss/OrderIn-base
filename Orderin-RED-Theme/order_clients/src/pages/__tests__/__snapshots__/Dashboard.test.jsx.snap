@@ -144,6 +144,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
     >
       <div
         class="module-card menu-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-top"
@@ -173,6 +175,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card finance-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-top"
@@ -202,6 +206,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card orders-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-top"
@@ -231,6 +237,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card inventory-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-top"

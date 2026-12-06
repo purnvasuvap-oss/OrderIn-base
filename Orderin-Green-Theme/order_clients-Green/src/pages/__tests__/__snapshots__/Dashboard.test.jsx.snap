@@ -186,6 +186,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
     >
       <div
         class="module-card orders-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-badge"
@@ -247,6 +249,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card tables-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-badge"
@@ -308,6 +312,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card menu-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-badge"
@@ -365,6 +371,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card finance-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-badge"
@@ -422,6 +430,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card inventory-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-badge"
@@ -479,6 +489,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card kitchen-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-badge"
@@ -540,6 +552,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card staff-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-badge"
@@ -592,6 +606,8 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
       <div
         class="module-card staff-self-service-module"
+        role="button"
+        tabindex="0"
       >
         <div
           class="module-badge"

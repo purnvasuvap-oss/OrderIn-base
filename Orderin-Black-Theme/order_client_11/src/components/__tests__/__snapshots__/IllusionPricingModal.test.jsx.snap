@@ -31,7 +31,9 @@ exports[`IllusionPricingModal > matches the snapshot once the menu loads 1`] = `
           </svg>
            Activate Illusion Pricing
         </h3>
-        <button>
+        <button
+          aria-label="Close"
+        >
           <svg
             aria-hidden="true"
             class="lucide lucide-x"

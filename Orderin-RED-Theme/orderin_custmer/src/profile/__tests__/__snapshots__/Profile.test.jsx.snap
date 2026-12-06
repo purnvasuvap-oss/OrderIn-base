@@ -10,6 +10,8 @@ exports[`Profile > matches the snapshot 1`] = `
     >
       <div
         class="back-icon"
+        role="button"
+        tabindex="0"
       >
         <svg
           aria-hidden="true"
@@ -78,6 +80,8 @@ exports[`Profile > matches the snapshot 1`] = `
     >
       <div
         class="profile-menu-card"
+        role="button"
+        tabindex="0"
       >
         <div
           class="profile-menu-left"
@@ -147,6 +151,8 @@ exports[`Profile > matches the snapshot 1`] = `
       </div>
       <div
         class="profile-menu-card"
+        role="button"
+        tabindex="0"
       >
         <div
           class="profile-menu-left"

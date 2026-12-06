@@ -16,6 +16,7 @@ import { getPlaceholder } from "../utils/placeholder";
 import { resolveImageUrl } from "../utils/storageResolver";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { activateOnKey } from "../utils/a11y";
 
 function Profile({ onBackClick, onCartClick }) {
   const navigate = useNavigate();
@@ -489,7 +490,7 @@ function Profile({ onBackClick, onCartClick }) {
   return (
     <div className="profile-container">
       <header className="profile-header">
-        <div className="back-icon" onClick={() => { if (onBackClick) onBackClick(); else navigate(-1); }}>
+        <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="back-icon" onClick={() => { if (onBackClick) onBackClick(); else navigate(-1); }}>
           <ChevronLeft size={20} />
         </div>
         <h1 className="profile-title">Profile</h1>

@@ -8,6 +8,7 @@ import { dinerOtpEnabled, normalizePhone, requireDinerSession } from "../utils/d
 import { FiUser } from "react-icons/fi";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
+import { activateOnKey } from "../utils/a11y";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -491,7 +492,7 @@ const Login = () => {
                 <div className="country-dropdown">
                   <div className="dropdown-list">
                     {filteredCodes.map((item) => (
-                      <div
+                      <div role="button" tabIndex={0} onKeyDown={activateOnKey}
                         key={item.code}
                         className="dropdown-item"
                         onClick={() => {

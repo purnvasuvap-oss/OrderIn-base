@@ -12,6 +12,7 @@ exports[`AwaitingConfirmation > matches the snapshot 1`] = `
         class="awaiting-header"
       >
         <button
+          aria-label="Go back"
           class="awaiting-back-btn"
         >
           <svg
