@@ -6,13 +6,15 @@
  * Features:
  * - Maintains a daily counter that resets each day
  * - Thread-safe using Firestore transactions
- * - No leading zeroes in day, month, or sequence
+ * - Day and month always have two digits (06-12-26 -> 061226), so two
+ *   different dates can never share a counter. Orders created before this
+ *   change keep their old, unpadded numbers.
  * 
  * EXAMPLES:
  * - 7th order on 18-12-2025 → ORD-1812257
  * - 17th order on 18-12-2025 → ORD-18122517
- * - 7th order on 03-01-2026 → ORD-31267
- * - 17th order on 03-01-2026 → ORD-312617
+ * - 7th order on 03-01-2026 → ORD-0301267
+ * - 17th order on 03-01-2026 → ORD-03012617
  */
 
 import { doc, setDoc, runTransaction } from 'firebase/firestore';
@@ -37,8 +39,8 @@ export const getAndIncrementDailyCounter = async (date = new Date()) => {
     const month = date.getMonth() + 1;
     const year = date.getFullYear() % 100;
     
-    const dayStr = String(day); // no leading zero
-    const monthStr = String(month); // no leading zero
+    const dayStr = String(day).padStart(2, '0');
+    const monthStr = String(month).padStart(2, '0');
     const yearStr = String(year).padStart(2, '0'); // 2 digits
     
     const dateKey = dayStr + monthStr + yearStr; // e.g., "181225"
@@ -94,8 +96,8 @@ export const generateDisplayOrderId = async (date = new Date()) => {
     const month = date.getMonth() + 1;
     const year = date.getFullYear() % 100;
     
-    const dayStr = String(day);
-    const monthStr = String(month);
+    const dayStr = String(day).padStart(2, '0');
+    const monthStr = String(month).padStart(2, '0');
     const yearStr = String(year).padStart(2, '0');
     
     // Format: ORD-DDMMYY<sequence>
@@ -121,8 +123,8 @@ export const resetDailyCounter = async (date = new Date()) => {
     const month = date.getMonth() + 1;
     const year = date.getFullYear() % 100;
     
-    const dayStr = String(day);
-    const monthStr = String(month);
+    const dayStr = String(day).padStart(2, '0');
+    const monthStr = String(month).padStart(2, '0');
     const yearStr = String(year).padStart(2, '0');
     
     const dateKey = dayStr + monthStr + yearStr;

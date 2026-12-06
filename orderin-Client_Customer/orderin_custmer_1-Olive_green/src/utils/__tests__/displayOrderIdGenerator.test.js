@@ -48,9 +48,14 @@ describe('daily order counter', () => {
     expect([...seqs].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
   });
 
-  it('builds ORD-<day><month><yy><sequence>', async () => {
+  it('pads day and month so 1 Dec and 11 Feb no longer share a number', async () => {
+    expect(await generateDisplayOrderId(new Date(2026, 11, 1))).toBe('ORD-0112261');
+    expect(await generateDisplayOrderId(new Date(2026, 1, 11))).toBe('ORD-1102261');
+  });
+
+  it('builds ORD-<DD><MM><YY><sequence>', async () => {
     const day = new Date(2026, 11, 6, 13);
-    expect(await generateDisplayOrderId(day)).toBe('ORD-61226' + '1');
-    expect(await generateDisplayOrderId(day)).toBe('ORD-61226' + '2');
+    expect(await generateDisplayOrderId(day)).toBe('ORD-061226' + '1');
+    expect(await generateDisplayOrderId(day)).toBe('ORD-061226' + '2');
   });
 });
