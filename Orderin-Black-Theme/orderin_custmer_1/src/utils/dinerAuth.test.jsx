@@ -25,7 +25,7 @@ vi.mock("firebase/functions", () => ({
   httpsCallableFromURL: (_f, url) => fns[url.split("/").pop()],
 }));
 
-import { DinerAuthDialog, normalizePhone, passwordLoginEmail, hasPassword, requireDinerSession, authMessage } from "./dinerAuth";
+import { DinerAuthDialog, normalizePhone, passwordLoginEmail, hasPassword, requireDinerSession, authMessage, firstLoginStep } from "./dinerAuth";
 
 const PHONE = "+919876543210";
 
@@ -115,6 +115,24 @@ describe("diner sign-in", () => {
   it("skips the dialog when this phone is already signed in", async () => {
     const user = { phoneNumber: PHONE };
     await expect(requireDinerSession({ auth: { currentUser: user }, phone: "+91 98765 43210" })).resolves.toBe(user);
+  });
+
+  it("a first-time diner starts on the OTP step; after a password login, on the password box (TODO D2)", async () => {
+    localStorage.clear();
+    expect(firstLoginStep(PHONE)).toBe("otp-send");
+    const p = requireDinerSession({ auth: { currentUser: null }, phone: PHONE });
+    expect(await screen.findByRole("button", { name: "Send OTP" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await p;
+
+    fb.signInWithEmailAndPassword.mockResolvedValueOnce({ user: { phoneNumber: PHONE } });
+    render(<DinerAuthDialog auth={{}} phone={PHONE} onDone={() => {}} onCancel={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(firstLoginStep("+91 98765 43210")).toBe("password"));
+    expect(localStorage.getItem("orderin_diner_password_numbers")).not.toContain("secret12");
+    localStorage.clear();
   });
 
   it("resolves null when the diner cancels", async () => {

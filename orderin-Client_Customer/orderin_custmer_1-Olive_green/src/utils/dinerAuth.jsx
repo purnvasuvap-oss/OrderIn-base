@@ -42,6 +42,31 @@ export const hasPassword = (user) =>
 
 export const MIN_PASSWORD = 6; // Firebase Auth's own minimum
 
+// D2: open on the OTP step for a first-time diner. Firebase does not say
+// whether a number has a password, so this device remembers numbers that
+// have used one here (just a flag, never the password).
+const PASSWORD_HINT_KEY = "orderin_diner_password_numbers";
+const readHints = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(PASSWORD_HINT_KEY) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+};
+export const knownPasswordUser = (phone) => readHints().includes(normalizePhone(phone));
+export const rememberPasswordUser = (phone) => {
+  const e164 = normalizePhone(phone);
+  if (!e164) return;
+  try {
+    localStorage.setItem(PASSWORD_HINT_KEY, JSON.stringify([e164, ...readHints().filter((p) => p !== e164)].slice(0, 5)));
+  } catch {
+    /* private mode: just ask again next time */
+  }
+};
+/** First step of the login dialog: the password box only if this device has seen one for this number. */
+export const firstLoginStep = (phone) => (knownPasswordUser(phone) ? "password" : "otp-send");
+
 const AUTH_MESSAGES = {
   "auth/invalid-credential": "Wrong password, or no password set yet. Use “Forgot password?” to log in with an OTP.",
   "auth/wrong-password": "Wrong password. Use “Forgot password?” to log in with an OTP.",
@@ -114,6 +139,7 @@ const link = { background: "none", border: "none", color: "#2563eb", padding: 0,
 
 /**
  * The dialog. step: password -> (otp-send -> otp-code) -> set-password -> done.
+ * A first-time diner starts at otp-send (firstLoginStep, TODO D2).
  * Exported for tests; use requireDinerSession() from pages.
  */
 export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "password" }) {
@@ -154,6 +180,7 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
       if (cred.user.phoneNumber !== phone) {
         throw Object.assign(new Error("mismatch"), { code: "auth/invalid-credential" });
       }
+      rememberPasswordUser(phone);
       onDone(cred.user);
     });
   };
@@ -181,6 +208,7 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
     run(async () => {
       const user = confirmation.current?.user || auth.currentUser;
       await saveDinerPassword(auth, newPassword);
+      rememberPasswordUser(phone);
       onDone(auth.currentUser || user);
     });
   };
@@ -265,7 +293,7 @@ export function requireDinerSession({ auth, phone }) {
   if (auth.currentUser?.phoneNumber && auth.currentUser.phoneNumber === e164) {
     return Promise.resolve(auth.currentUser);
   }
-  return openDinerDialog({ auth, phone: e164 });
+  return openDinerDialog({ auth, phone: e164, startWith: firstLoginStep(e164) });
 }
 
 /**
