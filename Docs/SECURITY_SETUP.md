@@ -108,19 +108,27 @@ codebase.
 - A refused phone sign-in is logged as `phone_signin_limited` (see
   Docs/MONITORING.md for how to alert on log lines).
 
-`beforeSignIn` is an Auth **blocking function**. It needs:
+Fake diner accounts (TODO C6): `beforeCreate` refuses an account made
+directly with a diner password email (`p<digits>@diners.orderin.invalid`).
+`beforeSignIn` refuses a non-phone sign-in to one unless the account's
+verified phone number is the one in the email. Diners get those emails only
+by signing in with an OTP and then setting a password, which is unchanged.
+Refusals are logged as `diner_email_refused`.
+
+`beforeCreate` and `beforeSignIn` are Auth **blocking functions**. They need:
 
 1. Firebase console → Authentication → Settings → **Upgrade to Firebase
    Authentication with Identity Platform**. Phone sign-in already bills per
    SMS. The upgrade adds no cost at this size: the free tier covers 50,000
    monthly active users.
-2. Deploy auth-functions. The CLI registers `beforeSignIn` with Auth by
-   itself. Check: Authentication → Settings → Blocking functions → "Before
-   sign in" shows `beforeSignIn`.
+2. Deploy auth-functions. The CLI registers both with Auth by itself.
+   Check: Authentication → Settings → Blocking functions shows
+   `beforeCreate` under "Before account creation" and `beforeSignIn` under
+   "Before sign in".
 
-If `beforeSignIn` fails or is too slow, Auth refuses the sign-in. To switch
-it off in an emergency, set "Before sign in" to "None" on that settings
-page. No deploy is needed.
+If either fails or is too slow, Auth refuses the sign-up or sign-in. To
+switch one off in an emergency, set it to "None" on that settings page. No
+deploy is needed.
 
 `beforeSignIn` runs after the diner has typed the SMS code, so it limits
 how often one number or one address can sign in. It cannot stop a text

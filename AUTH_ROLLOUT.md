@@ -18,7 +18,10 @@ Everything is switched off by default, so deploying any app today changes nothin
 
 ## 2. Deploy auth-functions
 
-This needs the billing OK in `BILLING_GUARD.md`. The functions are callables only, with no schedules.
+This needs the billing OK in `BILLING_GUARD.md`. The functions are callables plus two Auth blocking functions, `beforeCreate` and `beforeSignIn`, with no schedules. The blocking functions need Identity Platform turned on first (Docs/SECURITY_SETUP.md, "Sign-in and order limits"). They:
+
+- cap phone sign-ins (TODO C5);
+- refuse any account made directly with a diner password email (`p<digits>@diners.orderin.invalid`), and refuse a password sign-in unless the account's verified phone is the one in that email (TODO C6). The diner app's normal flow (OTP first, then "set a password", which links the email to the phone account) is not affected.
 
 ```sh
 cd auth-functions

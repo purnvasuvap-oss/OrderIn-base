@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createDinerGuard, signInMethod, phoneLimits } = require('../src/dinerGuard');
+const { createDinerGuard, signInMethod, phoneLimits, dinerEmailMatchesPhone } = require('../src/dinerGuard');
 const { RateLimitError } = require('../src/rateLimit');
 
 const fakeLimiter = (failKey = null) => {
@@ -45,4 +45,20 @@ test('other sign-in methods are not counted', async () => {
 
 test('limits come from env; 0 turns one off', () => {
   assert.deepEqual(phoneLimits({ PHONE_SIGNIN_PER_DAY: '0' }), { perHour: 5, perDay: 0, perIpHour: 20 });
+});
+
+test('fake diner email accounts are refused; linked ones sign in (TODO C6)', async () => {
+  const logged = [];
+  const guard = createDinerGuard({ limiter: fakeLimiter(), logger: { warn: (m, d) => logged.push([m, d]) } });
+  const pw = { eventType: 'providers/cloud.auth/eventTypes/user.beforeSignIn:password' };
+  const email = 'p919800000001@diners.orderin.invalid';
+  await assert.rejects(guard.beforeCreate({ email }), (e) => e.code === 'permission-denied');
+  await assert.rejects(guard.beforeSignIn({ uid: 'u1', email }, pw), (e) => e.code === 'permission-denied');
+  await assert.rejects(guard.beforeSignIn({ uid: 'u2', email, phoneNumber: '+919800000002' }, pw), (e) => e.code === 'permission-denied');
+  await guard.beforeSignIn({ uid: 'u3', email, phoneNumber: '+919800000001' }, pw);
+  await guard.beforeCreate({ phoneNumber: '+919800000001' }); // ordinary OTP sign-up
+  await guard.beforeCreate({ email: 'owner@example.com' }); // other emails are not this check's business
+  assert.equal(logged.length, 3);
+  assert.ok(!JSON.stringify(logged).includes('919800000001'));
+  assert.equal(dinerEmailMatchesPhone('P919800000001@Diners.OrderIn.invalid', '+91 98000 00001'), true);
 });

@@ -57,7 +57,7 @@ exports.adminListCredentials = callable((d) => service.adminListCredentials({ ..
 exports.adminSetCredential = callable((d) => service.adminSetCredential({ ...strip(d), caller: d.caller }));
 exports.adminDeleteCredential = callable((d) => service.adminDeleteCredential({ ...strip(d), caller: d.caller }));
 
-// ------------------------------------------------ Auth blocking (TODO C5) --
+// -------------------------------------------- Auth blocking (TODO C5, C6) --
 // Runs inside Firebase Auth before a sign-in completes. Needs Identity
 // Platform (Docs/SECURITY_SETUP.md, "SMS abuse"). An error here refuses
 // the sign-in, so keep it fast and simple.
@@ -80,3 +80,9 @@ exports.beforeSignIn = functions
   .runWith({ maxInstances: 10, timeoutSeconds: 7, memory: '256MB' })
   .auth.user()
   .beforeSignIn(blocking(dinerGuard.beforeSignIn));
+
+exports.beforeCreate = functions
+  .region(REGION)
+  .runWith({ maxInstances: 10, timeoutSeconds: 7, memory: '256MB' })
+  .auth.user()
+  .beforeCreate(blocking(dinerGuard.beforeCreate));
