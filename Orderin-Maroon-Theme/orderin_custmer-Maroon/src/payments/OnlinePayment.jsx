@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { useCart } from "../context/CartContext";
@@ -11,6 +11,7 @@ import "./OnlinePayment.css";
 const idsMatch = (left, right) => String(left) === String(right);
 
 function OnlinePayment() {
+  const iframeRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { getPathWithTable } = useTableNumber();
@@ -85,6 +86,18 @@ function OnlinePayment() {
     if (!orderId) return;
 
     const handleMessage = async (event) => {
+      // Only trust messages from the payment iframe this page loaded, sent from
+      // that iframe's own origin. Anything else (another tab or window, a
+      // browser extension, a postMessage typed into the console) is ignored.
+      const frame = iframeRef.current;
+      if (!frame || event.source !== frame.contentWindow) return;
+      let expectedOrigin;
+      try {
+        expectedOrigin = new URL(frame.src, window.location.href).origin;
+      } catch {
+        return;
+      }
+      if (event.origin !== expectedOrigin) return;
       console.log('[OnlinePayment] Message from origin:', event.origin);
       
       // Handle payment method selection (UPI/CARD/NET BANKING/WALLET)
@@ -256,6 +269,7 @@ function OnlinePayment() {
         {paymentData && <div>Total: ₹{paymentData.total}</div>}
       </div>
       <iframe
+        ref={iframeRef}
         src={iframeUrl}
         title="Online Payment Gateway"
         className="payment-iframe"

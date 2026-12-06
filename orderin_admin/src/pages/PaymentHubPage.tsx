@@ -4,6 +4,7 @@ import { useAppStore } from '../store';
 import { db } from '../config/firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { resolveParentOrigin } from '../config/payParentOrigins';
 
 // Types for Firebase data
 interface CustomerData {
@@ -555,8 +556,15 @@ export const PaymentHubPage = () => {
                 ...settlementFields,
                 transactionId: response.razorpay_order_id,
               };
-              addDebugLog(`✓ Sending PAYMENT_SUCCESS to parent window`);
-              window.parent.postMessage(messageData, '*');
+              const parentOrigin = resolveParentOrigin();
+              if (parentOrigin) {
+                addDebugLog(`✓ Sending PAYMENT_SUCCESS to parent window`);
+                window.parent.postMessage(messageData, parentOrigin);
+              } else {
+                // Never broadcast payment details to an unknown embedding page.
+                addDebugLog('⚠️ Embedding page is not on the allow-list; showing the status page instead');
+                navigate('/pay/status?status=success&paymentId=' + response.razorpay_payment_id);
+              }
             } else {
               navigate('/pay/status?status=success&paymentId=' + response.razorpay_payment_id);
             }
@@ -623,10 +631,15 @@ export const PaymentHubPage = () => {
   const handleBack = () => {
     if (isEmbedded) {
       // Send cancellation message to parent window
-      window.parent.postMessage({
-        type: 'PAYMENT_CANCELLED',
-        orderId,
-      }, '*');
+      const parentOrigin = resolveParentOrigin();
+      if (parentOrigin) {
+        window.parent.postMessage({
+          type: 'PAYMENT_CANCELLED',
+          orderId,
+        }, parentOrigin);
+      } else {
+        navigate(-1);
+      }
     } else {
       navigate(-1);
     }
