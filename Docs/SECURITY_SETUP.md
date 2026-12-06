@@ -55,3 +55,34 @@ Local development and tests: the emulators do not check tokens. For a
 browser against the real project, use an App Check debug token (Firebase
 console → App Check → Apps → Manage debug tokens) and set
 `self.FIREBASE_APPCHECK_DEBUG_TOKEN = true` in the browser console once.
+
+## Auto-delete (TTL) for short-lived records
+
+`firestore.indexes.json` (copied into every app folder by
+`scripts/sync-shared.js`) has TTL rules, so Firestore deletes these records
+by itself once they expire:
+
+| Collection | Field | What it holds |
+| --- | --- | --- |
+| `authAttempts` | `expiresAt` | Login and passcode lockout counters (a day after the last lockout ends) |
+| `counterCodes` | `expiresAt` | Cash or card counter codes |
+| `attendanceKioskCodes` | `deleteAt` | Attendance kiosk codes |
+| `attendanceKioskSessions` | `deleteAt` | Attendance kiosk sessions |
+
+**The rules do nothing until they are deployed.** The owner runs, once, from
+any one app folder (they all have the same file):
+
+```
+firebase deploy --only firestore:indexes --project <project>
+```
+
+- If the CLI lists indexes that are "not in the file" and asks whether to
+  delete them, answer **No**. They were made in the console and are still
+  used. Never add `--force` to this command.
+- Check it worked: Firebase console → Firestore → Time-to-live. All four
+  rows should say "Serving". Turning one on can take a few minutes to hours.
+- Firestore deletes expired documents some time within about a day of the
+  expiry, not at the exact moment. The code never relies on that: every
+  check compares the expiry time itself.
+- TTL deletes are billed as ordinary document deletes. At this volume that
+  is well inside the free daily allowance.
