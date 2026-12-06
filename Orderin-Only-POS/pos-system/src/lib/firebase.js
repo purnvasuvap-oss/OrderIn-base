@@ -27,6 +27,19 @@ export const messagingWorkerParams = () => new URLSearchParams({
 }).toString();
 
 const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+// App Check (TODO C1): the auth and order functions refuse calls without a
+// valid App Check token, so the POS sends one like the other apps. It starts
+// only when VITE_APPCHECK_SITE_KEY is set and Firebase is configured.
+if (firebaseEnabled && import.meta.env.VITE_APPCHECK_SITE_KEY && typeof window !== "undefined") {
+  import("firebase/app-check")
+    .then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) => {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_APPCHECK_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      });
+    })
+    .catch((err) => console.warn("App Check did not start:", err));
+}
 const db = getFirestore(app);
 
 // Firebase Auth, used only for the server-checked staff login

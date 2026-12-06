@@ -15,6 +15,7 @@
 const functions = require('firebase-functions');
 const admin = require('firebase-admin');
 const { createAuthService, AuthError } = require('./src/service');
+const { withAppCheck } = require('./src/appCheckFunctions');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -34,7 +35,7 @@ const clientIp = (context) => {
 /** Wraps a service method as a callable, turning AuthError into HttpsError. */
 const callable = (fn) => functions
   .region(REGION)
-  .runWith({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB' })
+  .runWith(withAppCheck({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB' }))
   .https.onCall(async (data, context) => {
     try {
       return await fn({ ...(data || {}), caller: context.auth?.token || null, ip: clientIp(context) });

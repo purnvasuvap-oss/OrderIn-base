@@ -92,6 +92,11 @@ const COPIES = [
     targets: [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin'].map((app) => `${app}/${name}`),
   })),
   { source: 'shared/build/productionEnvCheck.d.mts', targets: ['orderin_admin/productionEnvCheck.d.mts'] },
+  // App Check on every callable (TODO C1).
+  ...['auth-functions', 'order-functions'].flatMap((dir) => [
+    { source: 'shared/build/appCheckFunctions.js', targets: [`${dir}/src/appCheckFunctions.js`] },
+    { source: 'shared/build/appCheckFunctions.test.js', targets: [`${dir}/test/appCheckFunctions.test.js`] },
+  ]),
   // Firebase project and restaurant from env only; no built-in defaults (TODO B2).
   {
     source: 'shared/build/appEnv.js',

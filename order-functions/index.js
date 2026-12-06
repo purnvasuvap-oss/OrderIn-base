@@ -14,6 +14,8 @@ const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const { createOrderService, OrderError } = require('./src/placeOrder');
 const { createPlatformDuesService } = require('./src/platformDues');
+// App Check on every callable (TODO C1); not on the webhook (Razorpay's servers) or the trigger.
+const { withAppCheck } = require('./src/appCheckFunctions');
 const { createOnlinePaymentService, razorpayClient } = require('./src/onlinePayment');
 
 // Same Secret Manager secret the staff apps' Razorpay functions use.
@@ -35,7 +37,7 @@ const getService = async () => {
 
 const callable = (method) => functions
   .region(REGION)
-  .runWith({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB' })
+  .runWith(withAppCheck({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB' }))
   .https.onCall(async (data, context) => {
     try {
       const { caller: _ignored, ...request } = data || {};
@@ -94,7 +96,7 @@ const getPayments = () => {
 };
 const paymentCallable = (method, failMessage) => functions
   .region(REGION)
-  .runWith({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB', secrets: [RAZORPAY_KEY_SECRET] })
+  .runWith(withAppCheck({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB', secrets: [RAZORPAY_KEY_SECRET] }))
   .https.onCall(async (data) => {
     try {
       return await getPayments()[method](data || {});
@@ -111,7 +113,7 @@ exports.confirmOnlinePayment = paymentCallable('confirmOnlinePayment', 'Could no
 // Admins only: each restaurant's Razorpay Route linked account (server-only data).
 const adminPaymentCallable = (method) => functions
   .region(REGION)
-  .runWith({ maxInstances: 5, timeoutSeconds: 30, memory: '256MB' })
+  .runWith(withAppCheck({ maxInstances: 5, timeoutSeconds: 30, memory: '256MB' }))
   .https.onCall(async (data, context) => {
     try {
       const { caller: _ignored, ...request } = data || {};
@@ -134,7 +136,7 @@ const getPlatformDues = () => {
 };
 const adminDuesCallable = (method) => functions
   .region(REGION)
-  .runWith({ maxInstances: 5, timeoutSeconds: 60, memory: '256MB' })
+  .runWith(withAppCheck({ maxInstances: 5, timeoutSeconds: 60, memory: '256MB' }))
   .https.onCall(async (data, context) => {
     try {
       const { caller: _ignored, ...request } = data || {};
