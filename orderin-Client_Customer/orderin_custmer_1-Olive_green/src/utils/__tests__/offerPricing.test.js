@@ -8,14 +8,15 @@ const earlier = { toMillis: () => now - 3600000 };
 const onOffer = { id: "a", name: "Milk Shake", price: "59", offer: { originalPrice: 99, offerPrice: 59, endsAt: later } };
 
 describe("offerPricing", () => {
+  it("never invents an original price for a dish flagged as a promotion", () => {
+    for (const flag of [{ promotion: true }, { onPromotion: "yes" }, { promo: 1 }]) {
+      expect(getPriceDisplay({ id: "p", price: "200", ...flag }, now)).toEqual({ value: 200, original: null, isOffer: false, percent: 0 });
+    }
+  });
+
   it("shows the real price struck through while an offer runs", () => {
     expect(isOfferRunning(onOffer, now)).toBe(true);
     expect(getPriceDisplay(onOffer, now)).toEqual({ value: 59, original: 99, isOffer: true, percent: 40 });
-  });
-
-  it("keeps the +25% display for flagged promotions", () => {
-    expect(getPriceDisplay({ price: "100", promotions: true }, now)).toMatchObject({ value: 100, original: 125, isOffer: false });
-    expect(getPriceDisplay({ price: "100" }, now).original).toBeNull();
   });
 
   it("puts the normal price back when the offer has ended", () => {

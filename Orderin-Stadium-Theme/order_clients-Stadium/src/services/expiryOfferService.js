@@ -7,9 +7,13 @@
 // real price is kept in `offer.originalPrice`; the customer menu shows it
 // struck through next to the offer price. When the offer ends, the price is
 // put back (revertExpiredOffers runs whenever the Inventory or Menu page opens).
+//
+// Each apply/end is one Firestore transaction: the dish, its new promotion and
+// the promotion it replaces change together or not at all, so there is never
+// an orphan promotion or two live promotions for one dish.
 
 import { db } from "../firebase";
-import { collection, doc, getDocs, updateDoc, addDoc, deleteField, Timestamp } from "firebase/firestore";
+import { collection, doc, getDocs, runTransaction, deleteField, Timestamp } from "firebase/firestore";
 import { RESTAURANT_PATH } from "./inventoryBatchService";
 import {
   applyPercent,
@@ -29,7 +33,11 @@ export const fetchMenuItems = async () => {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 };
 
-const priceString = (n) => String(Math.round(Number(n) || 0));
+// Keeps paise: ₹149.50 is stored as "149.50", not rounded up to "150".
+export const priceString = (n) => {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+};
 
 /**
  * Apply an offer to a dish and create a one-day promotion for it.
@@ -49,7 +57,10 @@ export const applyExpiryOffer = async ({
   const originalPrice = running ? parseMoney(menuItem.offer.originalPrice) : parseMoney(menuItem.price);
   if (!originalPrice) throw new Error(`${menuItem.name} has no price set.`);
 
-  const finalPrice = offerPrice != null && offerPrice !== "" ? Math.round(parseMoney(offerPrice)) : applyPercent(originalPrice, percent);
+  const finalPrice =
+    offerPrice != null && offerPrice !== ""
+      ? Math.round(parseMoney(offerPrice) * 100) / 100
+      : applyPercent(originalPrice, percent);
   if (!(finalPrice > 0) || finalPrice >= originalPrice) {
     throw new Error("The offer price must be more than ₹0 and less than the current price.");
   }
@@ -59,7 +70,9 @@ export const applyExpiryOffer = async ({
   const endsAt = Timestamp.fromMillis(now.toMillis() + Number(durationHours || DEFAULT_OFFER_HOURS) * 3600000);
   const ingredientNames = ingredients.map((i) => i.itemName || i.name).filter(Boolean);
 
-  let promotionId = running ? menuItem.offer.promotionId || null : null;
+  const previousPromotionId = running ? menuItem.offer.promotionId || null : null;
+  let promotionId = previousPromotionId;
+  let promotion = null;
   if (createPromotion) {
     const { caption, description } = buildOfferPromotionText({
       dishName: menuItem.name,
@@ -70,7 +83,7 @@ export const applyExpiryOffer = async ({
     // image_url only (no image_path): the Promotions page deletes the stored
     // image of an expired promotion by its path, and this image is the dish's
     // own menu photo, which must stay.
-    const promoRef = await addDoc(promotionsCol(), {
+    promotion = {
       image_url: menuItem.image_url || menuItem.image || menuItem.imageURL || null,
       caption,
       description,
@@ -87,8 +100,8 @@ export const applyExpiryOffer = async ({
       discountedPrice: finalPrice,
       discountPercent: pct,
       sourceInventoryItems: ingredientNames,
-    });
-    promotionId = promoRef.id;
+    };
+    promotionId = doc(promotionsCol()).id;
   }
 
   const offer = {
@@ -102,11 +115,20 @@ export const applyExpiryOffer = async ({
     promotionId,
     ingredients: ingredientNames,
   };
-  await updateDoc(doc(menuCol(), menuItem.id), { price: priceString(finalPrice), offer });
+  await runTransaction(db, async (tx) => {
+    // Reads first (a transaction rule): is the promotion being replaced still there?
+    const replacing = promotion && previousPromotionId && previousPromotionId !== promotionId;
+    const prevRef = replacing ? doc(promotionsCol(), previousPromotionId) : null;
+    const prevSnap = prevRef ? await tx.get(prevRef) : null;
+
+    if (promotion) tx.set(doc(promotionsCol(), promotionId), promotion);
+    if (prevSnap && prevSnap.exists()) tx.update(prevRef, { isActive: false });
+    tx.update(doc(menuCol(), menuItem.id), { price: priceString(finalPrice), offer });
+  });
   return { ...offer, menuItemId: menuItem.id };
 };
 
-/** End a dish's offer now and put its price back. */
+/** End a dish's offer now, put its price back and take its promotion down. */
 export const endExpiryOffer = async (menuItem) => {
   if (!menuItem?.id || !menuItem.offer) return false;
   const update = { offer: deleteField() };
@@ -114,7 +136,13 @@ export const endExpiryOffer = async (menuItem) => {
   if (parseMoney(menuItem.price) === parseMoney(menuItem.offer.offerPrice)) {
     update.price = priceString(menuItem.offer.originalPrice);
   }
-  await updateDoc(doc(menuCol(), menuItem.id), update);
+  const promotionId = menuItem.offer.promotionId || null;
+  await runTransaction(db, async (tx) => {
+    const promoRef = promotionId ? doc(promotionsCol(), promotionId) : null;
+    const promoSnap = promoRef ? await tx.get(promoRef) : null;
+    if (promoSnap && promoSnap.exists()) tx.update(promoRef, { isActive: false });
+    tx.update(doc(menuCol(), menuItem.id), update);
+  });
   return true;
 };
 

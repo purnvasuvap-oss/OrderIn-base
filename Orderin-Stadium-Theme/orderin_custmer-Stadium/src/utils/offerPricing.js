@@ -23,18 +23,6 @@ const money = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const PROMO_KEYS = ["promotions", "promotion", "onPromotion", "promo", "promotionStatus", "promotion_flag"];
-const isFlaggedPromotion = (item) => {
-  for (const k of PROMO_KEYS) {
-    const v = item?.[k];
-    if (v == null) continue;
-    if (typeof v === "boolean") return v;
-    if (typeof v === "number") return v !== 0;
-    if (typeof v === "string") return ["true", "1", "yes", "on"].includes(v.toLowerCase().trim());
-  }
-  return false;
-};
-
 export const isOfferRunning = (item, now = Date.now()) => {
   const offer = item?.offer;
   if (!offer || offer.active === false) return false;
@@ -60,17 +48,15 @@ export const settleMenuItems = (items, now = Date.now()) =>
 /**
  * What to show on a menu card.
  * { value, original, isOffer, percent }: original is null when nothing is
- * struck through. Expiry offers show the real normal price; dishes flagged
- * as promotions keep the existing +25% display.
+ * struck through. Only a real offer (with its real normal price) is shown
+ * struck through; a dish flagged as a promotion no longer gets a made-up
+ * "original" price of +25% and "20% off".
  */
 export const getPriceDisplay = (item, now = Date.now()) => {
   const value = money(item?.price);
   if (isOfferRunning(item, now)) {
     const original = money(item.offer.originalPrice);
     return { value, original, isOffer: true, percent: Math.round(((original - value) / original) * 100) };
-  }
-  if (isFlaggedPromotion(item)) {
-    return { value, original: Math.round(value * 1.25 * 100) / 100, isOffer: false, percent: 20 };
   }
   return { value, original: null, isOffer: false, percent: 0 };
 };
