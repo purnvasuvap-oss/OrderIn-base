@@ -2,8 +2,13 @@
   "name": "orderin-migrations",
   "private": true,
   "description": "One-off Firestore data migrations. Dry run by default; pass --apply to write.",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "firebase-admin": "^12.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/"
   }
 }

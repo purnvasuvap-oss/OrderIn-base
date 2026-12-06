@@ -35,3 +35,7 @@ C__/
 
 # Old code kept locally during refactors; never ship it (brief M2)
 **/removed_backups/
+
+# Migration backups hold live data: never commit them.
+scripts/migrations/*backup*.json
+scripts/migrations/rename-*.json
