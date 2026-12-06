@@ -10,7 +10,8 @@ import Loading from "../Loading";
 import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { getPlaceholder } from "../utils/placeholder";
 import resolveImageUrl from "../utils/storageResolver";
-import { calculateBilling, TAX_RATE } from "../utils/billing";
+import { calculateBilling, billRows, billForOrder } from "../utils/billing";
+import useBillingConfig from "../hooks/useBillingConfig";
 import { parsePriceValue } from "../utils/pricing";
 import "./Payments.css";
 
@@ -55,6 +56,7 @@ function Payments({ onBackClick }) {
   // This ref is checked and set synchronously.
   const isSavingRef = React.useRef(false);
   const [resolvedImages, setResolvedImages] = useState({});
+  useBillingConfig(); // re-render when the restaurant's billing settings load
 
   useEffect(() => {
     let cancelled = false;
@@ -137,7 +139,7 @@ function Payments({ onBackClick }) {
   // the (at most few-paise) rounding is only applied to what's actually
   // billed once a method is picked, in handlePlaceOrder below.
   const subtotal = parseFloat(getTotalPrice());
-  const displayedBilling = calculateBilling(subtotal, null);
+  const displayedBilling = calculateBilling(cartItems, selectedPayment);
 
   const handlePaymentSelect = (method) => {
     setSelectedPayment(method);
@@ -185,8 +187,7 @@ function Payments({ onBackClick }) {
       }
 
       // Calculate billing with selected payment method
-      const calculatedSubtotal = parseFloat(getTotalPrice()) || 0;
-      const calculatedBilling = calculateBilling(calculatedSubtotal, selectedPayment);
+      const calculatedBilling = calculateBilling(cartItems, selectedPayment);
 
       // Update the confirmed order in Firestore with payment method and billing
       const customerRef = doc(db, "Restaurant", "orderin_restaurant_3", "customers", phoneNumber);
@@ -206,6 +207,9 @@ function Payments({ onBackClick }) {
             subtotal: calculatedBilling.subtotal,
             taxes: calculatedBilling.taxes,
             total: calculatedBilling.total,
+            platformFee: calculatedBilling.platformFee,
+            restaurantAmount: calculatedBilling.restaurantAmount,
+            bill: billForOrder(calculatedBilling),
             verificationCode: verificationCode || null,
             awaitingConfirmation: false,
           };
@@ -218,10 +222,12 @@ function Payments({ onBackClick }) {
       // Store payment data for use on payment pages
       const paymentData = {
         orderId: confirmedOrderId,
-        subtotal: calculatedBilling.subtotal,
-        taxes: calculatedBilling.taxes,
+        // The admin /pay page sends `subtotal` to the restaurant and keeps `taxes`
+        // for OrderIn, so these carry the restaurant share and the platform fee.
+        subtotal: calculatedBilling.restaurantAmount,
+        taxes: calculatedBilling.platformFee,
         total: calculatedBilling.total,
-        taxRate: TAX_RATE,
+        bill: billForOrder(calculatedBilling),
         useProvidedTax: true,
         restaurantId: 'orderin_restaurant_3',
         paymentMethod: selectedPayment,
@@ -318,14 +324,12 @@ function Payments({ onBackClick }) {
 
         <div className="billing-breakdown">
           <h4 className="billing-header">Billing Breakdown</h4>
-          <div className="billing-row">
-            <span>Subtotal :</span>
-            <span>₹{displayedBilling.subtotal.toFixed(2)}</span>
-          </div>
-          <div className="billing-row">
-            <span>Additional Charges :</span>
-            <span>₹{displayedBilling.taxes.toFixed(2)}</span>
-          </div>
+          {billRows(displayedBilling).map((line) => (
+            <div className="billing-row" key={line.code}>
+              <span>{line.label} :</span>
+              <span>{line.amount < 0 ? "-" : ""}₹{Math.abs(line.amount).toFixed(2)}</span>
+            </div>
+          ))}
           <div className="billing-total">
             <span>Total :</span>
             <span>₹{displayedBilling.total.toFixed(2)}</span>

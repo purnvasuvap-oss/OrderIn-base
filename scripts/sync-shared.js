@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/**
+ * Copies shared code into each app, because every app is its own npm project
+ * and Vite cannot import from outside it without extra config.
+ *
+ *   node scripts/sync-shared.js          write the copies
+ *   node scripts/sync-shared.js --check  fail if any copy is out of date (CI)
+ *
+ * Edit the source under shared/, never the copies.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const CHECK = process.argv.includes('--check');
+
+const CUSTOMER_APPS = [
+  'Orderin-Black-Theme/orderin_custmer_1',
+  'Orderin-RED-Theme/orderin_custmer',
+  'orderin-Client_Customer/orderin_custmer_1-Olive_green',
+  'Orderin-Maroon-Theme/orderin_custmer-Maroon',
+  'Orderin-Dessert-Theme/orderin_custmer-Dessert',
+  'Orderin-Green-Theme/orderin_custmer-Green',
+  'Orderin-Stadium-Theme/orderin_custmer-Stadium',
+];
+const STAFF_APPS = [
+  'Orderin-Black-Theme/order_client_11',
+  'Orderin-RED-Theme/order_clients',
+  'orderin-Client_Customer/order_clients-Olive_green-updated',
+  'Orderin-Maroon-Theme/order_clients-Maroon',
+  'Orderin-Dessert-Theme/order_clients-Dessert',
+  'Orderin-Green-Theme/order_clients-Green',
+  'Orderin-Stadium-Theme/order_clients-Stadium',
+];
+
+const COPIES = [
+  {
+    source: 'shared/billing/billing.mjs',
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/billingEngine.js`),
+  },
+];
+
+const banner = (source) =>
+  `// GENERATED from ${source} by scripts/sync-shared.js. Do not edit this copy.\n\n`;
+
+let stale = 0;
+for (const { source, targets } of COPIES) {
+  const body = banner(source) + fs.readFileSync(path.join(ROOT, source), 'utf8');
+  for (const target of targets) {
+    const file = path.join(ROOT, target);
+    const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+    if (current === body) continue;
+    if (CHECK) {
+      console.error(`out of date: ${target} (run node scripts/sync-shared.js)`);
+      stale += 1;
+    } else {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, body);
+      console.log(`wrote ${target}`);
+    }
+  }
+}
+if (CHECK && stale) process.exit(1);
+if (CHECK) console.log('✔ shared copies are up to date');

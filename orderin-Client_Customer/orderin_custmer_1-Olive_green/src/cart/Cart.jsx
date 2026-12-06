@@ -12,10 +12,11 @@ import resolveImageUrl from "../utils/storageResolver";
 import { parseOrderTimestamp, createOrderTimestamp } from "../utils/orderDateTime";
 import { generateDisplayOrderId } from "../utils/displayOrderIdGenerator";
 import Loading from "../Loading";
+import { calculateBilling, billRows, billForOrder } from "../utils/billing";
+import useBillingConfig from "../hooks/useBillingConfig";
 import { HiOutlineShoppingCart } from "react-icons/hi2";
 import {
   parsePriceValue,
-  calculateOrderTotals,
   getCustomizationGroups,
   buildSelectedOptions,
   normalizeGroupOptions,
@@ -252,12 +253,13 @@ function Cart({ onBackClick }) {
         throw new Error("Failed to generate order ID");
       }
 
-      const calculatedSubtotal = parseFloat(getTotalPrice()) || 0;
       const orderTimestamp = createOrderTimestamp();
 
-      // Shared with the on-screen summary card, so what the customer sees matches what's billed/recorded.
-      const { gst: orderGst, packing: orderPacking, discount: orderDiscount, total: orderTotal } =
-        calculateOrderTotals(calculatedSubtotal);
+      // Same bill as the on-screen summary, so what the customer sees is what's recorded.
+      const orderBilling = calculateBilling(cartItems, null);
+      const orderPacking = orderBilling.bill.charges;
+      const orderDiscount = orderBilling.bill.discount;
+      const orderTotal = orderBilling.total;
 
       // Create order object without payment method
       const orderForFirestore = {
@@ -270,11 +272,14 @@ function Cart({ onBackClick }) {
           effectivePrice: effectivePrice ?? parsePriceValue(price),
           customizations: (selectedOptions || []).map((o) => ({ label: o.group, option: o.label, price: o.price })),
         })),
-        subtotal: calculatedSubtotal,
-        taxes: orderGst,
+        subtotal: orderBilling.subtotal,
+        taxes: orderBilling.taxes,
         packing: orderPacking,
         discount: orderDiscount,
         total: orderTotal,
+        platformFee: orderBilling.platformFee,
+        restaurantAmount: orderBilling.restaurantAmount,
+        bill: billForOrder(orderBilling),
         paymentMethod: "", // No payment method yet — will be set after confirmation
         status: "Pending",
         tableNo: tableNumber,
@@ -310,8 +315,8 @@ function Cart({ onBackClick }) {
 
       // Save temp state for recovery on page refresh
       const billing = {
-        subtotal: calculatedSubtotal,
-        taxes: orderGst,
+        subtotal: orderBilling.subtotal,
+        taxes: orderBilling.taxes,
         packing: orderPacking,
         discount: orderDiscount,
         total: orderTotal,
@@ -347,7 +352,10 @@ function Cart({ onBackClick }) {
     (sum, item) => sum + (item.effectivePrice ?? parsePriceValue(item.price)) * (Number(item.quantity) || 0),
     0
   );
-  const { gst, packing, discount, total: grandTotal } = calculateOrderTotals(subtotal);
+  useBillingConfig(); // re-render when the restaurant's billing settings load
+  // Payment method isn't chosen yet; Cash may round the total at checkout.
+  const billing = calculateBilling(cartItems, null);
+  const grandTotal = billing.total;
 
   return (
     <div className="cart-container">
@@ -561,22 +569,12 @@ function Cart({ onBackClick }) {
                 <p>Enjoy your meal with a premium checkout experience.</p>
               </div>
               <div className="summary-list">
-                <div className="summary-row">
-                  <span>Subtotal</span>
-                  <strong>{formatPrice(subtotal)}</strong>
-                </div>
-                <div className="summary-row">
-                  <span>GST</span>
-                  <strong>{formatPrice(gst)}</strong>
-                </div>
-                <div className="summary-row">
-                  <span>Packing</span>
-                  <strong>{formatPrice(packing)}</strong>
-                </div>
-                <div className="summary-row savings-row">
-                  <span>Savings</span>
-                  <strong>-{formatPrice(discount)}</strong>
-                </div>
+                {billRows(billing).map((line) => (
+                  <div className="summary-row" key={line.code}>
+                    <span>{line.label}</span>
+                    <strong>{line.amount < 0 ? "-" : ""}{formatPrice(Math.abs(line.amount))}</strong>
+                  </div>
+                ))}
                 <div className="summary-divider" />
                 <div className="summary-row grand-total">
                   <span>Grand total</span>

@@ -343,7 +343,7 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
       const num = parseFloat(String(item.price || '').replace(/[^0-9.\-]/g, '')) || 0;
       return sum + (num * item.quantity);
     }, 0);
-    const billing = calculateBilling(subtotal, paymentMethod);
+    const billing = calculateBilling(cartItems, paymentMethod);
 
     const orderTimestamp = createOrderTimestamp();
 
@@ -354,6 +354,9 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
       subtotal: billing.subtotal.toFixed(2),
       taxes: billing.taxes.toFixed(2),
       total: billing.total.toFixed(2),
+      platformFee: billing.platformFee,
+      restaurantAmount: billing.restaurantAmount,
+      bill: billing.bill,
       paymentMethod,
       status: 'Pending',
       tableNo: currentTableNo, // Use the current table number from URL

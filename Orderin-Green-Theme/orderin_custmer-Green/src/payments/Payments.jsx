@@ -12,8 +12,8 @@ import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { getPlaceholder } from "../utils/placeholder";
 import resolveImageUrl from "../utils/storageResolver";
 import { createOrderTimestamp } from "../utils/orderDateTime";
-import { TAX_RATE } from "../utils/billing";
-import { calculateFinalBilling } from "../utils/pricing";
+import { calculateBilling, billRows, billForOrder } from "../utils/billing";
+import useBillingConfig from "../hooks/useBillingConfig";
 import { safeGetUser } from "../utils/userStorage";
 import "./Payments.css";
 
@@ -125,7 +125,8 @@ function Payments({ onBackClick }) {
     return () => { cancelled = true; };
   }, [cartItems]);
   const subtotal = parseFloat(getTotalPrice());
-  const displayedBilling = calculateFinalBilling(subtotal, selectedPayment);
+  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const displayedBilling = calculateBilling(cartItems, selectedPayment);
 
   const handlePaymentSelect = (method) => {
     setSelectedPayment(method);
@@ -184,7 +185,7 @@ function Payments({ onBackClick }) {
       }
 
       const calculatedSubtotal = parseFloat(getTotalPrice());
-      const calculatedBilling = calculateFinalBilling(calculatedSubtotal, selectedPayment);
+      const calculatedBilling = calculateBilling(cartItems, selectedPayment);
 
       console.log('Calculated - Subtotal:', calculatedBilling.subtotal, 'Tax:', calculatedBilling.taxes, 'Total:', calculatedBilling.total);
 
@@ -203,9 +204,12 @@ function Payments({ onBackClick }) {
             paymentMethod: selectedPayment,
             subtotal: calculatedBilling.subtotal,
             taxes: calculatedBilling.taxes,
-            packing: calculatedBilling.packing,
-            discount: calculatedBilling.discount,
+            packing: calculatedBilling.bill.charges,
+            discount: calculatedBilling.bill.discount,
             total: calculatedBilling.total,
+            platformFee: calculatedBilling.platformFee,
+            restaurantAmount: calculatedBilling.restaurantAmount,
+            bill: billForOrder(calculatedBilling),
             verificationCode: verificationCode,
             paymentStatus: 'unpaid',
             awaitingConfirmation: false,
@@ -223,9 +227,12 @@ function Payments({ onBackClick }) {
             paymentMethod: selectedPayment,
             subtotal: calculatedBilling.subtotal,
             taxes: calculatedBilling.taxes,
-            packing: calculatedBilling.packing,
-            discount: calculatedBilling.discount,
+            packing: calculatedBilling.bill.charges,
+            discount: calculatedBilling.bill.discount,
             total: calculatedBilling.total,
+            platformFee: calculatedBilling.platformFee,
+            restaurantAmount: calculatedBilling.restaurantAmount,
+            bill: billForOrder(calculatedBilling),
             verificationCode: verificationCode,
             paymentStatus: 'unpaid',
             awaitingConfirmation: false,
@@ -277,9 +284,12 @@ function Payments({ onBackClick }) {
         // Override with exact calculated values to ensure consistency
         order.subtotal = calculatedBilling.subtotal;
         order.taxes = calculatedBilling.taxes;
-        order.packing = calculatedBilling.packing;
-        order.discount = calculatedBilling.discount;
+        order.packing = calculatedBilling.bill.charges;
+        order.discount = calculatedBilling.bill.discount;
         order.total = calculatedBilling.total;
+        order.platformFee = calculatedBilling.platformFee;
+        order.restaurantAmount = calculatedBilling.restaurantAmount;
+        order.bill = billForOrder(calculatedBilling);
         console.log('Order updated with calculated values - Subtotal:', order.subtotal, 'Taxes:', order.taxes, 'Total:', order.total);
 
         const orderTimestamp = createOrderTimestamp();
@@ -298,6 +308,9 @@ function Payments({ onBackClick }) {
           packing: order.packing,
           discount: order.discount,
           total: order.total,
+        platformFee: order.platformFee ?? 0,
+        restaurantAmount: order.restaurantAmount ?? order.total,
+        bill: order.bill || null,
           paymentMethod: order.paymentMethod,
           status: order.status,
           tableNo: tableNumber,
@@ -332,8 +345,8 @@ function Payments({ onBackClick }) {
       const billing = {
         subtotal: calculatedBilling.subtotal,
         taxes: calculatedBilling.taxes,
-        packing: calculatedBilling.packing,
-        discount: calculatedBilling.discount,
+        packing: calculatedBilling.bill.charges,
+        discount: calculatedBilling.bill.discount,
         total: calculatedBilling.total
       };
       saveOrderTempState(order.id, cartItems, billing, 'unpaid');
@@ -376,10 +389,12 @@ function Payments({ onBackClick }) {
             // Prepare payment data with restaurant info
             const paymentData = {
               orderId: order.id,
-              subtotal: order.subtotal,
-              taxes: order.taxes,
+              // The admin /pay page sends `subtotal` to the restaurant and keeps `taxes`
+              // for OrderIn, so these carry the restaurant share and the platform fee.
+              subtotal: order.restaurantAmount ?? order.subtotal,
+              taxes: order.platformFee ?? 0,
               total: order.total,
-              taxRate: TAX_RATE, // 0.05 rupees per rupee (5 paise per rupee)
+              bill: order.bill || null,
               useProvidedTax: true, // Tell embedded page: don't recalculate, use this tax value
               restaurantId: 'orderin_restaurant_6',
               restaurantName: restaurantData.Restaurant_name || 'Restaurant',
@@ -483,14 +498,12 @@ function Payments({ onBackClick }) {
         {/* Billing Breakdown */}
         <div className="billing-breakdown">
           <h4 className="billing-header">Billing Breakdown</h4>
-          <div className="billing-row">
-            <span>Subtotal :</span>
-            <span>₹{displayedBilling.subtotal.toFixed(2)}</span>
-          </div>
-          <div className="billing-row">
-            <span>Additional Charges :</span>
-            <span>₹{displayedBilling.taxes.toFixed(2)}</span>
-          </div>
+          {billRows(displayedBilling).map((line) => (
+            <div className="billing-row" key={line.code}>
+              <span>{line.label} :</span>
+              <span>{line.amount < 0 ? "-" : ""}₹{Math.abs(line.amount).toFixed(2)}</span>
+            </div>
+          ))}
           <div className="billing-total">
             <span>Total :</span>
             <span>₹{displayedBilling.total.toFixed(2)}</span>

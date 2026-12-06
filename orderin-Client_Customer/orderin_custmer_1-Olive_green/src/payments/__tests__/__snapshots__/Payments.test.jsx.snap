@@ -164,7 +164,7 @@ exports[`Payments > matches the snapshot for the confirmed-order checkout screen
           class="billing-row"
         >
           <span>
-            Subtotal :
+            Items subtotal :
           </span>
           <span>
             ₹240.00
@@ -174,7 +174,7 @@ exports[`Payments > matches the snapshot for the confirmed-order checkout screen
           class="billing-row"
         >
           <span>
-            Additional Charges :
+            Platform fee :
           </span>
           <span>
             ₹12.00

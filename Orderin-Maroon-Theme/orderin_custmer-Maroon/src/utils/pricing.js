@@ -1,4 +1,4 @@
-import { usesRoundedCollection, roundTaxForCollection } from "./billing";
+import { calculateBilling } from "./billing";
 
 export const parsePriceValue = (value) =>
   parseFloat(String(value ?? "").replace(/[^0-9.\-]/g, "")) || 0;
@@ -70,29 +70,32 @@ export const buildCartKey = (name, selectedOptions = []) => {
   return key ? `${name}__${key}` : name;
 };
 
-// Shared total formula used by both the on-screen cart summary and the persisted Firestore order.
-export const calculateOrderTotals = (
-  subtotal,
-  { taxRate = 0.05, packingFee = 30, discountRate = 0.08, discountCap = 60 } = {},
-) => {
-  const gst = subtotal * taxRate;
-  const packing = subtotal > 0 ? packingFee : 0;
-  const discount = subtotal > 0 ? Math.min(discountCap, Math.round(subtotal * discountRate)) : 0;
-  return { subtotal, gst, packing, discount, total: subtotal + gst + packing - discount };
+// Order totals now come from the shared billing engine (utils/billing.js),
+// using the restaurant's own charges and taxes. The old fixed ₹30 packing fee
+// and 8% "savings" discount are gone. These two helpers keep the field names
+// older code reads:
+//   gst       taxes
+//   packing   restaurant and per-dish charges (packaging, service, extras)
+//   discount  discount (0 unless one is passed in)
+export const calculateOrderTotals = (itemsOrSubtotal) => {
+  const billing = calculateBilling(itemsOrSubtotal, null);
+  return {
+    subtotal: billing.subtotal,
+    gst: billing.bill.taxes,
+    packing: billing.bill.charges,
+    discount: billing.bill.discount,
+    platformFee: billing.platformFee,
+    total: billing.total,
+    billing,
+  };
 };
 
-// The ONE function both order creation (Cart.jsx, before a payment method is
-// known) and payment-method-aware recalculation (Payments.jsx) must use for
-// the order's committed monetary fields. Payments.jsx previously recomputed
-// totals with billing.js's calculateBilling instead, which only applies GST
-// (no packing fee, no discount) — that silently dropped the packing
-// fee/discount the customer saw on Cart from the amount actually saved to
-// Firestore and charged. This wraps calculateOrderTotals (so packing fee and
-// discount are always included) and additionally applies billing.js's
-// nearest-rupee GST rounding for Cash/Card collection, preserving that
-// existing behavior for those payment methods.
-export const calculateFinalBilling = (subtotal, paymentMethod) => {
-  const { gst, packing, discount } = calculateOrderTotals(subtotal);
-  const taxes = usesRoundedCollection(paymentMethod) ? roundTaxForCollection(gst) : gst;
-  return { subtotal, taxes, packing, discount, total: subtotal + taxes + packing - discount };
+/** Totals once the payment method is known (cash in INR is rounded to the rupee). */
+export const calculateFinalBilling = (itemsOrSubtotal, paymentMethod) => {
+  const billing = calculateBilling(itemsOrSubtotal, paymentMethod);
+  return {
+    ...billing,
+    packing: billing.bill.charges,
+    discount: billing.bill.discount,
+  };
 };

@@ -431,7 +431,8 @@ function Profile({ onBackClick, onCartClick }) {
   const loyaltyLabel = orderHistory.length >= 8 ? "Gold Member" : orderHistory.length >= 3 ? "Loyal Member" : "New Member";
   const totalOrders = orderHistory.length;
   const favoriteCount = likedItems.length;
-  const savingsEstimate = Math.max(0, totalOrders * 38);
+  // Real total of past orders (the old "Saved" figure was made up: orders × ₹38).
+  const totalSpent = orderHistory.reduce((sum, o) => sum + (Number(o?.total) || 0), 0);
   const memberSince = user.createdAt ? new Date(user.createdAt).toLocaleDateString([], { month: "short", year: "numeric" }) : "since 2024";
   const paymentMethods = [
     { label: "Visa • 4242", detail: "Primary card" },
@@ -479,8 +480,8 @@ function Profile({ onBackClick, onCartClick }) {
                 <span>Favorites</span>
               </div>
               <div className="stat-pill">
-                <strong>{formatPrice(savingsEstimate)}</strong>
-                <span>Saved</span>
+                <strong>{formatPrice(totalSpent)}</strong>
+                <span>Spent</span>
               </div>
             </div>
           </div>

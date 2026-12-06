@@ -153,9 +153,11 @@ function Bill() {
     return acc + unit * qty;
   }, 0);
   const safeSubtotal = subtotal != null ? (parseFloat(subtotal) || computedSubtotal) : computedSubtotal;
-  const computedBilling = calculateBilling(safeSubtotal, paymentMethod);
+  const computedBilling = calculateBilling(items.length ? items : safeSubtotal, paymentMethod);
   const safeTaxes = (parsedTaxes || parsedTaxes === 0) ? parsedTaxes : computedBilling.taxes;
   const safeTotal = parsedTotal || computedBilling.total;
+  // Orders placed since the billing engine store their exact bill lines.
+  const billLines = Array.isArray(order.bill?.lines) ? order.bill.lines.filter((l) => l.code !== 'total') : null;
 
   // Transaction ID: persist a unique transaction id per order in localStorage map so it's stable forever
   const getOrCreateTransactionId = (orderId, method) => {
@@ -319,8 +321,19 @@ function Bill() {
           <div className="dotted" />
 
           <div className="summary">
-            <div className="row"><span>Sub Total</span><span>₹{safeSubtotal.toFixed(2)}</span></div>
-            <div className="row"><span>Additional Charges</span><span>₹{safeTaxes.toFixed(2)}</span></div>
+            {billLines ? (
+              billLines.map((line) => (
+                <div className="row" key={line.code}>
+                  <span>{line.label}</span>
+                  <span>{line.amount < 0 ? "-" : ""}₹{Math.abs(line.amount).toFixed(2)}</span>
+                </div>
+              ))
+            ) : (
+              <>
+                <div className="row"><span>Items subtotal</span><span>₹{safeSubtotal.toFixed(2)}</span></div>
+                <div className="row"><span>Charges &amp; fees</span><span>₹{safeTaxes.toFixed(2)}</span></div>
+              </>
+            )}
             <div className="total"><span>TOTAL</span><span>₹{safeTotal.toFixed(2)}</span></div>
           </div>
 

@@ -164,7 +164,7 @@ exports[`Payments > matches the snapshot 1`] = `
           class="billing-row"
         >
           <span>
-            Subtotal :
+            Items subtotal :
           </span>
           <span>
             ₹240.00
@@ -174,7 +174,7 @@ exports[`Payments > matches the snapshot 1`] = `
           class="billing-row"
         >
           <span>
-            Additional Charges :
+            Platform fee :
           </span>
           <span>
             ₹12.00
@@ -187,7 +187,7 @@ exports[`Payments > matches the snapshot 1`] = `
             Total :
           </span>
           <span>
-            ₹263.00
+            ₹252.00
           </span>
         </div>
       </div>
