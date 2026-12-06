@@ -28,8 +28,16 @@ const LOGIN_ROLES = ['mainLogin', 'managerLogin', 'cashierLogin', 'kitchenLogin'
 const UNMIGRATED_SECTIONS = ['PayrollAccess'];
 const MANAGER_ROLES = ['mainLogin', 'managerLogin'];
 
+// Lockout (TODO C2). Each counter is keyed on IP plus username (or section),
+// so someone guessing from one address cannot lock a real staff member out
+// from another. 5 wrong tries in 15 minutes locks that pair; each new lock
+// within a day of the last one lasts longer: 15 minutes, 1 hour, 24 hours.
+// A wider per-IP counter (30 tries) stops one address guessing many names.
 const MAX_FAILURES = 5;
+const MAX_IP_FAILURES = 30;
 const WINDOW_MS = 15 * 60 * 1000;
+const LOCK_STEPS_MS = [15 * 60 * 1000, 60 * 60 * 1000, 24 * 60 * 60 * 1000];
+const LOCK_MEMORY_MS = 24 * 60 * 60 * 1000;
 
 class AuthError extends Error {
   constructor(code, message) {
@@ -97,6 +105,14 @@ const parseTimestamp = (ts) => {
   return null;
 };
 
+/** "15 minutes", "1 hour", "24 hours" for the lockout message. */
+function waitText(ms) {
+  const minutes = Math.max(1, Math.ceil(ms / 60000));
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+  const hours = Math.ceil(minutes / 60);
+  return `${hours} hour${hours === 1 ? '' : 's'}`;
+}
+
 /** Same rule the staff apps used in the browser: Off = blocked; Inactive = 5 days' grace. */
 function restaurantLoginAllowed(data, nowMs) {
   const status = String(data?.status || 'Active');
@@ -117,32 +133,47 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now() }
   const attemptRef = (key) =>
     db.collection('authAttempts').doc(crypto.createHash('sha256').update(key).digest('hex'));
 
+  /** keys: [{ key, limit }]. Throws while any of them is locked. */
   async function assertNotLocked(keys) {
-    const snaps = await Promise.all(keys.map((k) => attemptRef(k).get()));
-    if (snaps.some((s) => Number(s.data()?.blockedUntil || 0) > now())) {
-      throw new AuthError('resource-exhausted', 'Too many attempts. Try again in 15 minutes.');
+    const snaps = await Promise.all(keys.map(({ key }) => attemptRef(key).get()));
+    const until = Math.max(0, ...snaps.map((s) => Number(s.data()?.blockedUntil || 0)));
+    if (until > now()) {
+      throw new AuthError('resource-exhausted', `Too many attempts. Try again in ${waitText(until - now())}.`);
     }
   }
 
+  /** Counts a failure on each key. Returns the keys that just became locked. */
   async function recordFailure(keys) {
-    await Promise.all(keys.map((k) => db.runTransaction(async (tx) => {
-      const ref = attemptRef(k);
+    const locked = await Promise.all(keys.map(({ key, limit }) => db.runTransaction(async (tx) => {
+      const ref = attemptRef(key);
       const snap = await tx.get(ref);
       const prev = snap.exists ? snap.data() : {};
       const t = now();
-      const inWindow = t - Number(prev.windowStart || 0) < WINDOW_MS;
+      // A lock that has ended starts a fresh count; its level is remembered for a day.
+      const lockEnded = Number(prev.blockedUntil || 0) > 0 && Number(prev.blockedUntil) <= t;
+      const lastLockEnd = Number(prev.lastLockEnd || 0);
+      const inWindow = !lockEnded && t - Number(prev.windowStart || 0) < WINDOW_MS;
+      const level = lastLockEnd && t - lastLockEnd < LOCK_MEMORY_MS ? Number(prev.lockCount || 0) : 0;
       const attempts = inWindow ? Number(prev.attempts || 0) + 1 : 1;
+      const lockNow = attempts >= limit;
+      const blockedUntil = lockNow ? t + LOCK_STEPS_MS[Math.min(level, LOCK_STEPS_MS.length - 1)] : 0;
+      const lockEnd = lockNow ? blockedUntil : lastLockEnd;
       tx.set(ref, {
-        attempts,
+        attempts: lockNow ? 0 : attempts,
         windowStart: inWindow ? prev.windowStart : t,
-        blockedUntil: attempts >= MAX_FAILURES ? t + WINDOW_MS : 0,
-        // Lets a TTL policy on authAttempts.expiresAt clean these up.
-        expiresAt: new Date(t + 2 * WINDOW_MS),
+        blockedUntil,
+        lastLockEnd: lockEnd,
+        lockCount: lockNow ? level + 1 : level,
+        // Lets the TTL policy on authAttempts.expiresAt clean these up.
+        expiresAt: new Date(Math.max(t + 2 * WINDOW_MS, lockEnd ? lockEnd + LOCK_MEMORY_MS : 0)),
       });
+      return lockNow ? key : null;
     })));
+    return locked.filter(Boolean);
   }
 
-  const clearFailures = (keys) => Promise.all(keys.map((k) => attemptRef(k).delete()));
+  // Success clears the pair's counter only; the wider per-IP counter keeps counting.
+  const clearFailures = (keys) => Promise.all(keys.filter((k) => k.clearOnSuccess).map(({ key }) => attemptRef(key).delete()));
 
   // ------------------------------------------------------------- migration --
   /** Hashes one role/section's plaintext docs into secureCredentials. Returns how many moved. */
@@ -207,7 +238,10 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now() }
     if (!needle || needle.length > 200 || !secret || secret.length > 128 || !wanted.length) {
       throw new AuthError('invalid-argument', 'Enter a username and password.');
     }
-    const keys = [`login|ip|${ip}`, `login|user|${rid}|${needle}`];
+    const keys = [
+      { key: `login|ipuser|${rid}|${needle}|${ip}`, limit: MAX_FAILURES, clearOnSuccess: true },
+      { key: `login|ip|${ip}`, limit: MAX_IP_FAILURES },
+    ];
     await assertNotLocked(keys);
 
     const rest = await restRef(rid).get();
@@ -254,7 +288,10 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now() }
     }
     const pin = str(passcode);
     if (!pin || pin.length > 128) return { ok: false };
-    const keys = [`section|ip|${ip}`, `section|${rid}|${section}`];
+    const keys = [
+      { key: `section|ipsection|${rid}|${section}|${ip}`, limit: MAX_FAILURES, clearOnSuccess: true },
+      { key: `section|ip|${ip}`, limit: MAX_IP_FAILURES },
+    ];
     await assertNotLocked(keys);
 
     let ok = false;

@@ -16,6 +16,7 @@ const functions = require('firebase-functions');
 const admin = require('firebase-admin');
 const { createAuthService, AuthError } = require('./src/service');
 const { withAppCheck } = require('./src/appCheckFunctions');
+const { clientIp } = require('./src/clientIp');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -27,18 +28,13 @@ const service = createAuthService({
   mintToken: (uid, claims) => admin.auth().createCustomToken(uid, claims),
 });
 
-const clientIp = (context) => {
-  const fwd = context.rawRequest?.headers?.['x-forwarded-for'];
-  return String(fwd || context.rawRequest?.ip || 'unknown').split(',')[0].trim();
-};
-
 /** Wraps a service method as a callable, turning AuthError into HttpsError. */
 const callable = (fn) => functions
   .region(REGION)
   .runWith(withAppCheck({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB' }))
   .https.onCall(async (data, context) => {
     try {
-      return await fn({ ...(data || {}), caller: context.auth?.token || null, ip: clientIp(context) });
+      return await fn({ ...(data || {}), caller: context.auth?.token || null, ip: clientIp(context.rawRequest) });
     } catch (err) {
       if (err instanceof AuthError) throw new functions.https.HttpsError(err.code, err.message);
       functions.logger.error('auth function failed', { message: err?.message });

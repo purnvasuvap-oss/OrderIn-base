@@ -14,7 +14,18 @@ Storage:
 
 - Credentials live in `Restaurant/{id}/secureCredentials/{login|section}__{role}__{docId}` as scrypt hashes. Firestore rules deny all browser access.
 - Old plain-text docs in `accessControl/roles/*` are hashed the first time they are used, or all at once by `scripts/migrations/migrate-credentials.js`.
-- Five wrong tries per IP or per account locks that account for 15 minutes. The counters are in `authAttempts`.
+- Lockout (TODO C2). Five wrong tries in 15 minutes from one IP for one
+  username (or one section passcode) lock that IP and username pair. Each new
+  lock within a day of the last one lasts longer: 15 minutes, then 1 hour,
+  then 24 hours. A right password from that IP resets it. Staff on another
+  IP are not locked out. Separately, 30 wrong tries from one IP, whatever
+  the username, lock that IP using the same steps. The counters are in
+  `authAttempts`.
+- The IP is the one Google's front end appended to `X-Forwarded-For` (the
+  last entry), not the first entry, which the caller can write
+  (`src/clientIp.js`).
+- Many IPs guessing one username are not locked. App Check (Docs/SECURITY_SETUP.md)
+  and the slow password hash are what stop that.
 
 Tests:
 

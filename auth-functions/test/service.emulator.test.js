@@ -75,15 +75,40 @@ test('POS-style login by username field across roles (case-insensitive)', { skip
   assert.equal(r.username, 'Asha');
 });
 
-test('five failures lock the account for 15 minutes', { skip }, async () => {
+test('lockout is per IP and username, and gets longer each time (TODO C2)', { skip }, async () => {
   clock += 16 * 60 * 1000; // start a fresh window
-  for (let i = 0; i < 5; i += 1) {
-    await rejects(service.staffSignIn({ rid: RID, username: 'owner', password: 'bad', ip: `ip${i}` }), 'unauthenticated');
-  }
-  await rejects(service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip: 'fresh' }), 'resource-exhausted');
+  const fail = () => rejects(service.staffSignIn({ rid: RID, username: 'owner', password: 'bad', ip: 'attacker' }), 'unauthenticated');
+  const locked = (ip, wait) => assert.rejects(
+    service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip }),
+    (e) => e.code === 'resource-exhausted' && e.message.includes(wait),
+  );
+  for (let i = 0; i < 5; i += 1) await fail();
+  await locked('attacker', '15 minutes');
+  // The real owner, from another address, is not locked out.
+  assert.equal((await service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip: 'office' })).role, 'mainLogin');
+
   clock += 16 * 60 * 1000;
-  const r = await service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip: 'fresh' });
-  assert.equal(r.role, 'mainLogin');
+  for (let i = 0; i < 5; i += 1) await fail();
+  await locked('attacker', '1 hour');
+
+  clock += 61 * 60 * 1000;
+  for (let i = 0; i < 5; i += 1) await fail();
+  await locked('attacker', '24 hours');
+  clock += 24 * 60 * 60 * 1000 + 60 * 1000;
+  // Success from that address clears its counter and level.
+  assert.equal((await service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip: 'attacker' })).role, 'mainLogin');
+  for (let i = 0; i < 5; i += 1) await fail();
+  await locked('attacker', '15 minutes');
+});
+
+test('one address guessing many usernames is stopped after 30 tries', { skip }, async () => {
+  clock += 2 * 24 * 60 * 60 * 1000;
+  for (let i = 0; i < 30; i += 1) {
+    await rejects(service.staffSignIn({ rid: RID, username: `guess${i}`, password: 'bad', ip: 'spray' }), 'unauthenticated');
+  }
+  await rejects(service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip: 'spray' }), 'resource-exhausted');
+  clock += 16 * 60 * 1000;
+  assert.equal((await service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip: 'spray' })).role, 'mainLogin');
 });
 
 test('section passcodes', { skip }, async () => {
