@@ -13,7 +13,7 @@ const good = {
 
 describe('nextRestaurantId', () => {
   it('counts both spellings and skips other IDs', () => {
-    expect(nextRestaurantId(['orderin_restaurant_4', 'orderin_restuarant_7', 'orderin_restaurant_pos'])).toBe('orderin_restaurant_8');
+    expect(nextRestaurantId(['orderin_restaurant_4', 'orderin_restuarant_7', 'orderin_restaurant_pos'])).toBe('orderin_restaurant_8'); // cspell:disable-line
     expect(nextRestaurantId([])).toBe('orderin_restaurant_1');
   });
 });

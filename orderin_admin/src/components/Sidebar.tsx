@@ -1,6 +1,8 @@
 import { LayoutDashboard, Building2, FileText, DollarSign, CreditCard, Settings, LogOut, ChevronRight } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
+import { auth } from '../config/firebase';
+import { adminFirebaseAuthEnabled, adminSignOut } from '../lib/adminAuth';
 
 export const Sidebar = () => {
   const location = useLocation();
@@ -73,6 +75,7 @@ export const Sidebar = () => {
         <button 
           onClick={() => {
             sessionStorage.removeItem('orderin_admin_auth');
+            if (adminFirebaseAuthEnabled()) void adminSignOut(auth);
             logout();
             navigate('/login', { replace: true });
           }}

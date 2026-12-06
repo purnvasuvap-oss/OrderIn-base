@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Restaurant, Transaction, Settlement, RestaurantStatus, PaymentEntry, PaymentMethod, TransactionStatus, SettlementPeriod, SettlementStatus, AccessRole, RestaurantAccessCredential } from '../types';
-import { db } from '../config/firebase';
+import { db, app } from '../config/firebase';
+import { adminFirebaseAuthEnabled, listCredentials, setCredential, deleteCredential } from '../lib/adminAuth';
 import { selectOnlineTransactions } from './selectors';
 import { collection, getDocs, query, limit as fbLimit, doc, setDoc, updateDoc, getDoc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
@@ -1663,6 +1664,8 @@ export const useAppStore = create<AppState>((set, get) => {
   },
 
   loadRestaurantAccessCredentials: async (restaurantId) => {
+    // Firebase sign-in mode: hashed on the server, never sent here.
+    if (adminFirebaseAuthEnabled()) return listCredentials(app, restaurantId, ACCESS_ROLES);
     const credentials: RestaurantAccessCredential[] = [];
 
     for (const role of ACCESS_ROLES) {
@@ -1689,6 +1692,10 @@ export const useAppStore = create<AppState>((set, get) => {
     const trimmedSecret = secret.trim();
     if (!trimmedSecret) {
       throw new Error('A passcode or password is required.');
+    }
+    if (adminFirebaseAuthEnabled()) {
+      await setCredential(app, { restaurantId, role, credentialId, username: username?.trim(), secret: trimmedSecret });
+      return;
     }
 
     if (USERNAME_PASSWORD_ROLES.includes(role)) {
@@ -1720,6 +1727,10 @@ export const useAppStore = create<AppState>((set, get) => {
   },
 
   deleteRestaurantAccessCredential: async (restaurantId, role, credentialId) => {
+    if (adminFirebaseAuthEnabled()) {
+      await deleteCredential(app, restaurantId, credentialId);
+      return;
+    }
     const credentialRef = doc(db, 'Restaurant', restaurantId, 'accessControl', 'roles', role, credentialId);
     await deleteDoc(credentialRef);
   },

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import { auth } from '../config/firebase';
+import { adminFirebaseAuthEnabled, adminSignIn, NotAdminError } from '../lib/adminAuth';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -10,14 +12,32 @@ export const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // The passcode is read from a build-time env var, not hardcoded in source.
-  // Set VITE_ADMIN_PASSCODE in the deployment environment. (Falls back to the
-  // legacy value only when the env var is absent, to avoid a hard lock-out.)
+  // Old mode: a build-time passcode (VITE_ADMIN_PASSCODE). With
+  // VITE_ADMIN_AUTH=firebase the panel signs in with a Firebase Auth account
+  // that has the admin claim instead (see lib/adminAuth.ts).
   const ADMIN_PASSCODE = (import.meta.env.VITE_ADMIN_PASSCODE as string) || '123456789';
 
-  const handleLogin = (e: React.FormEvent) => {
+  const enter = () => {
+    sessionStorage.setItem('orderin_admin_auth', 'true');
+    navigate('/dashboard', { replace: true });
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (adminFirebaseAuthEnabled()) {
+      setIsLoading(true);
+      try {
+        await adminSignIn(auth, email, password);
+        enter();
+      } catch (err) {
+        setError(err instanceof NotAdminError ? err.message : 'Invalid email or password.');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
 
     if (password !== ADMIN_PASSCODE) {
       setError('Invalid password. Please enter the correct password.');
@@ -27,8 +47,7 @@ export const LoginPage = () => {
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      sessionStorage.setItem('orderin_admin_auth', 'true');
-      navigate('/dashboard', { replace: true });
+      enter();
     }, 600);
   };
 

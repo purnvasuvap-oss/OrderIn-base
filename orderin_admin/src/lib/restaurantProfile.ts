@@ -29,7 +29,8 @@ export const RESTAURANT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 /** orderin_restaurant_N with N one above the highest number in use. */
 export function nextRestaurantId(existingIds: string[]): string {
   const max = existingIds.reduce((m, id) => {
-    const match = /^orderin_resta?u?a?r?a?n?t_(\d+)$/.exec(id);
+    // Old IDs used the misspelling; count them so a new ID never collides.
+    const match = /^orderin_(?:restaurant|restuarant)_(\d+)$/.exec(id); // cspell:disable-line
     return match ? Math.max(m, Number(match[1])) : m;
   }, 0);
   return `orderin_restaurant_${max + 1}`;

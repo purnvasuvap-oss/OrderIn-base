@@ -543,6 +543,7 @@ export const RestaurantDetailsPage = () => {
                       {accessCredentials.filter((credential) => credential.role === role).map((credential) => (
                         <div key={credential.id} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '0.5rem', alignItems: 'center', padding: '0.6rem 0.75rem', borderRadius: '0.5rem', background: 'rgba(30,41,59,0.65)' }}>
                           <span style={{ color: '#cbd5e1', fontFamily: 'monospace' }}>{credential.username}</span>
+                          {credential.secret ? (
                           <div style={{ display: 'flex', gap: '0.35rem' }}>
                             <input
                               aria-label={`Current password for ${credential.username}`}
@@ -555,6 +556,9 @@ export const RestaurantDetailsPage = () => {
                               {accessVisibility[`current:${credential.id}`] ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                           </div>
+                          ) : (
+                            <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Password set (hidden)</span>
+                          )}
                           <div style={{ display: 'flex', gap: '0.25rem' }}>
                             <button type="button" disabled={accessSaving} onClick={() => setMainUpdateOpen((values) => ({ ...values, [credential.id]: !values[credential.id] }))} style={{ padding: '0.5rem 0.7rem', borderRadius: '0.4rem', border: 'none', background: '#0891b2', color: 'white', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Update</button>
                             <button type="button" aria-label={`Delete ${credential.username} login`} disabled={accessSaving} onClick={() => void removeAccessCredential(credential)} style={{ border: 'none', background: 'none', color: '#f87171' }}>
@@ -965,6 +969,7 @@ export const RestaurantDetailsPage = () => {
                   .filter((credential) => credential.role === accessHistoryRole)
                   .map((credential) => (
                     <div key={credential.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem', alignItems: 'center', padding: '0.6rem', borderRadius: '0.5rem', background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(148,163,184,0.15)' }}>
+                      {credential.secret ? (
                       <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
                         <input
                           aria-label="Old passcode"
@@ -982,6 +987,9 @@ export const RestaurantDetailsPage = () => {
                           {accessVisibility[`old:${credential.id}`] ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
                       </div>
+                      ) : (
+                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Passcode set (hidden)</span>
+                      )}
                       <button
                         type="button"
                         aria-label="Delete old passcode"
