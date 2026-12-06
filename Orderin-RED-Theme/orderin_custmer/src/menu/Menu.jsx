@@ -12,6 +12,7 @@ import { getPlaceholder } from "../utils/placeholder";
 import { resolveImageUrl } from "../utils/storageResolver";
 import { getPriceDisplay, getPromotionPrices, settleMenuItems } from "../utils/offerPricing";
 import "../utils/offerPricing.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 // Export a stable store object to avoid changing export shapes during HMR. The store
 // has a small subscribe API so consumers can react when products change.
@@ -40,7 +41,7 @@ const withTimeout = (promise, ms) => {
 
 const loadActivePromotions = async () => {
   try {
-    const snap = await getDocs(collection(db, "Restaurant", "orderin_restaurant_1", "promotions"));
+    const snap = await getDocs(collection(db, "Restaurant", APP_RESTAURANT_ID, "promotions"));
     const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const now = Date.now();
     return list.filter((p) => {
@@ -110,7 +111,7 @@ function Menu({ setIsLoading }) {
     const fetchMenu = async () => {
       try {
         setIsLoading(true);
-        const snap = await withTimeout(getDocs(collection(db, "Restaurant", "orderin_restaurant_1", "menu")), 8000);
+        const snap = await withTimeout(getDocs(collection(db, "Restaurant", APP_RESTAURANT_ID, "menu")), 8000);
         const data = settleMenuItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         if (!alive) return;
         setFetchedProducts(data);

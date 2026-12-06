@@ -18,6 +18,7 @@ import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import RejectReasonModal from "../components/RejectReasonModal";
 import { Printer } from "lucide-react";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 // Kiosk-style Kitchen Display — a scoped-down extraction of Orders.jsx's
 // board view (same lanes/lifecycle), stripped of admin-only info
@@ -83,7 +84,7 @@ function KitchenDisplay() {
   useEffect(() => {
     const fetchMenuItems = async () => {
       try {
-        const menuRef = collection(db, "Restaurant", "orderin_restaurant_6", "menu");
+        const menuRef = collection(db, "Restaurant", APP_RESTAURANT_ID, "menu");
         const snapshot = await getDocs(menuRef);
         setMenuItems(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
       } catch (err) {

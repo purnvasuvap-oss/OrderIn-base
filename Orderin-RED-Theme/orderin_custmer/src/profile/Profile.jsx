@@ -13,6 +13,7 @@ import "./Profile.css";
 import { getPlaceholder } from "../utils/placeholder";
 import { resolveImageUrl } from "../utils/storageResolver";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 function Profile({ onBackClick, onCartClick }) {
   const navigate = useNavigate();
@@ -39,7 +40,7 @@ function Profile({ onBackClick, onCartClick }) {
         if (!stored) { loadLocalOrderHistory(); return; }
         const u = JSON.parse(stored);
         if (!u || !u.phone) { loadLocalOrderHistory(); return; }
-        const customerRef = doc(db, 'Restaurant', 'orderin_restaurant_1', 'customers', u.phone);
+        const customerRef = doc(db, 'Restaurant', APP_RESTAURANT_ID, 'customers', u.phone);
         const snap = await getDoc(customerRef);
         if (!snap.exists()) {
           if (!loadLocalOrderHistory()) setOrderHistory([]);
@@ -63,7 +64,7 @@ function Profile({ onBackClick, onCartClick }) {
         if (!stored) return;
         const u = JSON.parse(stored);
         if (!u || !u.phone) return;
-        const customerRef = doc(db, 'Restaurant', 'orderin_restaurant_1', 'customers', u.phone);
+        const customerRef = doc(db, 'Restaurant', APP_RESTAURANT_ID, 'customers', u.phone);
         unsubLiked = onSnapshot(customerRef, (snap) => {
           if (!snap.exists()) { setLikedItems([]); return; }
           const data = snap.data();

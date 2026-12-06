@@ -8,6 +8,8 @@ import storageService from '../services/storageService';
 const RESTAURANT_NUMBER = import.meta.env.VITE_RESTAURANT_NUMBER || '0';
 import routes from '../routes';
 import './Promotions.css';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 
 const Promotions = () => {
     const navigate = useNavigate();
@@ -53,7 +55,7 @@ const Promotions = () => {
     const fetchPromotions = async () => {
         try {
             setLoadingPromotions(true);
-            const promotionsRef = collection(db, 'Restaurant', 'orderin_restaurant_2', 'promotions');
+            const promotionsRef = collection(db, 'Restaurant', APP_RESTAURANT_ID, 'promotions');
             const q = query(promotionsRef, orderBy('createdAt', 'desc'));
             const querySnapshot = await getDocs(q);
 
@@ -143,7 +145,7 @@ const Promotions = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!imageFile || !caption || !description || !duration) {
-            alert('Please fill all fields and select an image.');
+            notify('Please fill all fields and select an image.');
             return;
         }
 
@@ -161,7 +163,7 @@ const Promotions = () => {
                     image_name = result.image_name || null;
                 } catch (err) {
                     console.error('Promotion image upload failed:', err);
-                    alert('Image upload failed. Please try again.');
+                    notify('Image upload failed. Please try again.');
                     setLoading(false);
                     return;
                 }
@@ -170,7 +172,7 @@ const Promotions = () => {
                 const expiryAt = calculateExpiryAt(duration);
 
                 // Save to Firestore (store canonical storage metadata)
-                const promotionsRef = collection(db, 'Restaurant', 'orderin_restaurant_2', 'promotions');
+                const promotionsRef = collection(db, 'Restaurant', APP_RESTAURANT_ID, 'promotions');
                 const docRef = await addDoc(promotionsRef, {
                     image_url,
                     image_path,
@@ -184,7 +186,7 @@ const Promotions = () => {
             });
 
             console.log('Promotion created successfully with ID:', docRef.id);
-            alert('Promotion created successfully!');
+            notify('Promotion created successfully!');
             // Reset form
             setCaption('');
             setDescription('');
@@ -196,7 +198,7 @@ const Promotions = () => {
         } catch (error) {
             console.error('Error creating promotion:', error);
             console.error('Error details:', error.message, error.code);
-            alert('Error creating promotion. Please check console for details: ' + error.message);
+            notify('Error creating promotion. Please check console for details: ' + error.message);
         } finally {
             setLoading(false);
         }
@@ -210,7 +212,7 @@ const Promotions = () => {
         try {
             // Get promotion metadata locally (to delete image from storage)
             const promotion = promotions.find(p => p.id === promotionId) || null;
-            const promotionsRef = collection(db, 'Restaurant', 'orderin_restaurant_2', 'promotions');
+            const promotionsRef = collection(db, 'Restaurant', APP_RESTAURANT_ID, 'promotions');
 
             // If a storage path exists, try to delete the image first (best-effort)
             if (promotion?.image_path) {
@@ -228,11 +230,11 @@ const Promotions = () => {
             // Delete the Firestore document (do this even if storage deletion failed)
             await deleteDoc(doc(promotionsRef, promotionId));
 
-            alert('Promotion deleted successfully!');
+            notify('Promotion deleted successfully!');
             fetchPromotions();
         } catch (error) {
             console.error('Error deleting promotion:', error);
-            alert('Error deleting promotion. Please try again.');
+            notify('Error deleting promotion. Please try again.');
         }
     };
 

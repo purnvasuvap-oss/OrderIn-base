@@ -4,21 +4,37 @@ import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getAuth, initializeAuth, browserLocalPersistence, connectAuthEmulator } from "firebase/auth";
 import { getFirestore, doc, onSnapshot } from "firebase/firestore";
+import { APP_RESTAURANT_ID } from "./config/appRestaurant";
 
 // Your web app's Firebase configuration
 // Use the working Firebase configuration provided
+// Values can be overridden per build with VITE_FIREBASE_* env vars (see .env.example).
 const firebaseConfig = {
-  apiKey: "AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E",
-  authDomain: "orderin-7f8bc.firebaseapp.com",
-  projectId: "orderin-7f8bc",
-  storageBucket: "orderin-7f8bc.firebasestorage.app",
-  messagingSenderId: "977042319750",
-  appId: "1:977042319750:web:26d0e5ddcaa0307169a407",
-  measurementId: "G-81VL3ZTGG6"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "orderin-7f8bc.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "orderin-7f8bc",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "orderin-7f8bc.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "977042319750",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:977042319750:web:26d0e5ddcaa0307169a407",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-81VL3ZTGG6"
 };
 
 // Initialize Firebase
 export const app = initializeApp(firebaseConfig);
+
+// App Check: off unless this build sets VITE_APPCHECK_SITE_KEY (a reCAPTCHA
+// Enterprise site key). Turn on enforcement in the Firebase console only after
+// every app is deployed with it.
+if (import.meta.env.VITE_APPCHECK_SITE_KEY && typeof window !== "undefined") {
+  import("firebase/app-check")
+    .then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) => {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_APPCHECK_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      });
+    })
+    .catch((err) => console.warn("App Check did not start:", err));
+}
 
 // Initialize Firebase Authentication with explicit persistence
 export const auth = (() => {
@@ -84,7 +100,7 @@ export const db = getFirestore(app);
 // Menu.jsx, etc. all hardcode "orderin_restaurant_4" directly for orders/menu/
 // customers). Keep this in sync with those — a mismatch here silently breaks
 // the accepting-orders popup/gate with no visible error.
-const RESTAURANT_ID = "orderin_restaurant_4";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 // Live-subscribe to whether the restaurant is currently accepting new orders.
 // Reads Restaurant/{RESTAURANT_ID}.acceptingOrders — the same field the admin

@@ -2,8 +2,9 @@
 import { collection, getDocs, doc, updateDoc, getDoc, onSnapshot, runTransaction } from "firebase/firestore";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { deductInventoryForOrderItems } from "./inventoryRecipeService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-const RESTAURANT_ID = "orderin_restaurant_6";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 /**
  * Get today's date at midnight (start of day) for comparison

@@ -7,8 +7,9 @@
 import { db } from "../firebase";
 import { collection, doc, getDoc, getDocs, updateDoc, arrayUnion, Timestamp } from "firebase/firestore";
 import { consumeFromBatches, recordInventoryAction } from "./inventoryBatchService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-const RESTAURANT_ID = "orderin_restaurant_5";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 const menuCollectionRef = () => collection(db, "Restaurant", RESTAURANT_ID, "menu");
 const inventoryCollectionRef = () => collection(db, "Restaurant", RESTAURANT_ID, "inventory");
 

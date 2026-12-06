@@ -10,18 +10,33 @@ import { getFirestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Values can be overridden per build with VITE_FIREBASE_* env vars (see .env.example).
 const firebaseConfig = {
-  apiKey: "AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E",
-  authDomain: "orderin-7f8bc.firebaseapp.com",
-  projectId: "orderin-7f8bc",
-  storageBucket: "orderin-7f8bc.firebasestorage.app",
-  messagingSenderId: "977042319750",
-  appId: "1:977042319750:web:e77111e9ad90c18269a407",
-  measurementId: "G-C09L2GQ5E2"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAkRQXh5tKRSajUFe9T0ioBz3iF-AAbz6E",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "orderin-7f8bc.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "orderin-7f8bc",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "orderin-7f8bc.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "977042319750",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:977042319750:web:e77111e9ad90c18269a407",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-C09L2GQ5E2"
 };
 
 // Initialize Firebase
 export const app = initializeApp(firebaseConfig);
+
+// App Check: off unless this build sets VITE_APPCHECK_SITE_KEY (a reCAPTCHA
+// Enterprise site key). Turn on enforcement in the Firebase console only after
+// every app is deployed with it.
+if (import.meta.env.VITE_APPCHECK_SITE_KEY && typeof window !== "undefined") {
+  import("firebase/app-check")
+    .then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) => {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_APPCHECK_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      });
+    })
+    .catch((err) => console.warn("App Check did not start:", err));
+}
 
 // Initialize Firebase Authentication with explicit persistence
 export const auth = (() => {

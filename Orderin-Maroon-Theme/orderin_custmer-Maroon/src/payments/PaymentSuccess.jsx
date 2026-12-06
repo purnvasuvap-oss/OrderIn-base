@@ -8,6 +8,7 @@ import "./PaymentSuccess.css";
 import "../Bill.css";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { safeGetUser } from "../utils/userStorage";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 function PaymentSuccess() {
   const navigate = useNavigate();
@@ -50,7 +51,7 @@ function PaymentSuccess() {
         }
 
         const phoneNumber = user.phone;
-        const customerRef = doc(db, "Restaurant", "orderin_restaurant_4", "customers", phoneNumber);
+        const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
         const customerSnap = await getDoc(customerRef);
 
         if (customerSnap.exists()) {

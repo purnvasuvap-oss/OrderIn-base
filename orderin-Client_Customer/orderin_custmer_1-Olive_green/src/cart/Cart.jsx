@@ -21,6 +21,8 @@ import {
   buildSelectedOptions,
   normalizeGroupOptions,
 } from "../utils/pricing";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
   const { cartItems, updateQuantity, updateInstructions, updateSelectedOptions, removeFromCart, clearCart, getTotalPrice, placeOrder, saveOrderTempState } = useCart();
@@ -72,7 +74,7 @@ function Cart({ onBackClick }) {
     const u = JSON.parse(stored);
     if (!u || !u.phone) return;
 
-    const customerRef = doc(db, "Restaurant", "orderin_restaurant_3", "customers", u.phone);
+    const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", u.phone);
     unsub = onSnapshot(customerRef, (snap) => {
       if (!snap.exists()) {
         setOrderTrackList([]);
@@ -200,7 +202,7 @@ function Cart({ onBackClick }) {
 
   const handleCheckout = async () => {
     if (cartItems.length === 0) {
-      alert("Your cart is empty");
+      notify("Your cart is empty");
       return;
     }
 
@@ -215,7 +217,7 @@ function Cart({ onBackClick }) {
       }
       const phoneNumber = user.phone;
 
-      const customerRef = doc(db, "Restaurant", "orderin_restaurant_3", "customers", phoneNumber);
+      const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
       const customerSnap = await getDoc(customerRef);
       let pastOrders = [];
       if (customerSnap.exists()) {
@@ -307,7 +309,7 @@ function Cart({ onBackClick }) {
       // Store a backup for recovery
       const pendingOrderBackup = {
         phoneNumber,
-        restaurantId: "orderin_restaurant_3",
+        restaurantId: APP_RESTAURANT_ID,
         order: orderForFirestore,
       };
       sessionStorage.setItem("pendingOrderForFirestore", JSON.stringify(pendingOrderBackup));
@@ -332,7 +334,7 @@ function Cart({ onBackClick }) {
     } catch (err) {
       setIsSavingCart(false);
       console.error("Error sending order to restaurant:", err);
-      alert("Failed to send order: " + err.message);
+      notify("Failed to send order: " + err.message);
     }
   };
 

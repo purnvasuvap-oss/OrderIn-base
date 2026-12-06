@@ -22,6 +22,7 @@ import {
   isReservationPending,
   formatReservedAt,
 } from "../services/tableService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const STATUS_META = {
   available: { label: "Available", key: "available" },
@@ -628,7 +629,7 @@ function TableManagement() {
   useEffect(() => {
     const fetchMenuItems = async () => {
       try {
-        const menuRef = collection(db, "Restaurant", "orderin_restaurant_6", "menu");
+        const menuRef = collection(db, "Restaurant", APP_RESTAURANT_ID, "menu");
         const menuSnapshot = await getDocs(menuRef);
         setMenuItems(menuSnapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
       } catch (err) {

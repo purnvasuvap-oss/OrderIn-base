@@ -1,8 +1,9 @@
 // src/services/inventoryStatusService.js
 import { db } from "../firebase";
 import { collection, doc, updateDoc, Timestamp } from "firebase/firestore";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-const RESTAURANT_ID = "orderin_restaurant_2";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 const restaurantRoot = () => collection(db, "Restaurant", RESTAURANT_ID, "inventory");
 
 const STATUS_FIELDS = {

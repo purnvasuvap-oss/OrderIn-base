@@ -5,6 +5,8 @@ import { db, auth } from "../firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import { FiUser } from "react-icons/fi";
 import "./login.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -25,7 +27,7 @@ const Login = () => {
   useEffect(() => {
     const fetchStatus = async () => {
       try {
-        const restaurantRef = doc(db, "Restaurant", "orderin_restaurant_1");
+        const restaurantRef = doc(db, "Restaurant", APP_RESTAURANT_ID);
         const restaurantSnap = await getDoc(restaurantRef);
         if (restaurantSnap.exists()) {
           const data = restaurantSnap.data();
@@ -127,7 +129,7 @@ const Login = () => {
 
   const saveUserToFirestore = async (phoneNumber, enteredName) => {
     try {
-      const customerRef = doc(db, "Restaurant", "orderin_restaurant_1", "customers", phoneNumber);
+      const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
       const customerSnap = await getDoc(customerRef);
 
       const timestamp = new Date().toISOString();
@@ -213,7 +215,7 @@ const Login = () => {
         const user = { username, phone: fullPhone };
         localStorage.setItem("user", JSON.stringify(user));
         localStorage.setItem("tableNumber", window.tableNumber || '1');
-        alert(`Welcome ${username}!`);
+        notify(`Welcome ${username}!`);
         navigate(`/menu?table=${window.tableNumber || '1'}`);
       } else {
         setErrorMessage(`Error saving user: ${result.error}`);

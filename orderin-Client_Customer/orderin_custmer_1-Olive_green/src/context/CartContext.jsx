@@ -7,6 +7,7 @@ import { createOrderTimestamp } from '../utils/orderDateTime';
 import { calculateBilling } from '../utils/billing';
 import { parsePriceValue, sumOptionPrices, buildCartKey } from '../utils/pricing';
 import { menuStore } from '../menu/menuStore';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 // Menu products list, preferring the reactive menuStore (populated the same
 // moment Menu.jsx sets window.__menu_products__, but not dependent on the
@@ -449,7 +450,7 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
         if (!user || !user.phone) return;
         const phoneNumber = user.phone;
 
-        const customerRef = doc(db, "Restaurant", "orderin_restaurant_3", "customers", phoneNumber);
+        const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
         const customerSnap = await getDoc(customerRef);
 
         const data = customerSnap.exists() ? customerSnap.data() : {};

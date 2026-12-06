@@ -11,6 +11,7 @@ import { getPlaceholder } from "../utils/placeholder";
 import resolveImageUrl from "../utils/storageResolver";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { HiOutlineShoppingCart } from "react-icons/hi2";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
@@ -24,7 +25,7 @@ function Cart({ onBackClick }) {
       if (!stored) return;
       const u = JSON.parse(stored);
       if (!u || !u.phone) return;
-      const customerRef = doc(db, 'Restaurant', 'orderin_restaurant_1', 'customers', u.phone);
+      const customerRef = doc(db, 'Restaurant', APP_RESTAURANT_ID, 'customers', u.phone);
       unsub = onSnapshot(customerRef, (snap) => {
         if (!snap.exists()) {
           setOrderHistory([]);

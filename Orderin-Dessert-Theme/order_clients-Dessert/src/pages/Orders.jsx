@@ -25,6 +25,7 @@ import AllOrdersOverlay from "../components/AllOrdersOverlay/AllOrdersOverlay";
 import ManualOrderModal from "../components/ManualOrderModal";
 import AggregatorInbox from "../components/AggregatorInbox/AggregatorInbox";
 import { subscribeAggregatorOrders, advanceAggregatorOrder } from "../services/aggregatorService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 /**
  * Status control — two behaviours, unified into one component (ported
@@ -223,7 +224,7 @@ function Orders() {
         const menuRef = collection(
           db,
           "Restaurant",
-          "orderin_restaurant_5",
+          APP_RESTAURANT_ID,
           "menu",
         );
         const menuSnapshot = await getDocs(menuRef);

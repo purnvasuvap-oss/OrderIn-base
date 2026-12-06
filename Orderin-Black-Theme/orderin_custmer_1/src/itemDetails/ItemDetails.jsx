@@ -24,6 +24,8 @@ import { getPlaceholder } from "../utils/placeholder";
 import { resolveImageUrl } from "../utils/storageResolver";
 import { settleOfferPrice, settleMenuItems, getPriceDisplay } from "../utils/offerPricing";
 import "../utils/offerPricing.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 
 // Default customization groups shown when the item doesn't define its own.
 // Purely preferential (no price impact) — folded into the saved instructions.
@@ -119,7 +121,7 @@ function ItemDetails() {
         if (!stored) return;
         const u = JSON.parse(stored);
         if (!u || !u.phone) return;
-        const customerRef = doc(db, 'Restaurant', 'orderin_restaurant_2', 'customers', u.phone);
+        const customerRef = doc(db, 'Restaurant', APP_RESTAURANT_ID, 'customers', u.phone);
         const snap = await getDoc(customerRef);
         if (!mounted) return;
         if (!snap.exists()) {
@@ -143,7 +145,7 @@ function ItemDetails() {
     if (!item && id) {
       const fetchItem = async () => {
         try {
-          const querySnapshot = await getDocs(collection(db, "Restaurant", "orderin_restaurant_2", "menu"));
+          const querySnapshot = await getDocs(collection(db, "Restaurant", APP_RESTAURANT_ID, "menu"));
           const productsData = settleMenuItems(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
           const foundItem = productsData.find(product => product.name.replace(/\s+/g, '-').toLowerCase() === id);
           if (foundItem) {
@@ -264,16 +266,16 @@ function ItemDetails() {
     try {
       const stored = localStorage.getItem('user');
       if (!stored) {
-        alert('Please login to save favorites');
+        notify('Please login to save favorites');
         return;
       }
       const u = JSON.parse(stored);
       if (!u || !u.phone) {
-        alert('Please login to save favorites');
+        notify('Please login to save favorites');
         return;
       }
 
-      const customerRef = doc(db, 'Restaurant', 'orderin_restaurant_2', 'customers', u.phone);
+      const customerRef = doc(db, 'Restaurant', APP_RESTAURANT_ID, 'customers', u.phone);
       const snap = await getDoc(customerRef);
       const existing = snap.exists() ? (Array.isArray(snap.data().likedItems) ? snap.data().likedItems : []) : [];
 

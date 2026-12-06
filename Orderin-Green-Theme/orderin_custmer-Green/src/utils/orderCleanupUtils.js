@@ -12,6 +12,7 @@
 
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 /**
  * Delete all unpaid orders for the current user from Firestore
@@ -31,7 +32,7 @@ export const deleteUnpaidOrders = async (phoneNumber) => {
       return 0;
     }
 
-    const customerRef = doc(db, "Restaurant", "orderin_restaurant_6", "customers", phoneNumber);
+    const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
     const customerSnap = await getDoc(customerRef);
 
     if (!customerSnap.exists()) {
@@ -80,7 +81,7 @@ export const deleteUnpaidOrderById = async (phoneNumber, orderId) => {
       return false;
     }
 
-    const customerRef = doc(db, "Restaurant", "orderin_restaurant_6", "customers", phoneNumber);
+    const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
     const customerSnap = await getDoc(customerRef);
 
     if (!customerSnap.exists()) {

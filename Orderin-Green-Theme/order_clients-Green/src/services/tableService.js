@@ -13,9 +13,10 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { isOrderQueued, isOrderActive } from "./orderService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 // Same restaurant id used throughout orderService.js / firebase.js.
-const RESTAURANT_ID = "orderin_restaurant_6";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 const TOTAL_SEED_TABLES = 25;
 const DEFAULT_CAPACITY = 4;

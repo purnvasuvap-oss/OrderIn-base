@@ -2,19 +2,35 @@ import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getFirestore, collection, getDocs, doc, getDoc, updateDoc } from "firebase/firestore";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "firebase/auth";
+import { APP_RESTAURANT_ID } from "./config/appRestaurant";
 
+// Values can be overridden per build with VITE_FIREBASE_* env vars (see .env.example).
 const firebaseConfig = {
-  apiKey: "AIzaSyAk-pLesgCvvG2yoq22IgU575l_NkjfddA",
-  authDomain: "orderin-7f8bc.firebaseapp.com",
-  projectId: "orderin-7f8bc",
-  storageBucket: "orderin-7f8bc.firebasestorage.app",
-  messagingSenderId: "977042319750",
-  appId: "1:977042319750:web:eddc81a64139d75769a407",
-  measurementId: "G-HRFZDPDWYZ"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAk-pLesgCvvG2yoq22IgU575l_NkjfddA",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "orderin-7f8bc.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "orderin-7f8bc",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "orderin-7f8bc.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "977042319750",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:977042319750:web:eddc81a64139d75769a407",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-HRFZDPDWYZ"
 };
 
 
 const app = initializeApp(firebaseConfig);
+
+// App Check: off unless this build sets VITE_APPCHECK_SITE_KEY (a reCAPTCHA
+// Enterprise site key). Turn on enforcement in the Firebase console only after
+// every app is deployed with it.
+if (import.meta.env.VITE_APPCHECK_SITE_KEY && typeof window !== "undefined") {
+  import("firebase/app-check")
+    .then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) => {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_APPCHECK_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      });
+    })
+    .catch((err) => console.warn("App Check did not start:", err));
+}
 const db = getFirestore(app);
 const auth = getAuth(app);
 const analytics = getAnalytics(app);
@@ -63,7 +79,7 @@ export const verifyMainLogin = async (username, password) => {
     console.warn('Could not determine restaurant status, proceeding with login check', err);
   }
 
-  const userDocRef = doc(db, "Restaurant", "orderin_restaurant_1", "accessControl", "roles", "mainLogin", username);
+  const userDocRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "accessControl", "roles", "mainLogin", username);
   try {
     console.log('verifyMainLogin - doc path:', userDocRef.path, 'project:', app?.options?.projectId);
     const userDocSnap = await getDoc(userDocRef);
@@ -83,7 +99,7 @@ export const verifyMainLogin = async (username, password) => {
 
 // Returns restaurant status info and whether login actions are allowed.
 export const getRestaurantStatus = async () => {
-  const restRef = doc(db, "Restaurant", "orderin_restaurant_1");
+  const restRef = doc(db, "Restaurant", APP_RESTAURANT_ID);
   try {
     const snap = await getDoc(restRef);
     if (!snap.exists()) {
@@ -157,7 +173,7 @@ const parseTimestamp = (ts) => {
 
 // If restaurant is Inactive and the 5-day window has expired, update to 'Off'.
 export const checkAndExpireInactiveStatus = async () => {
-  const restRef = doc(db, "Restaurant", "orderin_restaurant_1");
+  const restRef = doc(db, "Restaurant", APP_RESTAURANT_ID);
   try {
     const snap = await getDoc(restRef);
     if (!snap.exists()) return;
@@ -191,7 +207,7 @@ export const checkAndExpireInactiveStatus = async () => {
 };
 
 export const verifySectionPasscode = async (sectionName, passcode) => {
-  const sectionRef = collection(db, "Restaurant", "orderin_restaurant_1", "accessControl", "roles", sectionName);
+  const sectionRef = collection(db, "Restaurant", APP_RESTAURANT_ID, "accessControl", "roles", sectionName);
   const querySnapshot = await getDocs(sectionRef);
   for (const doc of querySnapshot.docs) {
     const data = doc.data();

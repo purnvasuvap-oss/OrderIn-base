@@ -8,6 +8,7 @@ import { db } from "../firebase";
 import useRestaurantBilling, { staffBill } from "./BillingSettings/useRestaurantBilling";
 import "../pages/Orders.css";
 import { sanitizePhoneInput, isValidPhoneNumber } from "../utils/phoneValidation";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 // Extracted verbatim (no behavior changes) from Orders.jsx, where it used to
 // be defined inline as a non-exported function component. Moved here so it
@@ -114,7 +115,7 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
       const customerRef = doc(
         db,
         "Restaurant",
-        "orderin_restaurant_4",
+        APP_RESTAURANT_ID,
         "customers",
         phoneNumber,
       );

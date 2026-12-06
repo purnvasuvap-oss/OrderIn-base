@@ -27,6 +27,7 @@ import AggregatorInbox from "../components/AggregatorInbox/AggregatorInbox";
 import { subscribeAggregatorOrders, advanceAggregatorOrder } from "../services/aggregatorService";
 import { printKitchenTicket } from "../utils/printKitchenTicket";
 import { Printer } from "lucide-react";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 /**
  * Status control — two behaviours, unified into one component (ported
@@ -225,7 +226,7 @@ function Orders() {
         const menuRef = collection(
           db,
           "Restaurant",
-          "orderin_restaurant_6",
+          APP_RESTAURANT_ID,
           "menu",
         );
         const menuSnapshot = await getDocs(menuRef);

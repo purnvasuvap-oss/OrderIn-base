@@ -6,6 +6,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import routes from '../routes';
 import { subscribeRecentOrders, isOrderQueued, formatTime } from '../services/orderService';
 import './Header.css';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 // An unpaid order is treated as a stalled "billing issue" once it has sat
 // unpaid for longer than this window — see the Order Alerts tab below.
@@ -54,7 +55,7 @@ const Notification = ({ onClose }) => {
       setLoadingFeedbacks(true);
       try {
         console.log('🔍 Fetching feedbacks from Firestore...');
-        const customersRef = collection(db, 'Restaurant', 'orderin_restaurant_4', 'customers');
+        const customersRef = collection(db, 'Restaurant', APP_RESTAURANT_ID, 'customers');
         const snapshot = await getDocs(customersRef);
 
         console.log('📊 Total customer documents:', snapshot.docs.length);

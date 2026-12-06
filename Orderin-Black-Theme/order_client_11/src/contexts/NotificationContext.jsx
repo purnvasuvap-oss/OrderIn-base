@@ -1,10 +1,11 @@
 import React, { createContext, useState, useEffect } from 'react';
 import { collection, getDocs, addDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '../firebase';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 export const NotificationContext = createContext();
 
-const RESTAURANT_ID = "orderin_restaurant_2";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 const toDate = (value) => {
   if (!value) return new Date();

@@ -22,8 +22,9 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-export const RESTAURANT_ID = "orderin_restaurant_5";
+export const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 export const PLATFORM_LABEL = { swiggy: "Swiggy", zomato: "Zomato" };
 

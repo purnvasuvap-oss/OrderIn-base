@@ -1,3 +1,4 @@
+import { APP_RESTAURANT_ID } from "./appRestaurant";
 // Centralized restaurant-id resolution.
 //
 // The rest of the app still hardcodes "orderin_restaurant_2" directly at
@@ -6,7 +7,7 @@
 // refactor of those; it's a single new source of truth used only by the
 // pre-login public menu code, so a future multi-restaurant rollout has one
 // place to start from instead of another hardcoded literal.
-export const DEFAULT_RESTAURANT_ID = "orderin_restaurant_2";
+export const DEFAULT_RESTAURANT_ID = APP_RESTAURANT_ID;
 
 // Reads an optional ?restaurantId= query param (mirrors the existing ?table=
 // pattern in src/hooks/useTableNumber.js), falling back to the single

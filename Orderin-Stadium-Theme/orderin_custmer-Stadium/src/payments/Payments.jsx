@@ -15,6 +15,8 @@ import { createOrderTimestamp } from "../utils/orderDateTime";
 import { calculateBilling, billRows, billForOrder } from "../utils/billing";
 import useBillingConfig from "../hooks/useBillingConfig";
 import "./Payments.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 
 function Payments({ onBackClick }) {
   const { cartItems, updateQuantity, removeFromCart, getTotalPrice, placeOrder, markPaymentSuccessful, saveOrderTempState, clearOrderTempState } = useCart();
@@ -122,7 +124,7 @@ function Payments({ onBackClick }) {
 
   const handlePlaceOrder = async () => {
     if (!selectedPayment) {
-      alert("Please select a payment method");
+      notify("Please select a payment method");
       return;
     }
     if (isSavingRef.current) return;
@@ -144,7 +146,7 @@ function Payments({ onBackClick }) {
       phoneNumber = user.phone; // Assign to the outer variable
 
       // Firestore path: Restaurant/orderin_restaurant_7/customers/<phoneNumber>
-      const customerRef = doc(db, "Restaurant", "orderin_restaurant_7", "customers", phoneNumber);
+      const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
       const customerSnap = await getDoc(customerRef);
       let pastOrders = [];
       if (customerSnap.exists()) {
@@ -251,7 +253,7 @@ function Payments({ onBackClick }) {
 
       const pendingOrderBackup = {
         phoneNumber,
-        restaurantId: 'orderin_restaurant_7',
+        restaurantId: APP_RESTAURANT_ID,
         order: orderForFirestore,
       };
       sessionStorage.setItem('pendingOrderForFirestore', JSON.stringify(pendingOrderBackup));
@@ -286,7 +288,7 @@ function Payments({ onBackClick }) {
     // Only show error alert if order creation completely failed
     if (orderSaveError && (!order || !order.id)) {
       console.warn("Order save failed - showing error to user:", orderSaveError.message);
-      alert("Error saving order to backend: " + orderSaveError.message);
+      notify("Error saving order to backend: " + orderSaveError.message);
       return;
     }
 
@@ -300,7 +302,7 @@ function Payments({ onBackClick }) {
       // Fetch restaurant information from Firestore
       const fetchRestaurantData = async () => {
         try {
-          const restaurantRef = doc(db, "Restaurant", "orderin_restaurant_7");
+          const restaurantRef = doc(db, "Restaurant", APP_RESTAURANT_ID);
           const restaurantSnap = await getDoc(restaurantRef);
           
           if (restaurantSnap.exists()) {
@@ -317,7 +319,7 @@ function Payments({ onBackClick }) {
               total: order.total,
               bill: order.bill || null,
               useProvidedTax: true, // Tell embedded page: don't recalculate, use this tax value
-              restaurantId: 'orderin_restaurant_7',
+              restaurantId: APP_RESTAURANT_ID,
               restaurantName: restaurantData.Restaurant_name || 'Restaurant',
               ifscCode: restaurantData.IFSC || '',
               accountNumber: restaurantData.account || '',
@@ -344,11 +346,11 @@ function Payments({ onBackClick }) {
             }, 100);
           } else {
             console.error('Restaurant document not found');
-            alert('Error: Restaurant information not found. Please try again.');
+            notify('Error: Restaurant information not found. Please try again.');
           }
         } catch (err) {
           console.error('Error fetching restaurant data:', err);
-          alert('Error: Could not fetch restaurant information: ' + err.message);
+          notify('Error: Could not fetch restaurant information: ' + err.message);
         }
       };
       

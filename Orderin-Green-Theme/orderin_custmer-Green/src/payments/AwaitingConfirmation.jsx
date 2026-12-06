@@ -9,6 +9,7 @@ import { useCart } from "../context/CartContext";
 import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { safeGetUser } from "../utils/userStorage";
 import "./AwaitingConfirmation.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const AWAITING_CONFIRMATION_TIMEOUT_SECONDS = 90;
 
@@ -98,7 +99,7 @@ function AwaitingConfirmation() {
       return () => clearInterval(timer);
     }
 
-    const customerRef = doc(db, "Restaurant", "orderin_restaurant_6", "customers", user.phone);
+    const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", user.phone);
 
     unsubscribe = onSnapshot(customerRef, (snap) => {
       setIsInitialLoad(false);

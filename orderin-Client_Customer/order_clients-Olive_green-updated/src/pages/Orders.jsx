@@ -37,6 +37,7 @@ import AllOrdersOverlay from "../components/AllOrdersOverlay/AllOrdersOverlay";
 import RejectReasonModal from "../components/RejectReasonModal";
 import AggregatorInbox from "../components/AggregatorInbox/AggregatorInbox";
 import { subscribeAggregatorOrders, advanceAggregatorOrder } from "../services/aggregatorService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 /* =========================================================================
    Manual Order Modal — carried over verbatim (functionality + validation
@@ -118,7 +119,7 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated }) {
       const customerRef = doc(
         db,
         "Restaurant",
-        "orderin_restaurant_3",
+        APP_RESTAURANT_ID,
         "customers",
         phoneNumber,
       );
@@ -524,7 +525,7 @@ function Orders() {
         const menuRef = collection(
           db,
           "Restaurant",
-          "orderin_restaurant_3",
+          APP_RESTAURANT_ID,
           "menu",
         );
         const menuSnapshot = await getDocs(menuRef);

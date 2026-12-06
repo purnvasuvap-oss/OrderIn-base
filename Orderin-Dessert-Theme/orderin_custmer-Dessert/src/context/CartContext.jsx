@@ -5,6 +5,7 @@ import { getPlaceholder } from '../utils/placeholder';
 import { resolveImageUrl } from '../utils/storageResolver';
 import { createOrderTimestamp } from '../utils/orderDateTime';
 import { calculateBilling } from '../utils/billing';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const CartContext = createContext();
 
@@ -396,7 +397,7 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
         if (!user || !user.phone) return;
         const phoneNumber = user.phone;
 
-        const customerRef = doc(db, "Restaurant", "orderin_restaurant_5", "customers", phoneNumber);
+        const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
         const customerSnap = await getDoc(customerRef);
 
         const data = customerSnap.exists() ? customerSnap.data() : {};

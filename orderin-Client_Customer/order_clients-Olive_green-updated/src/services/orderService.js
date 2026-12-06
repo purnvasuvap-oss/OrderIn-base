@@ -3,8 +3,9 @@ import { collection, getDocs, doc, updateDoc, getDoc, onSnapshot } from "firebas
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { deductInventoryForOrder } from "./inventoryDeductionService";
 import { isConsumingStatus } from "../utils/expiryOffers";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-const RESTAURANT_ID = "orderin_restaurant_3";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 /**
  * Get the start of the current 24-hour transit window (11:59 PM previous day)

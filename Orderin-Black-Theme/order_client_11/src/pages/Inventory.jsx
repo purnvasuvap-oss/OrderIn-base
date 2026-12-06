@@ -22,6 +22,8 @@ import {
   getAllBatchesWithExpiry,
   updateItemBatchAlerts,
 } from "../services/inventoryBatchService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 
 const NEW_OPTION_VALUE = "__new__";
 const isItemActive = (item) => !item.itemStatus || item.itemStatus === "active";
@@ -175,7 +177,7 @@ function App() {
 
   const fetchInventory = async () => {
     try {
-      const inventoryCollection = collection(db, "Restaurant", "orderin_restaurant_2", "inventory");
+      const inventoryCollection = collection(db, "Restaurant", APP_RESTAURANT_ID, "inventory");
       const inventorySnapshot = await getDocs(inventoryCollection);
       const items = inventorySnapshot.docs.map((docSnap) => ({
         id: docSnap.id,
@@ -459,23 +461,23 @@ function App() {
       : (selectedExistingItem?.locationOfStorage || "");
 
     if (!category || !itemName || !quantity || isNaN(qty) || qty <= 0 || !selectedAction) {
-      alert("Please fill all required fields and select an action.");
+      notify("Please fill all required fields and select an action.");
       return;
     }
     if (isNewItem && !finalUnit) {
-      alert("Please select or enter a unit.");
+      notify("Please select or enter a unit.");
       return;
     }
     if (isNewItem && !finalLocation) {
-      alert("Please provide a storage location for the new item.");
+      notify("Please provide a storage location for the new item.");
       return;
     }
     if (selectedAction === "take" && isNewItem) {
-      alert("Cannot take stock from an item that doesn't exist yet. Add stock first.");
+      notify("Cannot take stock from an item that doesn't exist yet. Add stock first.");
       return;
     }
 
-    const inventoryCollection = collection(db, "Restaurant", "orderin_restaurant_2", "inventory");
+    const inventoryCollection = collection(db, "Restaurant", APP_RESTAURANT_ID, "inventory");
     const itemDocRef = isNewItem ? doc(inventoryCollection, itemName) : doc(inventoryCollection, selectedItemId);
 
     try {
@@ -485,11 +487,11 @@ function App() {
         let newQty;
         if (selectedAction === "take") {
           if (qty > currentQty) {
-            alert("Not enough stock available.");
+            notify("Not enough stock available.");
             return;
           }
           if (takeOutBatches.length > 0 && selectedBatchIds.length === 0) {
-            alert("Please select at least one batch to take stock from.");
+            notify("Please select at least one batch to take stock from.");
             return;
           }
           newQty = currentQty - qty;
@@ -565,12 +567,12 @@ function App() {
 
       await fetchInventory();
       loadBatchesByItem();
-      alert("Changes saved successfully!");
+      notify("Changes saved successfully!");
       setShowModal(false);
       resetStockModal();
     } catch (error) {
       console.error("Error saving changes:", error);
-      alert("Error saving changes: " + error.message);
+      notify("Error saving changes: " + error.message);
     }
   };
 
@@ -601,23 +603,23 @@ function App() {
 
   const handleSaveAlerts = async () => {
     if (!alertCategory || !alertItemId || alertLowThreshold === "" || alertVeryLowThreshold === "") {
-      alert("Please fill all fields.");
+      notify("Please fill all fields.");
       return;
     }
     const low = parseFloat(alertLowThreshold);
     const veryLow = parseFloat(alertVeryLowThreshold);
     if (isNaN(low) || isNaN(veryLow) || low < 0 || veryLow < 0) {
-      alert("Thresholds must be valid non-negative numbers.");
+      notify("Thresholds must be valid non-negative numbers.");
       return;
     }
 
     const item = selectedAlertItem;
     if (!item) {
-      alert("Item not found in inventory.");
+      notify("Item not found in inventory.");
       return;
     }
 
-    const inventoryCollection = collection(db, "Restaurant", "orderin_restaurant_2", "inventory");
+    const inventoryCollection = collection(db, "Restaurant", APP_RESTAURANT_ID, "inventory");
     const itemDocRef = doc(inventoryCollection, item.id);
     const currentQty = parseFloat(item.quantity.split(" ")[0]);
     const newStatus = updateStatusBasedOnQuantity(currentQty, low, veryLow);
@@ -637,12 +639,12 @@ function App() {
       }
       logActivity(`Alert updated for ${item.name}`);
       await fetchInventory();
-      alert("Alerts set for the item");
+      notify("Alerts set for the item");
       setShowAlertsModal(false);
       resetAlertsModal();
     } catch (error) {
       console.error("Error setting alerts:", error);
-      alert("Error setting alerts: " + error.message);
+      notify("Error setting alerts: " + error.message);
     }
   };
 

@@ -26,6 +26,7 @@ import { getPlaceholder } from "../utils/placeholder";
 import { resolveImageUrl } from "../utils/storageResolver";
 import { getPriceDisplay, getPromotionPrices, settleMenuItems } from "../utils/offerPricing";
 import "../utils/offerPricing.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const CART_STORAGE_KEY = "orderin_cart";
 const ACTIVE_ORDER_STORAGE_KEY = "orderin_active_order";
@@ -37,7 +38,7 @@ const withTimeout = (promise, ms) => {
 
 const loadActivePromotions = async () => {
   try {
-    const snap = await getDocs(collection(db, "Restaurant", "orderin_restaurant_7", "promotions"));
+    const snap = await getDocs(collection(db, "Restaurant", APP_RESTAURANT_ID, "promotions"));
     const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const now = Date.now();
     return list.filter((p) => {
@@ -139,7 +140,7 @@ function Menu({ setIsLoading }) {
     let alive = true;
     (async () => {
       try {
-        const snap = await getDoc(doc(db, "Restaurant", "orderin_restaurant_7"));
+        const snap = await getDoc(doc(db, "Restaurant", APP_RESTAURANT_ID));
         const name = snap.exists() ? pickRestaurantName(snap.data()) : "";
           if (alive && name) {
             setRestaurantName(name);
@@ -168,7 +169,7 @@ function Menu({ setIsLoading }) {
     const fetchMenu = async () => {
       try {
         setIsLoading(true);
-        const snap = await withTimeout(getDocs(collection(db, "Restaurant", "orderin_restaurant_7", "menu")), 8000);
+        const snap = await withTimeout(getDocs(collection(db, "Restaurant", APP_RESTAURANT_ID, "menu")), 8000);
         const data = settleMenuItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         if (!alive) return;
         setFetchedProducts(data);

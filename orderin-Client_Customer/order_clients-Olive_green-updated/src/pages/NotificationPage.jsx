@@ -4,6 +4,7 @@ import { db } from '../firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import { formatTime, isOrderAccepted } from '../services/orderService';
 import './NotificationPage.css';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const NotificationPage = () => {
   const [activeTab, setActiveTab] = useState('recent');
@@ -19,7 +20,7 @@ const NotificationPage = () => {
       setLoadingFeedbacks(true);
       try {
         console.log('🔍 Fetching feedbacks from Firestore...');
-        const customersRef = collection(db, 'Restaurant', 'orderin_restaurant_3', 'customers');
+        const customersRef = collection(db, 'Restaurant', APP_RESTAURANT_ID, 'customers');
         const snapshot = await getDocs(customersRef);
 
         console.log('📊 Total customer documents:', snapshot.docs.length);

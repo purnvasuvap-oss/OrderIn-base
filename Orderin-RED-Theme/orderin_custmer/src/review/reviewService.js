@@ -8,8 +8,9 @@
 
 import { doc, getDoc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db } from "../firebaseConfig";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-export const RESTAURANT_ID = "orderin_restaurant_1";
+export const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 /** The logged-in customer ({ username, phone }) saved at login, or null. */
 export function readLoggedInUser() {

@@ -13,6 +13,7 @@ import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { HiOutlineShoppingCart } from "react-icons/hi2";
 import { calculateBilling, billRows } from "../utils/billing";
 import useBillingConfig from "../hooks/useBillingConfig";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
   const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice } = useCart();
@@ -32,7 +33,7 @@ function Cart({ onBackClick }) {
     const u = JSON.parse(stored);
     if (!u || !u.phone) return;
 
-    const customerRef = doc(db, "Restaurant", "orderin_restaurant_7", "customers", u.phone);
+    const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", u.phone);
     unsub = onSnapshot(customerRef, (snap) => {
       if (!snap.exists()) {
         setOrderHistory([]);

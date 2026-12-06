@@ -14,6 +14,8 @@ import { parseOrderTimestamp } from "./utils/orderDateTime";
 import { calculateBilling } from "./utils/billing";
 import { parsePriceValue } from "./utils/pricing";
 import WhatsAppBillPrompt from "./components/WhatsAppBill/WhatsAppBillPrompt";
+import { APP_RESTAURANT_ID } from "./config/appRestaurant";
+import notify from "./utils/notify";
 
 function Bill() {
   const navigate = useNavigate();
@@ -26,7 +28,7 @@ function Bill() {
     let alive = true;
     (async () => {
       try {
-        const snap = await getDoc(doc(db, "Restaurant", "orderin_restaurant_3"));
+        const snap = await getDoc(doc(db, "Restaurant", APP_RESTAURANT_ID));
         if (alive && snap.exists()) {
           const data = snap.data();
           const name = pickRestaurantName(data);
@@ -59,7 +61,7 @@ function Bill() {
       try {
         const user = JSON.parse(localStorage.getItem('user') || 'null');
         if (user && user.phone) {
-          const customerRef = doc(db, "Restaurant", "orderin_restaurant_3", "customers", user.phone);
+          const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", user.phone);
           const snap = await getDoc(customerRef);
           if (snap.exists()) {
             const pastOrders = Array.isArray(snap.data().pastOrders) ? snap.data().pastOrders : [];
@@ -270,7 +272,7 @@ function Bill() {
     const css = `<style>${getDocumentStylesText()}</style>`;
     const newWin = window.open('', '_blank', 'toolbar=0,location=0,menubar=0');
     if (!newWin) {
-      alert('Popup blocked. Allow popups for this site to print the bill.');
+      notify('Popup blocked. Allow popups for this site to print the bill.');
       return;
     }
     newWin.document.open();

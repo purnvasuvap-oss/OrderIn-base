@@ -7,6 +7,10 @@ import { db } from "../firebaseConfig";
 import { X } from "lucide-react";
 import { safeGetUser } from "../utils/userStorage";
 import "./OnlinePayment.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+
+// Payment page (admin app). Override per build with VITE_ADMIN_PAY_URL.
+const ADMIN_PAY_URL = import.meta.env.VITE_ADMIN_PAY_URL || 'https://orderin-admin.web.app/pay';
 
 const idsMatch = (left, right) => String(left) === String(right);
 
@@ -20,7 +24,7 @@ function OnlinePayment() {
   const [paymentData, setPaymentData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [debugMode, setDebugMode] = useState(true);
-  const [iframeUrl, setIframeUrl] = useState('https://orderin-admin.web.app/pay');
+  const [iframeUrl, setIframeUrl] = useState(ADMIN_PAY_URL);
 
   useEffect(() => {
     // This useEffect ONLY handles initialization
@@ -75,7 +79,7 @@ function OnlinePayment() {
       params.append('accountNumber', foundPaymentData.accountNumber || '');
       params.append('customerPhone', foundPaymentData.customerPhone || '');
       
-      const urlWithParams = `https://orderin-admin.web.app/pay?${params.toString()}`;
+      const urlWithParams = `${ADMIN_PAY_URL}?${params.toString()}`;
       console.log('iframe URL with params:', urlWithParams);
       console.log('Sending to embedded page - Taxes:', foundPaymentData.taxes);
       setIframeUrl(urlWithParams);
@@ -112,7 +116,7 @@ function OnlinePayment() {
         try {
           const user = safeGetUser();
           if (user && user.phone) {
-            const customerRef = doc(db, "Restaurant", "orderin_restaurant_4", "customers", user.phone);
+            const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", user.phone);
             const customerSnap = await getDoc(customerRef);
             
             if (customerSnap.exists()) {

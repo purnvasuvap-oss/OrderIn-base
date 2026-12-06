@@ -7,18 +7,33 @@ import { getFirestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 // Use the working Firebase configuration provided
+// Values can be overridden per build with VITE_FIREBASE_* env vars (see .env.example).
 const firebaseConfig = {
-  apiKey: "AIzaSyAk-pLesgCvvG2yoq22IgU575l_NkjfddA",
-  authDomain: "orderin-7f8bc.firebaseapp.com",
-  projectId: "orderin-7f8bc",
-  storageBucket: "orderin-7f8bc.firebasestorage.app",
-  messagingSenderId: "977042319750",
-  appId: "1:977042319750:web:4a44dec8cd6aa49e69a407",
-  measurementId: "G-L7XE4PHWSW"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAk-pLesgCvvG2yoq22IgU575l_NkjfddA",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "orderin-7f8bc.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "orderin-7f8bc",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "orderin-7f8bc.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "977042319750",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:977042319750:web:4a44dec8cd6aa49e69a407",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-L7XE4PHWSW"
 };
 
 // Initialize Firebase
 export const app = initializeApp(firebaseConfig);
+
+// App Check: off unless this build sets VITE_APPCHECK_SITE_KEY (a reCAPTCHA
+// Enterprise site key). Turn on enforcement in the Firebase console only after
+// every app is deployed with it.
+if (import.meta.env.VITE_APPCHECK_SITE_KEY && typeof window !== "undefined") {
+  import("firebase/app-check")
+    .then(({ initializeAppCheck, ReCaptchaEnterpriseProvider }) => {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(import.meta.env.VITE_APPCHECK_SITE_KEY),
+        isTokenAutoRefreshEnabled: true,
+      });
+    })
+    .catch((err) => console.warn("App Check did not start:", err));
+}
 
 // Initialize Firebase Authentication with explicit persistence
 export const auth = (() => {

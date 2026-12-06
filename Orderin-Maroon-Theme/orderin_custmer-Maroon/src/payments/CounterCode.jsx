@@ -8,6 +8,8 @@ import { db } from "../firebaseConfig";
 import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { safeGetUser } from "../utils/userStorage";
 import "./CounterCode.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 
 const idsMatch = (left, right) => String(left) === String(right);
 
@@ -130,7 +132,7 @@ function CounterCode({ onBackClick }) {
     const orderIdToCheck = pendingOrderId || latestOrder?.id;
 
     if (!orderIdToCheck) {
-      alert("No order found to verify");
+      notify("No order found to verify");
       return;
     }
     if (isVerifyingRef.current) return;
@@ -140,15 +142,15 @@ function CounterCode({ onBackClick }) {
     try {
       const user = safeGetUser();
       if (!user || !user.phone) {
-        alert("User not logged in");
+        notify("User not logged in");
         return;
       }
       const phoneNumber = user.phone;
 
-      const customerRef = doc(db, "Restaurant", "orderin_restaurant_4", "customers", phoneNumber);
+      const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
       const customerSnap = await getDoc(customerRef);
       if (!customerSnap.exists()) {
-        alert("Customer record not found");
+        notify("Customer record not found");
         return;
       }
 
@@ -161,7 +163,7 @@ function CounterCode({ onBackClick }) {
       const firestoreOrder = pastOrders.find(o => idsMatch(o.id, orderIdToCheck));
       console.log('CounterCode: resolved firestoreOrder for id', orderIdToCheck, firestoreOrder);
       if (!firestoreOrder) {
-        alert("Order not found in records");
+        notify("Order not found in records");
         return;
       }
 
@@ -216,7 +218,7 @@ function CounterCode({ onBackClick }) {
           const user = safeGetUser();
           if (user && user.phone) {
             const phoneNumber = user.phone;
-            const customerRef = doc(db, "Restaurant", "orderin_restaurant_4", "customers", phoneNumber);
+            const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
             const customerSnap = await getDoc(customerRef);
             
             if (customerSnap.exists()) {
@@ -248,12 +250,12 @@ function CounterCode({ onBackClick }) {
         navigate(getPathWithTable('/payment-success'));
       } else {
         console.warn('CounterCode mismatch: entered', enteredNorm, 'expected (pending/db)', pendingExpected || storedNorm, 'stored(db)=', storedNorm);
-        alert(`Invalid counter code. Please try again. (entered: ${fullCode}, expected (pending/db): ${pendingExpected || storedCode})`);
+        notify(`Invalid counter code. Please try again. (entered: ${fullCode}, expected (pending/db): ${pendingExpected || storedCode})`);
         setCounterCode(["", "", "", ""]);
       }
     } catch (err) {
       console.error("Error verifying counter code:", err);
-      alert("Error verifying code: " + err.message);
+      notify("Error verifying code: " + err.message);
     } finally {
       isVerifyingRef.current = false;
       setIsVerifying(false);

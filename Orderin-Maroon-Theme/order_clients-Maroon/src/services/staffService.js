@@ -25,8 +25,9 @@ import {
   arrayUnion,
   arrayRemove,
 } from "firebase/firestore";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-const RESTAURANT_ID = "orderin_restaurant_4";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 const staffCollectionRef = () => collection(db, "Restaurant", RESTAURANT_ID, "staff");
 const staffDocRef = (id) => doc(db, "Restaurant", RESTAURANT_ID, "staff", id);

@@ -22,6 +22,8 @@ import {
   buildSelectedOptions,
   normalizeGroupOptions,
 } from "../utils/pricing";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
   const { cartItems, updateQuantity, updateInstructions, updateSelectedOptions, removeFromCart, clearCart, getTotalPrice, saveOrderTempState } = useCart();
@@ -91,7 +93,7 @@ function Cart({ onBackClick }) {
     const u = JSON.parse(stored);
     if (!u || !u.phone) return;
 
-    const customerRef = doc(db, "Restaurant", "orderin_restaurant_6", "customers", u.phone);
+    const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", u.phone);
     unsub = onSnapshot(customerRef, (snap) => {
       if (!snap.exists()) {
         setOrderTrackList([]);
@@ -219,7 +221,7 @@ function Cart({ onBackClick }) {
 
   const handleCheckout = async () => {
     if (cartItems.length === 0) {
-      alert("Your cart is empty");
+      notify("Your cart is empty");
       return;
     }
 
@@ -240,7 +242,7 @@ function Cart({ onBackClick }) {
     // refresh) and nothing else guarantees an item that got deleted or
     // marked unavailable in the meantime is caught before checkout.
     try {
-      const menuSnap = await getDocs(collection(db, "Restaurant", "orderin_restaurant_6", "menu"));
+      const menuSnap = await getDocs(collection(db, "Restaurant", APP_RESTAURANT_ID, "menu"));
       const liveItemsByName = new Map(
         menuSnap.docs.map((d) => [String(d.data().name || "").trim().toLowerCase(), d.data()])
       );
@@ -274,7 +276,7 @@ function Cart({ onBackClick }) {
       }
       const phoneNumber = user.phone;
 
-      const customerRef = doc(db, "Restaurant", "orderin_restaurant_6", "customers", phoneNumber);
+      const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
       const customerSnap = await getDoc(customerRef);
       let pastOrders = [];
       if (customerSnap.exists()) {
@@ -366,7 +368,7 @@ function Cart({ onBackClick }) {
       // Store a backup for recovery
       const pendingOrderBackup = {
         phoneNumber,
-        restaurantId: "orderin_restaurant_6",
+        restaurantId: APP_RESTAURANT_ID,
         order: orderForFirestore,
       };
       sessionStorage.setItem("pendingOrderForFirestore", JSON.stringify(pendingOrderBackup));
@@ -395,7 +397,7 @@ function Cart({ onBackClick }) {
       setIsSavingCart(false);
       isSavingCartRef.current = false;
       console.error("Error sending order to restaurant:", err);
-      alert("Failed to send order: " + err.message);
+      notify("Failed to send order: " + err.message);
     }
   };
 

@@ -7,6 +7,7 @@ import { db } from "../firebaseConfig";
 import { X } from "lucide-react";
 import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import "./OnlinePayment.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const idsMatch = (left, right) => String(left) === String(right);
 
@@ -130,7 +131,7 @@ function OnlinePayment() {
         try {
           const user = JSON.parse(localStorage.getItem('user'));
           if (user && user.phone) {
-            const customerRef = doc(db, "Restaurant", "orderin_restaurant_3", "customers", user.phone);
+            const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", user.phone);
             const customerSnap = await getDoc(customerRef);
             
             if (customerSnap.exists()) {

@@ -25,6 +25,7 @@ const RESTAURANT_NUMBER = import.meta.env.VITE_RESTAURANT_NUMBER || "0";
 import "./MenuPage.css";
 import ExtraChargesEditor from "../components/BillingSettings/ExtraChargesEditor";
 import { cleanExtraCharges } from "../components/BillingSettings/billingSettingsModel";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 // Placeholder images for the item images (use actual image paths or URLs)
 const imageBase64 = {
   biryani: "/images/placeholder.jpg", // Replace with actual image path
@@ -185,7 +186,7 @@ const MenuPage = () => {
       const menuCollection = collection(
         db,
         "Restaurant",
-        "orderin_restaurant_5",
+        APP_RESTAURANT_ID,
         "menu",
       );
       const results = await Promise.allSettled(
@@ -249,7 +250,7 @@ const MenuPage = () => {
         const menuCollection = collection(
           db,
           "Restaurant",
-          "orderin_restaurant_5",
+          APP_RESTAURANT_ID,
           "menu",
         );
         const menuSnapshot = await getDocs(menuCollection);
@@ -450,7 +451,7 @@ const MenuPage = () => {
       const menuCollection = collection(
         db,
         "Restaurant",
-        "orderin_restaurant_5",
+        APP_RESTAURANT_ID,
         "menu",
       );
       console.log("Menu collection:", menuCollection);
@@ -996,7 +997,7 @@ const MenuPage = () => {
         const menuCollection = collection(
           db,
           "Restaurant",
-          "orderin_restaurant_5",
+          APP_RESTAURANT_ID,
           "menu",
         );
         await deleteDoc(doc(menuCollection, itemToDelete.id));

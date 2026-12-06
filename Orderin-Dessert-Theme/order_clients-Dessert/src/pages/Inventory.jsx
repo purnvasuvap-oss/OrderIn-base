@@ -25,6 +25,8 @@ import {
   getAllBatchesWithExpiry,
   updateItemBatchAlerts,
 } from "../services/inventoryBatchService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 
 const isItemActive = (item) => !item.itemStatus || item.itemStatus === "active";
 
@@ -136,7 +138,7 @@ function App() {
   useEffect(() => {
     const fetchInventory = async () => {
       try {
-        const inventoryCollection = collection(db, "Restaurant", "orderin_restaurant_5", "inventory");
+        const inventoryCollection = collection(db, "Restaurant", APP_RESTAURANT_ID, "inventory");
         const inventorySnapshot = await getDocs(inventoryCollection);
         const items = inventorySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setData(items);
@@ -530,7 +532,7 @@ function App() {
       </div>
 
       {activeTab === "manager" ? (
-        <InventoryItemManager items={data} onChanged={() => refetchAndSync(collection(db, "Restaurant", "orderin_restaurant_5", "inventory"))} />
+        <InventoryItemManager items={data} onChanged={() => refetchAndSync(collection(db, "Restaurant", APP_RESTAURANT_ID, "inventory"))} />
       ) : (
       <>
       {/* ── Toolbar ── */}
@@ -874,24 +876,24 @@ function App() {
                 const qty = parseFloat(quantity);
 
                 if (!itemNameValue || !itemCategoryValue || !qty || !selectedAction) {
-                  alert("Please complete all required fields."); return;
+                  notify("Please complete all required fields."); return;
                 }
                 if ((isNewCategory || isNewItem) && !locationValue) {
-                  alert("Please select or enter a storage location."); return;
+                  notify("Please select or enter a storage location."); return;
                 }
 
-                const inventoryCollection = collection(db, "Restaurant", "orderin_restaurant_5", "inventory");
+                const inventoryCollection = collection(db, "Restaurant", APP_RESTAURANT_ID, "inventory");
                 const itemDocRef = doc(inventoryCollection, itemNameValue);
 
                 try {
                   if (selectedAction === "take") {
                     const existingSnapshot = await getDocs(inventoryCollection);
                     const existingItem = existingSnapshot.docs.find(d => d.id === itemNameValue)?.data();
-                    if (!existingItem) { alert("Item not found."); return; }
+                    if (!existingItem) { notify("Item not found."); return; }
                     const currentQty = parseFloat(existingItem.quantity.split(' ')[0]);
-                    if (qty > currentQty) { alert("Not enough stock available."); return; }
+                    if (qty > currentQty) { notify("Not enough stock available."); return; }
                     if (takeOutBatches.length > 0 && selectedBatchIds.length === 0) {
-                      alert("Please select at least one batch to take stock from."); return;
+                      notify("Please select at least one batch to take stock from."); return;
                     }
                     const newQty = currentQty - qty;
                     const newStatus = updateStatusBasedOnQuantity(newQty, existingItem.thresholdLow, existingItem.thresholdVeryLow);
@@ -949,7 +951,7 @@ function App() {
                       logActivity(itemNameValue, itemCategoryValue, "added to", existingItem.locationOfStorage);
                       await writeAddBatchAndAction(itemNameValue, qty, existingItem.unit, existingItem.locationOfStorage);
                     } else {
-                      if (!locationValue) { alert("Please enter storage location for new item."); return; }
+                      if (!locationValue) { notify("Please enter storage location for new item."); return; }
                       const newItem = {
                         name: itemNameValue, itemCategory: itemCategoryValue,
                         quantity: `${qty} ${unitValue}`,
@@ -968,10 +970,10 @@ function App() {
                   }
 
                   await refetchAndSync(inventoryCollection);
-                  alert("Changes saved successfully!");
+                  notify("Changes saved successfully!");
                 } catch (error) {
                   console.error("Error saving changes:", error);
-                  alert("Error saving changes: " + error.message);
+                  notify("Error saving changes: " + error.message);
                 }
                 setShowModal(false);
                 resetStockForm();
@@ -1098,14 +1100,14 @@ function App() {
 
               <button className="Inventory-btn Inventory-full Inventory-red" onClick={async () => {
                 if (!selectedAlertCategory || !selectedAlertItem || !alertLowThreshold || !alertVeryLowThreshold) {
-                  alert("Please complete all fields."); return;
+                  notify("Please complete all fields."); return;
                 }
-                const inventoryCollection = collection(db, "Restaurant", "orderin_restaurant_5", "inventory");
+                const inventoryCollection = collection(db, "Restaurant", APP_RESTAURANT_ID, "inventory");
                 const itemDocRef = doc(inventoryCollection, selectedAlertItem);
                 try {
                   const existingSnapshot = await getDocs(inventoryCollection);
                   const existingItem = existingSnapshot.docs.find(d => d.id === selectedAlertItem)?.data();
-                  if (!existingItem) { alert("Item not found in inventory."); return; }
+                  if (!existingItem) { notify("Item not found in inventory."); return; }
                   const currentQty = parseFloat(existingItem.quantity.split(' ')[0]);
                   const newStatus = updateStatusBasedOnQuantity(currentQty, parseFloat(alertLowThreshold), parseFloat(alertVeryLowThreshold));
                   await updateDoc(itemDocRef, {
@@ -1123,10 +1125,10 @@ function App() {
                   logAlertActivity(selectedAlertItem, selectedAlertCategory, alertLowThreshold, alertVeryLowThreshold,
                     existingItem.thresholdLow === undefined ? "created" : "updated");
                   await refetchAndSync(inventoryCollection);
-                  alert("Alerts set for the item");
+                  notify("Alerts set for the item");
                 } catch (error) {
                   console.error("Error setting alerts:", error);
-                  alert("Error setting alerts: " + error.message);
+                  notify("Error setting alerts: " + error.message);
                 }
                 setShowAlertsModal(false);
                 resetAlertForm();

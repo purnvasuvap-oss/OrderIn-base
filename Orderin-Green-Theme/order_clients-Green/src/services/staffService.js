@@ -21,8 +21,9 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import bcrypt from "bcryptjs";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-const RESTAURANT_ID = "orderin_restaurant_6";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 export const STAFF_RESTAURANT_ID = RESTAURANT_ID;
 
 const staffCollectionRef = () => collection(db, "Restaurant", RESTAURANT_ID, "staff");

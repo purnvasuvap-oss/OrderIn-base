@@ -19,6 +19,7 @@
 
 import { doc, setDoc, runTransaction } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 /**
  * Get or create a daily counter document for the given date
@@ -49,7 +50,7 @@ export const getAndIncrementDailyCounter = async (date = new Date()) => {
     const counterRef = doc(
       db,
       "Restaurant",
-      "orderin_restaurant_6",
+      APP_RESTAURANT_ID,
       "dailyOrderCounters",
       dateKey
     );
@@ -132,7 +133,7 @@ export const resetDailyCounter = async (date = new Date()) => {
     const counterRef = doc(
       db,
       "Restaurant",
-      "orderin_restaurant_6",
+      APP_RESTAURANT_ID,
       "dailyOrderCounters",
       dateKey
     );

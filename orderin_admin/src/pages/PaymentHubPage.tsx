@@ -90,7 +90,8 @@ declare global {
   }
 }
 
-const FUNCTION_BASE_URL = 'https://us-central1-orderin-7f8bc.cloudfunctions.net';
+// Cloud Functions base URL. Override per build with VITE_FUNCTIONS_BASE_URL.
+const FUNCTION_BASE_URL = import.meta.env.VITE_FUNCTIONS_BASE_URL || 'https://us-central1-orderin-7f8bc.cloudfunctions.net';
 const CREATE_ORDER_ENDPOINTS = [
   `${FUNCTION_BASE_URL}/createRazorpayOrder`,
 ];

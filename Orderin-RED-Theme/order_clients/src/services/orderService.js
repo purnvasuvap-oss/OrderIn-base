@@ -3,8 +3,9 @@ import { collection, getDocs, doc, updateDoc, getDoc, onSnapshot, runTransaction
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { deductInventoryForOrder } from "./inventoryDeductionService";
 import { isConsumingStatus } from "../utils/expiryOffers";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
-const RESTAURANT_ID = "orderin_restaurant_1";
+const RESTAURANT_ID = APP_RESTAURANT_ID;
 
 /**
  * Get today's date at midnight (start of day) for comparison

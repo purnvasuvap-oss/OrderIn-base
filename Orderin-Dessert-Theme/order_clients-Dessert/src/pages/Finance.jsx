@@ -22,6 +22,7 @@ import SalesTrendsPanel from "../components/SalesTrends/SalesTrendsPanel";
 import OrderAnalyticsPanel from "../components/OrderAnalytics/OrderAnalyticsPanel";
 import CustomerLoyaltyPanel from "../components/CustomerLoyalty/CustomerLoyaltyPanel";
 import BillingSettings from "../components/BillingSettings/BillingSettings";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const money = (n) =>
   "₹" + (Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -83,7 +84,7 @@ function App() {
   useEffect(() => {
     const fetchMenuItems = async () => {
       try {
-        const menuRef = collection(db, "Restaurant", "orderin_restaurant_5", "menu");
+        const menuRef = collection(db, "Restaurant", APP_RESTAURANT_ID, "menu");
         const menuSnapshot = await getDocs(menuRef);
         setMenuItems(menuSnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
       } catch (err) {

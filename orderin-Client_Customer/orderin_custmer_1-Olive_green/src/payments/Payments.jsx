@@ -14,6 +14,8 @@ import { calculateBilling, billRows, billForOrder } from "../utils/billing";
 import useBillingConfig from "../hooks/useBillingConfig";
 import { parsePriceValue } from "../utils/pricing";
 import "./Payments.css";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import notify from "../utils/notify";
 
 function Payments({ onBackClick }) {
   const { cartItems, updateQuantity, removeFromCart, getTotalPrice, markPaymentSuccessful, saveOrderTempState, clearOrderTempState } = useCart();
@@ -147,12 +149,12 @@ function Payments({ onBackClick }) {
 
   const handlePlaceOrder = async () => {
     if (!selectedPayment) {
-      alert("Please select a payment method");
+      notify("Please select a payment method");
       return;
     }
     
     if (!confirmedOrderId) {
-      alert("No confirmed order to process payment for");
+      notify("No confirmed order to process payment for");
       return;
     }
 
@@ -190,7 +192,7 @@ function Payments({ onBackClick }) {
       const calculatedBilling = calculateBilling(cartItems, selectedPayment);
 
       // Update the confirmed order in Firestore with payment method and billing
-      const customerRef = doc(db, "Restaurant", "orderin_restaurant_3", "customers", phoneNumber);
+      const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
       const customerSnap = await getDoc(customerRef);
       
       if (customerSnap.exists()) {
@@ -229,7 +231,7 @@ function Payments({ onBackClick }) {
         total: calculatedBilling.total,
         bill: billForOrder(calculatedBilling),
         useProvidedTax: true,
-        restaurantId: 'orderin_restaurant_3',
+        restaurantId: APP_RESTAURANT_ID,
         paymentMethod: selectedPayment,
         customerPhone: phoneNumber
       };
@@ -266,7 +268,7 @@ function Payments({ onBackClick }) {
       setIsSaving(false);
       isSavingRef.current = false;
       console.error("Error processing payment method selection:", err);
-      alert("Error processing payment: " + err.message);
+      notify("Error processing payment: " + err.message);
     }
   };
 

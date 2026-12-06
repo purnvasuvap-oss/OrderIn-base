@@ -3,6 +3,7 @@ import { useNotification } from '../hooks/useNotification';
 import { db } from '../firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import './Header.css';
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const Notification = ({ onClose }) => {
   const [activeTab, setActiveTab] = useState('recent');
@@ -18,7 +19,7 @@ const Notification = ({ onClose }) => {
       setLoadingFeedbacks(true);
       try {
         console.log('🔍 Fetching feedbacks from Firestore...');
-        const customersRef = collection(db, 'Restaurant', 'orderin_restaurant_7', 'customers');
+        const customersRef = collection(db, 'Restaurant', APP_RESTAURANT_ID, 'customers');
         const snapshot = await getDocs(customersRef);
 
         console.log('📊 Total customer documents:', snapshot.docs.length);

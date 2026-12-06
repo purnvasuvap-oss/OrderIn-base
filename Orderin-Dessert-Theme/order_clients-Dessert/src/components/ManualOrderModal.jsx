@@ -9,6 +9,7 @@ import useRestaurantBilling, { staffBill } from "./BillingSettings/useRestaurant
 import "../pages/Orders.css";
 import { sanitizePhoneInput, isValidPhoneNumber } from "../utils/phoneValidation";
 import { deductInventoryForOrder } from "../services/menuInventoryService";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 // Extracted verbatim (no behavior changes) from Orders.jsx, where it used to
 // be defined inline as a non-exported function component. Moved here so it
@@ -115,7 +116,7 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
       const customerRef = doc(
         db,
         "Restaurant",
-        "orderin_restaurant_5",
+        APP_RESTAURANT_ID,
         "customers",
         phoneNumber,
       );
