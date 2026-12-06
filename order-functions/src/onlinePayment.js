@@ -45,6 +45,15 @@ const checkIds = (rid, orderId) => {
   return { rid: r, id };
 };
 
+/** Next 23:30 IST after `ms` (the daily settlement sync), as a Date. */
+const nextSettlementRun = (ms) => {
+  const IST = 5.5 * 60 * 60 * 1000;
+  const ist = new Date(ms + IST);
+  let run = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate(), 23, 30) - IST;
+  if (run <= ms) run += 24 * 60 * 60 * 1000;
+  return new Date(run);
+};
+
 /** The order total in paise (or cents), from the server's own bill. */
 const amountDue = (order) => {
   const total = Number(order?.bill?.total ?? order?.total);
@@ -208,6 +217,24 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', razorpay,
         tx.set(customerRef, { pastOrders: next }, { merge: true });
       }
       tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt });
+      // The staff functions' daily settlement sync (23:30 IST) picks it up
+      // from here to record when Razorpay settles it.
+      tx.set(db.collection('razorpaySettlementQueue').doc(paymentId), {
+        razorpayPaymentId: paymentId,
+        razorpayOrderId: rzpOrderId,
+        restaurantId: rid,
+        customerPhone: String(current.phone || ''),
+        orderId: id,
+        status: 'pending',
+        paymentStatus: payment.status,
+        paymentAmount: Number(payment.amount) / 100,
+        paymentCurrency: payment.currency || null,
+        paymentCreatedAt: payment.created_at ? new Date(Number(payment.created_at) * 1000).toISOString() : paidAt,
+        attempts: 0,
+        nextAttemptAt: nextSettlementRun(t),
+        createdAt: new Date(t),
+        updatedAt: new Date(t),
+      }, { merge: true });
       return { order: { ...current, ...fields } };
     });
 
@@ -278,4 +305,4 @@ function razorpayClient({ keyId, keySecret, fetchImpl = globalThis.fetch }) {
   };
 }
 
-module.exports = { createOnlinePaymentService, razorpayClient, amountDue };
+module.exports = { createOnlinePaymentService, razorpayClient, amountDue, nextSettlementRun };

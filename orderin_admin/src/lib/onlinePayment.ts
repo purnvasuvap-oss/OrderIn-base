@@ -3,18 +3,15 @@
  * confirmOnlinePayment). The pay page sends only the restaurant and order
  * IDs; the server sets the amount and the Route split.
  *
- * Off until the build sets VITE_ORDER_API=server. Then the pay page never
- * marks an order paid itself: it sends what Razorpay returned, and the server
- * checks the signature, the payment and the amount with Razorpay before
- * marking the order paid. If that check fails, the diner is told so; the
+ * This is the only payment path (the old browser-amount path is gone, TODO
+ * A7). The pay page never marks an order paid itself: it sends what Razorpay
+ * returned, and the server checks the signature, the payment and the amount
+ * with Razorpay before marking the order paid. If that check fails, the diner is told so; the
  * page does not "assume success".
  * Optional: VITE_ORDER_FUNCTIONS_BASE_URL if not at the default region URL.
  */
 import { getFunctions, httpsCallable, httpsCallableFromURL } from 'firebase/functions';
 import type { FirebaseApp } from 'firebase/app';
-
-export const serverPaymentsEnabled = (): boolean =>
-  String(import.meta.env.VITE_ORDER_API || '').trim().toLowerCase() === 'server';
 
 const orderFunction = (app: FirebaseApp, name: string) => {
   const fns = getFunctions(app, 'asia-south1');
@@ -84,6 +81,28 @@ export interface ConfirmedOnlinePayment {
   payment_status?: string;
   amount?: number;
   currency?: string;
+}
+
+/**
+ * Razorpay can report a payment a moment before it is captured. Retries
+ * `confirm` while the server says the payment "has not gone through yet",
+ * for about 10 seconds (5 tries, 2 s apart); any other error is final.
+ */
+export async function confirmWithRetry<T>(
+  confirm: () => Promise<T>,
+  log: (m: string) => void = () => {},
+  { tries = 5, waitMs = 2000 }: { tries?: number; waitMs?: number } = {},
+): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await confirm();
+    } catch (err) {
+      const notYet = /not gone through yet/i.test(String((err as Error)?.message || ''));
+      if (!notYet || attempt >= tries) throw err;
+      log(`Payment not captured yet; checking again (${attempt}/${tries - 1})...`);
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
 }
 
 export async function confirmOnlinePaymentOnServer(app: FirebaseApp, proof: OnlinePaymentProof): Promise<ConfirmedOnlinePayment> {

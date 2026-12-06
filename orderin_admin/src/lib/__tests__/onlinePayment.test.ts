@@ -12,7 +12,7 @@ vi.mock('firebase/functions', () => ({
   httpsCallableFromURL: vi.fn(),
 }));
 
-import { confirmOnlinePaymentOnServer, createPaymentOrderOnServer, serverPaymentsEnabled, setRouteAccount } from '../onlinePayment';
+import { confirmOnlinePaymentOnServer, confirmWithRetry, createPaymentOrderOnServer, setRouteAccount } from '../onlinePayment';
 
 const app = {} as FirebaseApp;
 const proof = {
@@ -22,10 +22,6 @@ const proof = {
 
 describe('online payments confirmed by the server', () => {
   beforeEach(() => { calls.length = 0; });
-
-  it('is off unless VITE_ORDER_API=server', () => {
-    expect(serverPaymentsEnabled()).toBe(false);
-  });
 
   it('sends what Razorpay returned and reports what the server saved', async () => {
     reply = { order: { paymentStatus: 'paid', razorpayMethod: 'upi', razorpayStatus: 'captured', razorpayAmount: 220, razorpayCurrency: 'INR' } };
@@ -54,5 +50,19 @@ describe('online payments confirmed by the server', () => {
     reply = { rid: 'r1', routeAccountId: 'acc_X', name: 'N' };
     await setRouteAccount(app, { rid: 'r1', routeAccountId: 'acc_X', name: 'N' });
     expect(calls[0]).toEqual({ name: 'setRouteAccount', data: { rid: 'r1', routeAccountId: 'acc_X', name: 'N' } });
+  });
+
+  it('retries a payment that is not captured yet, for about 10 seconds, then gives up', async () => {
+    let n = 0;
+    const notYet = () => { n += 1; return Promise.reject(new Error('The payment has not gone through yet. Please wait a moment and try again.')); };
+    await expect(confirmWithRetry(notYet, undefined, { tries: 5, waitMs: 1 })).rejects.toThrow(/not gone through/);
+    expect(n).toBe(5);
+    let m = 0;
+    expect(await confirmWithRetry(() => { m += 1; return m < 3 ? Promise.reject(new Error('has not gone through yet')) : Promise.resolve('ok'); }, undefined, { waitMs: 1 })).toBe('ok');
+    expect(m).toBe(3);
+    // Any other error is final at once.
+    let k = 0;
+    await expect(confirmWithRetry(() => { k += 1; return Promise.reject(new Error('could not be verified')); }, undefined, { waitMs: 1 })).rejects.toThrow(/verified/);
+    expect(k).toBe(1);
   });
 });

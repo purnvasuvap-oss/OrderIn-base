@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Copies each restaurant's Razorpay Route linked account out of the code
- * (ROUTE_LINKED_ACCOUNTS in the staff apps' functions) into
+ * (the old ROUTE_LINKED_ACCOUNTS in the staff apps' functions, removed in
+ * TODO A7) into
  * Restaurant/{id}/private/payments.routeAccountId, which only the server
  * reads (order-functions createPaymentOrder). After this, the account can be
  * changed from the admin panel (Restaurant details → Online payout account)
@@ -36,7 +37,7 @@ const opt = (name, fallback) => {
 };
 const PROJECT = opt('--project', 'orderin-7f8bc');
 
-// From Orderin-Black-Theme/order_client_11/functions/index.js (ROUTE_LINKED_ACCOUNTS).
+// From the old ROUTE_LINKED_ACCOUNTS (Orderin-Black-Theme functions, before TODO A7).
 const ACCOUNTS = {
   orderin_restaurant_1: { routeAccountId: 'acc_SjLjWf24odYA9k', name: 'OrderIn-0' },
   orderin_restaurant_2: { routeAccountId: 'acc_SjLoWPi1B6Ybxr', name: 'OrderIn-1' },

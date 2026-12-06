@@ -1,9 +1,8 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CreditCard, Package, ArrowLeft, AlertCircle, RotateCcw } from 'lucide-react';
 import { useAppStore } from '../store';
-import { app, db } from '../config/firebase';
-import { serverPaymentsEnabled, confirmOnlinePaymentOnServer, createPaymentOrderOnServer } from '../lib/onlinePayment';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { app } from '../config/firebase';
+import { confirmOnlinePaymentOnServer, createPaymentOrderOnServer, confirmWithRetry } from '../lib/onlinePayment';
 import { useEffect, useState } from 'react';
 import { resolveParentOrigin } from '../config/payParentOrigins';
 
@@ -29,30 +28,6 @@ interface RazorpayPaymentData {
   razorpay_payment_id: string;
   razorpay_order_id: string;
   razorpay_signature: string;
-}
-
-interface VerifyPaymentData {
-  method?: string;
-  payment_status?: string;
-  settlement_id?: string | null;
-  settlement_status?: string | null;
-  settlement_amount?: number | null;
-  settlement_created_at?: string | null;
-  settlement_expected_at?: string | null;
-  settlement_utr?: string | null;
-  transfer_id?: string | null;
-  transfer_status?: string | null;
-  transfer_settlement_id?: string | null;
-  transfer_settlement_status?: string | null;
-  transfer_settlement_created_at?: string | null;
-  transfer_settlement_expected_at?: string | null;
-  transfer_settlement_utr?: string | null;
-  transfer_recipient?: string | null;
-  transfer_amount?: number | null;
-  transfer_currency?: string | null;
-  admin_settlement_amount?: number | null;
-  amount?: number;
-  currency?: string;
 }
 
 interface RazorpayOptions {
@@ -90,57 +65,6 @@ declare global {
   }
 }
 
-// Cloud Functions base URL. Override per build with VITE_FUNCTIONS_BASE_URL.
-const FUNCTION_BASE_URL = import.meta.env.VITE_FUNCTIONS_BASE_URL || 'https://us-central1-orderin-7f8bc.cloudfunctions.net';
-const CREATE_ORDER_ENDPOINTS = [
-  `${FUNCTION_BASE_URL}/createRazorpayOrder`,
-];
-const VERIFY_PAYMENT_ENDPOINTS = [
-  `${FUNCTION_BASE_URL}/verifyRazorpayPayment`,
-];
-
-const buildRazorpayReceipt = (restaurantId: string, orderId: string) => {
-  const restaurantCode = restaurantId === 'orderin_restaurant_1'
-    ? 'r1'
-    : restaurantId === 'orderin_restaurant_2'
-      ? 'r2'
-      : String(restaurantId || 'rx').replace(/[^a-zA-Z0-9_-]/g, '').slice(-8);
-  const orderCode = String(orderId || 'order').replace(/[^a-zA-Z0-9_-]/g, '').slice(-16);
-  const timestamp = Date.now().toString(36).slice(-8);
-
-  return `oi_${restaurantCode}_${orderCode}_${timestamp}`.slice(0, 40);
-};
-
-const idsMatch = (left: unknown, right: unknown) => String(left) === String(right);
-
-const removeUndefined = <T extends Record<string, unknown>>(value: T): Partial<T> => (
-  Object.fromEntries(Object.entries(value).filter(([, entryValue]) => entryValue !== undefined)) as Partial<T>
-);
-
-const mapVerifySettlementFields = (verifyData: VerifyPaymentData | null): Record<string, unknown> => {
-  if (!verifyData) return {};
-
-  return removeUndefined({
-    razorpaySettlementId: verifyData.settlement_id || undefined,
-    razorpaySettlementStatus: verifyData.settlement_status || undefined,
-    razorpaySettlementAmount: verifyData.settlement_amount ?? undefined,
-    razorpayAdminSettlementAmount: verifyData.admin_settlement_amount ?? undefined,
-    razorpaySettlementUtr: verifyData.settlement_utr || undefined,
-    razorpaySettlementCreatedAt: verifyData.settlement_created_at || undefined,
-    razorpaySettlementExpectedAt: verifyData.settlement_expected_at || undefined,
-    razorpayTransferId: verifyData.transfer_id || undefined,
-    razorpayTransferStatus: verifyData.transfer_status || undefined,
-    razorpayTransferSettlementId: verifyData.transfer_settlement_id || undefined,
-    razorpayTransferSettlementStatus: verifyData.transfer_settlement_status || undefined,
-    razorpayTransferSettlementCreatedAt: verifyData.transfer_settlement_created_at || undefined,
-    razorpayTransferSettlementExpectedAt: verifyData.transfer_settlement_expected_at || undefined,
-    razorpayTransferSettlementUtr: verifyData.transfer_settlement_utr || undefined,
-    razorpayTransferRecipient: verifyData.transfer_recipient || undefined,
-    razorpayTransferAmount: verifyData.transfer_amount ?? undefined,
-    razorpayTransferCurrency: verifyData.transfer_currency || undefined,
-  });
-};
-
 export const PaymentHubPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -165,34 +89,6 @@ export const PaymentHubPage = () => {
   const addDebugLog = (message: string) => {
     const timestamp = new Date().toLocaleTimeString();
     console.log(`[${timestamp}] [PaymentHubPage] ${message}`);
-  };
-
-  const postToFunction = async (urls: string[], payload: unknown, label: string) => {
-    let lastError: Error | null = null;
-
-    for (const url of urls) {
-      try {
-        addDebugLog(`Trying ${label} endpoint: ${url}`);
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-
-        if (response.ok) {
-          return { response, url };
-        }
-
-        const errorText = await response.text().catch(() => '');
-        lastError = new Error(`${label} failed at ${url}: HTTP ${response.status}${errorText ? ` - ${errorText}` : ''}`);
-      } catch (error) {
-        lastError = error instanceof Error ? error : new Error(String(error));
-      }
-    }
-
-    throw lastError || new Error(`${label} failed on all configured endpoints`);
   };
 
   // Order Information Parameters - Support both old and new naming
@@ -306,285 +202,75 @@ export const PaymentHubPage = () => {
       setPaymentError(null);
       addDebugLog('=== RAZORPAY PAYMENT PROCESS STARTED ===');
 
-      // Validate Razorpay is loaded
       if (!razorpayLoaded || !window.Razorpay) {
         throw new Error('Payment gateway not loaded. Please refresh the page and try again.');
       }
 
-      // ✅ NEW: Get all payment data from localStorage to AVOID FIREBASE CORS errors
+      // The restaurant and order come from the customer app (localStorage,
+      // then the URL). Nothing else from the browser is trusted: the server
+      // sets the amount, the currency and the restaurant's Route split.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let storedPaymentData: any = null;
       try {
         const storedData = localStorage.getItem('paymentData');
-        if (storedData) {
-          storedPaymentData = JSON.parse(storedData);
-          addDebugLog('✓ Loaded payment data from localStorage (no Firebase/CORS)');
-        }
+        if (storedData) storedPaymentData = JSON.parse(storedData);
       } catch (storageError) {
         addDebugLog(`⚠️ Could not read localStorage: ${(storageError as Error).message}`);
       }
-
-      // Convert payment method to UPPERCASE format
-      const paymentMethodUpper = selectedPaymentMethod.toUpperCase();
-
-      // localStorage data, then URL params. No made-up defaults: a link
-      // without the restaurant or order cannot be paid.
       const finalRestaurantId = String(storedPaymentData?.restaurantId || restaurantId || '');
       const finalCustomerPhone = String(storedPaymentData?.customerPhone || customerPhone || '');
       const finalOrderId = String(storedPaymentData?.orderId || orderId || '');
-      const finalAmount = storedPaymentData?.amount || (amount && parseFloat(amount) > 0 ? amount : '');
-      const useServer = serverPaymentsEnabled();
-      if (!finalRestaurantId || !finalOrderId || (!useServer && (!finalCustomerPhone || !finalAmount))) {
+      if (!finalRestaurantId || !finalOrderId) {
         throw new Error('This payment link is incomplete. Please go back to the menu and try again.');
       }
-      const finalSubtotal = storedPaymentData?.subtotal || subtotal || '0';
-      const finalTaxes = storedPaymentData?.taxes || taxAmount || '0';
 
-      addDebugLog(`Payment Method: ${paymentMethodUpper}`);
-      addDebugLog(`Restaurant ID: ${finalRestaurantId} ${storedPaymentData?.restaurantId ? '(from localStorage)' : restaurantId ? '' : '(DEFAULT)'}`);
-      addDebugLog(`Customer Phone: ${finalCustomerPhone} ${storedPaymentData?.customerPhone ? '(from localStorage)' : customerPhone ? '' : '(DEFAULT)'}`);
-      addDebugLog(`Order ID: ${finalOrderId} ${storedPaymentData?.orderId ? '(from localStorage)' : orderId ? '' : '(DEFAULT)'}`);
-      addDebugLog(`Amount: ₹${finalAmount}`);
-      addDebugLog(`Split subtotal to restaurant: ₹${finalSubtotal}; base/platform gross: ₹${finalTaxes}`);
+      addDebugLog('Creating the Razorpay order on the server...');
+      const created = await createPaymentOrderOnServer(app, { rid: finalRestaurantId, orderId: finalOrderId });
+      const amountMinor = created.amount;
+      const currency = created.currency;
+      addDebugLog(`✓ Razorpay order created by the server: ${created.razorpayOrderId}`);
 
-      addDebugLog('⚠️ Opening Razorpay modal with parameters...');
-      addDebugLog('Creating Razorpay order on backend...');
-      
-      let razorpayOrderId = null;
-      // Amount in paise/cents. In server mode it comes from the server's bill.
-      let amountMinor = Math.round(parseFloat(String(finalAmount || '0')) * 100);
-      let currency = 'INR';
-      let serverKeyId = '';
-      let serverRestaurantName = '';
-      if (useServer) {
-        // Only {rid, orderId} are sent: the server sets the amount and the split.
-        const created = await createPaymentOrderOnServer(app, { rid: finalRestaurantId, orderId: finalOrderId });
-        razorpayOrderId = created.razorpayOrderId;
-        amountMinor = created.amount;
-        currency = created.currency;
-        serverKeyId = created.keyId;
-        serverRestaurantName = created.restaurantName;
-        addDebugLog(`✓ Razorpay Order Created by the server: ${razorpayOrderId}`);
-      } else try {
-        const orderPayload = {
-          amount: parseFloat(finalAmount as string) * 100,
-          currency: 'INR',
-          receipt: buildRazorpayReceipt(finalRestaurantId, finalOrderId),
-          customerPhone: finalCustomerPhone,
-          restaurantId: finalRestaurantId,
-          orderId: finalOrderId,
-          paymentMethod: paymentMethodUpper,
-          subtotal: finalSubtotal,
-          subtotalAmount: finalSubtotal,
-          platformAmount: finalTaxes,
-        };
-
-        const { response, url } = await postToFunction(CREATE_ORDER_ENDPOINTS, orderPayload, 'Create order');
-        const orderData = await response.json();
-        razorpayOrderId = orderData.order_id;
-        addDebugLog(`✓ Razorpay Order Created: ${razorpayOrderId}`);
-        if (orderData.routeSplit) {
-          addDebugLog(`✓ Route split enabled: ₹${orderData.routeSplit.restaurantAmount} to ${orderData.routeSplit.accountName}`);
-        }
-        addDebugLog(`✓ Active backend endpoint: ${url}`);
-      } catch (backendError) {
-        const message = (backendError as Error).message;
-        addDebugLog(`❌ Backend connection error: ${message}`);
-        addDebugLog('❌ Split payment requires a backend Razorpay Route order. Payment stopped.');
-        throw new Error(`Could not create split payment order: ${message}`);
-      }
-
-      // Step 2: Open Razorpay Modal
-      // Key ID comes from .env.local (VITE_RAZORPAY_KEY_ID), written by
-      // `node razorpay-config/sync.js`. It is never written in source.
-      const razorpayKeyId = serverKeyId || (import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined) || '';
+      const razorpayKeyId = created.keyId || (import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined) || '';
       if (!razorpayKeyId) {
-        addDebugLog('❌ VITE_RAZORPAY_KEY_ID is not set. Run node razorpay-config/sync.js and rebuild.');
         throw new Error('Online payment is not configured yet. Please pay at the counter.');
       }
-      addDebugLog('Opening Razorpay payment modal...');
+      const restaurantName = created.restaurantName || storedPaymentData?.restaurantName || restaurantNameParam || restaurantData?.Restaurant_name || 'Order IN';
 
-      // ✅ Use localStorage data for restaurant name - avoids Firebase fetch
-      const restaurantName = serverRestaurantName || storedPaymentData?.restaurantName || restaurantNameParam || restaurantData?.Restaurant_name || 'Order IN';
-
-      // Pass order_id ONLY if it was successfully generated
-      const optionsConfig: any = {
+      const razorpayOptions: RazorpayOptions = {
         key: razorpayKeyId,
         amount: amountMinor, // in paise
         currency,
         name: restaurantName,
         description: `Order #${finalOrderId}`,
+        order_id: created.razorpayOrderId,
         customer_notification: 1,
-      };
-      if (razorpayOrderId) {
-         optionsConfig.order_id = razorpayOrderId;
-      }
-
-      const razorpayOptions = {
-        ...optionsConfig,
         handler: async (response: RazorpayPaymentData) => {
           try {
-            addDebugLog('✓ Razorpay payment modal closed - payment completed');
-            addDebugLog(`Payment ID: ${response.razorpay_payment_id}`);
-            if (response.razorpay_order_id) addDebugLog(`Order ID: ${response.razorpay_order_id}`);
+            addDebugLog(`✓ Payment completed in Razorpay: ${response.razorpay_payment_id}`);
+            // The server checks the payment with Razorpay and marks the order
+            // paid. A payment that is not captured yet is retried for about
+            // 10 seconds; anything else is shown to the diner (no success
+            // message without the server's OK).
+            const verifyData = await confirmWithRetry(() => confirmOnlinePaymentOnServer(app, {
+              rid: finalRestaurantId,
+              orderId: finalOrderId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            }), addDebugLog);
+            addDebugLog('✓ Payment confirmed and order marked paid by the server');
 
-            let verifyData: VerifyPaymentData | null = null;
-            
-            if (serverPaymentsEnabled()) {
-              // The server checks the payment with Razorpay and marks the order paid.
-              // If it can't, this throws and the diner sees the error (no success message).
-              addDebugLog('Confirming payment on the server...');
-              verifyData = await confirmOnlinePaymentOnServer(app, {
-                rid: finalRestaurantId,
-                orderId: finalOrderId,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              });
-              addDebugLog('✓ Payment confirmed and order marked paid by the server');
-            } else if (response.razorpay_signature && response.razorpay_order_id) {
-               addDebugLog('Verifying payment signature...');
-               // Step 3: Verify Payment Signature on Backend if we used order_id
-               try {
-                 const verifyPayload = {
-                   razorpay_payment_id: response.razorpay_payment_id,
-                   razorpay_order_id: response.razorpay_order_id,
-                   razorpay_signature: response.razorpay_signature,
-                   restaurantId: finalRestaurantId,
-                   customerPhone: finalCustomerPhone,
-                   orderId: finalOrderId,
-                 };
-                 const { response: verifyResponse, url } = await postToFunction(VERIFY_PAYMENT_ENDPOINTS, verifyPayload, 'Verify payment');
-
-                 if (verifyResponse.ok) {
-                   verifyData = await verifyResponse.json();
-                   addDebugLog(`✓ Payment Signature Verified`);
-                   addDebugLog(`✓ Verification endpoint: ${url}`);
-                 } else {
-                   addDebugLog(`⚠️ Signature verification failed on backend. Assuming success for test mode.`);
-                 }
-               } catch (e) {
-                 addDebugLog(`⚠️ Verification API unreachable. Proceeding with frontend success update.`);
-               }
-            } else {
-               addDebugLog('No signature/order_id returned (Frontend mock mode). Assuming successful payment capture.');
-            }
-
-            // Map Razorpay payment method to user-friendly names once, then use
-            // the same values for both the admin write and the parent fallback.
             const paymentMethodMap: Record<string, string> = {
-              'upi': 'UPI',
-              'card': 'Card',
-              'netbanking': 'Net Banking',
-              'wallet': 'Wallet',
-              'emandate': 'E-Mandate'
+              upi: 'UPI', card: 'Card', netbanking: 'Net Banking', wallet: 'Wallet', emandate: 'E-Mandate',
             };
             const razorpayMethod = verifyData?.method || response.method;
             const actualPaymentMethod = paymentMethodMap[String(razorpayMethod || '').toLowerCase()] || razorpayMethod || 'Online';
-            const settlementFields = mapVerifySettlementFields(verifyData);
 
-            // Step 4: Update Firebase with Payment Details (if we have valid data)
-            if (serverPaymentsEnabled()) {
-              // Already done by the server above.
-            } else if (finalRestaurantId && finalCustomerPhone && finalOrderId) {
-              addDebugLog('Updating Firebase with payment details...');
-
-              const customerDocPath = `Restaurant/${finalRestaurantId}/customers/${finalCustomerPhone}`;
-              const customerRef = doc(db, customerDocPath);
-
-              try {
-                // Fetch current customer data
-                const customerSnapshot = await getDoc(customerRef);
-
-                if (customerSnapshot.exists()) {
-                  const customerDataSnapshot = customerSnapshot.data();
-                  const pastOrders = customerDataSnapshot.pastOrders || [];
-
-                  addDebugLog(`Found ${pastOrders.length} orders in pastOrders array`);
-
-                  // Find the order to update
-                  const orderToUpdate = pastOrders.find((order: Record<string, unknown>) => idsMatch(order.id, finalOrderId));
-
-                  if (orderToUpdate) {
-                    addDebugLog(`✓ Order found, updating with payment details`);
-                    addDebugLog(`✓ Payment Method: ${actualPaymentMethod} (Razorpay: ${razorpayMethod || 'unknown'})`);
-
-                    // Create updated orders array with payment information
-                    const updatedPastOrders = pastOrders.map((order: Record<string, unknown>) => {
-                      if (idsMatch(order.id, finalOrderId)) {
-                        const updatedOrder = {
-                          ...order,
-                          // Existing fields - unchanged
-                          paymentMethod: 'Online',
-                          PaymentMethod: 'Online',
-                          paymentStatus: 'paid',
-                          paymentTimestamp: new Date().toISOString(),
-                          
-                          // OnlinePayMethod now stores actual method used
-                          OnlinePayMethod: actualPaymentMethod,
-                          
-                          // Razorpay transaction prefixed fields
-                          razorpayOrderId: response.razorpay_order_id,
-                          razorpayPaymentId: response.razorpay_payment_id,
-                          razorpaySignature: response.razorpay_signature,
-                          razorpayMethod,
-                          razorpayStatus: verifyData?.payment_status || 'captured',
-                          razorpayAmount: typeof verifyData?.amount === 'number' ? verifyData.amount / 100 : undefined,
-                          razorpayCurrency: verifyData?.currency,
-                          ...settlementFields,
-                        };
-                        return Object.fromEntries(
-                          Object.entries(updatedOrder).filter(([, value]) => value !== undefined)
-                        );
-                      }
-                      return order;
-                    });
-
-                    // Update Firestore
-                    await updateDoc(customerRef, {
-                      pastOrders: updatedPastOrders,
-                    });
-
-                    addDebugLog('✓ Firestore updated with payment details');
-
-                    // Verify the update
-                    const verifySnapshot = await getDoc(customerRef);
-                    if (verifySnapshot.exists()) {
-                      const verifyData = verifySnapshot.data();
-                      const verifyOrders = verifyData.pastOrders || [];
-                      const verifyOrder = verifyOrders.find((o: Record<string, unknown>) => idsMatch(o.id, finalOrderId));
-                      
-                      if (verifyOrder && verifyOrder.paymentStatus === 'paid') {
-                        addDebugLog(`✓ VERIFICATION SUCCESS: Payment Status = "paid"`);
-                        addDebugLog(`✓ Payment Method: ${verifyOrder.OnlinePayMethod}`);
-                        addDebugLog(`✓ Razorpay Order ID: ${verifyOrder.razorpayOrderId}`);
-                        addDebugLog(`✓ Razorpay Payment ID: ${verifyOrder.razorpayPaymentId}`);
-                        addDebugLog(`✓ Razorpay Method: ${verifyOrder.razorpayMethod}`);
-                      } else {
-                        addDebugLog(`⚠️ VERIFICATION WARNING: Payment Status might not be updated correctly`);
-                      }
-                    }
-                  } else {
-                    addDebugLog(`⚠️ Order with id "${finalOrderId}" not found in pastOrders`);
-                  }
-                } else {
-                  addDebugLog(`⚠️ Customer document not found at: ${customerDocPath}`);
-                }
-              } catch (firebaseError) {
-                addDebugLog(`⚠️ Firebase update error: ${(firebaseError as Error).message}`);
-              }
-            } else {
-              addDebugLog(`⚠️ Firebase update skipped - missing restaurant/customer/order info`);
-            }
-
-            addDebugLog('=== PAYMENT PROCESS COMPLETED ===');
-
-            // Step 5: Navigate or send message to parent
             if (isEmbedded) {
               const messageData = {
                 type: 'PAYMENT_SUCCESS',
                 orderId: finalOrderId,
-                amount: finalAmount,
+                amount: (amountMinor / 100).toFixed(2),
                 restaurantId: finalRestaurantId,
                 paymentMethod: actualPaymentMethod,
                 razorpayPaymentId: response.razorpay_payment_id,
@@ -594,16 +280,13 @@ export const PaymentHubPage = () => {
                 razorpayStatus: verifyData?.payment_status || 'captured',
                 razorpayAmount: typeof verifyData?.amount === 'number' ? verifyData.amount / 100 : undefined,
                 razorpayCurrency: verifyData?.currency,
-                ...settlementFields,
                 transactionId: response.razorpay_order_id,
               };
               const parentOrigin = resolveParentOrigin();
               if (parentOrigin) {
-                addDebugLog(`✓ Sending PAYMENT_SUCCESS to parent window`);
                 window.parent.postMessage(messageData, parentOrigin);
               } else {
                 // Never broadcast payment details to an unknown embedding page.
-                addDebugLog('⚠️ Embedding page is not on the allow-list; showing the status page instead');
                 navigate('/pay/status?status=success&paymentId=' + response.razorpay_payment_id);
               }
             } else {
@@ -611,15 +294,13 @@ export const PaymentHubPage = () => {
             }
           } catch (paymentError) {
             addDebugLog(`⚠️ PAYMENT HANDLER ERROR: ${(paymentError as Error).message}`);
-            addDebugLog(`=== PAYMENT PROCESS COMPLETED WITH ERRORS ===`);
-            setPaymentError((paymentError as Error).message || 'Payment processing completed with errors.');
+            setPaymentError((paymentError as Error).message || 'The payment could not be confirmed. If money was taken, please contact the restaurant.');
             setSavingPayment(false);
           }
         },
         modal: {
           ondismiss: () => {
             addDebugLog('🚫 Razorpay modal dismissed by user');
-            // Delay the state update to allow modal to fully close
             setTimeout(() => {
               setSavingPayment(false);
               setPaymentError('Payment cancelled. Please try again.');
@@ -635,19 +316,10 @@ export const PaymentHubPage = () => {
         },
       };
 
-      // Open Razorpay modal - THIS IS THE KEY INTEGRATION TEST
       addDebugLog(`🎯 OPENING RAZORPAY MODAL WITH AMOUNT: ${(amountMinor / 100).toFixed(2)} ${currency}`);
-      
       try {
         const razor = new window.Razorpay(razorpayOptions);
-        addDebugLog('✓ Razorpay instance created successfully');
-        
-        // Open the modal - this should NOT throw an error
         razor.open();
-        addDebugLog('✓ Razorpay modal opened - waiting for user action');
-        
-        // Do NOT call setSavingPayment(false) here - let the handler manage it
-        // Modal will close when user completes payment or dismisses it
       } catch (modalError) {
         addDebugLog(`❌ MODAL OPENING ERROR: ${(modalError as Error).message}`);
         setPaymentError('Failed to open payment modal. Please refresh and try again.');

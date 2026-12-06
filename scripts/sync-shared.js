@@ -82,6 +82,16 @@ const COPIES = [
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
   })),
+  // Production build checks (TODO A7, B2).
+  {
+    source: 'shared/build/productionEnvCheck.mjs',
+    targets: CUSTOMER_APPS.map((app) => `${app}/productionEnvCheck.mjs`),
+  },
+  // Razorpay settlement sync for every staff app's functions/ (TODO E1).
+  {
+    source: 'shared/payments/razorpayFunctions.js',
+    targets: STAFF_APPS.map((app) => `${app.replace(/\/?$/, '')}/functions/razorpay.js`),
+  },
   // Server-side staff sign-in (auth-functions), behind VITE_STAFF_AUTH=server.
   ...['serverAuth.js', 'serverAuth.test.js'].map((name) => ({
     source: `shared/auth/${name}`,
