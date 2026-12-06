@@ -165,6 +165,25 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', razorpay,
         return current.razorpayPaymentId === paymentId ? { order: current } : { error: 'already-paid' };
       }
       const paidAt = new Date(t).toISOString();
+      if (String(current.status || '') === 'Cancelled') {
+        // The money arrived for an order that was cancelled meanwhile. Record
+        // the payment and flag it for a refund; never mark it paid.
+        if (current.needsRefund && current.razorpayPaymentId === paymentId) return { error: 'cancelled' };
+        tx.set(orderRef(rid, id), {
+          paymentStatus: 'refund_due',
+          needsRefund: true,
+          refundReason: 'paid_after_cancel',
+          razorpayOrderId: rzpOrderId,
+          razorpayPaymentId: paymentId,
+          razorpayMethod: payment.method || null,
+          razorpayStatus: payment.status,
+          razorpayAmount: Number(payment.amount) / 100,
+          razorpayCurrency: payment.currency || null,
+          paymentReceivedAt: paidAt,
+        }, { merge: true });
+        tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt, needsRefund: true });
+        return { error: 'cancelled' };
+      }
       const fields = {
         paymentMethod: 'Online',
         PaymentMethod: 'Online',
@@ -198,6 +217,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', razorpay,
         return { order };
       }
       case 'already-paid': throw new OrderError('failed-precondition', 'This order is already paid.');
+      case 'cancelled': throw new OrderError('failed-precondition', 'This order was cancelled before the payment arrived. Your payment is recorded and will be refunded.');
       default: throw new OrderError('permission-denied', 'This payment was already used for another order.');
     }
   }

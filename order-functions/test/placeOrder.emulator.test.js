@@ -171,3 +171,19 @@ test('backing out cancels unpaid orders on the server', { skip }, async () => {
   await ref.update({ pastOrders: (await ref.get()).data().pastOrders.map((o) => (o.id === kept.id ? { ...o, paymentStatus: 'unpaid' } : o)) });
   assert.deepEqual((await service.cancelUnpaidOrders({ caller: diner, rid: RID })).cancelled.includes(kept.id), false);
 });
+
+test('an order with a payment in progress is never cancelled; a cancelled order cannot be paid at the counter', { skip }, async () => {
+  // Online: the Razorpay order exists, so backing out keeps it.
+  const { order: online } = await service.placeOrder(req({ paymentMethod: 'Online', items: [{ id: 'dosa', quantity: 1 }] }));
+  await db.doc(`Restaurant/${RID}/orders/${online.id}`).update({ razorpayOrderId: 'order_INFLIGHT1' });
+  const r = await service.cancelUnpaidOrders({ caller: diner, rid: RID, orderId: online.id });
+  assert.deepEqual(r, { cancelled: [], kept: [online.id] });
+  assert.notEqual((await db.doc(`Restaurant/${RID}/orders/${online.id}`).get()).data().status, 'Cancelled');
+
+  // Cash: cancelled, then the right code is typed: refused, stays unpaid.
+  const { order: cash } = await service.placeOrder(req({ paymentMethod: 'Cash', items: [{ id: 'dosa', quantity: 1 }] }));
+  await db.doc(`Restaurant/${RID}/orders/${cash.id}`).update({ status: 'Cancelled' });
+  await assert.rejects(service.confirmCounterCode({ caller: diner, rid: RID, orderId: cash.id, code: '0420' }), { message: /cancelled/ });
+  assert.equal((await db.doc(`Restaurant/${RID}/orders/${cash.id}`).get()).data().paymentStatus, 'unpaid');
+  await assert.rejects(service.choosePayment({ caller: diner, rid: RID, orderId: cash.id, paymentMethod: 'Card' }), { message: /cancelled/ });
+});

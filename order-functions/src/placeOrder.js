@@ -253,6 +253,7 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
       if (!found) throw new OrderError('not-found', 'We could not find that order.');
       if (found.notServer) throw new OrderError('failed-precondition', 'This order was not priced by the server.');
       if (String(found.order.paymentStatus || 'unpaid') !== 'unpaid') throw new OrderError('failed-precondition', 'This order is already paid.');
+      if (String(found.order.status || '') === 'Cancelled') throw new OrderError('failed-precondition', 'This order was cancelled.');
       const bill = engine.computeBill(found.order.items || [], config, { paymentMethod, source: 'customer' });
       const codeRef = rest.collection('counterCodes').doc(id);
       const updated = writeBoth(tx, found, {
@@ -293,6 +294,8 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
       const found = await readServerOrder(tx, rest, phone, id);
       if (!found || found.notServer) return { error: 'not-found' };
       if (String(found.order.paymentStatus || 'unpaid') === 'paid') { const { phone: _p, source: _s, copiedFrom: _c, ...paid } = found.order; return { order: paid }; }
+      // Never paid AND cancelled.
+      if (String(found.order.status || '') === 'Cancelled') return { error: 'cancelled' };
       if (!codeSnap.exists) return { error: 'no-code' };
       const record = codeSnap.data();
       if (record.phone !== phone) return { error: 'not-found' };
@@ -310,6 +313,7 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     switch (outcome.error) {
       case undefined: return { order: outcome.order };
       case 'not-found': throw new OrderError('not-found', 'We could not find that order.');
+      case 'cancelled': throw new OrderError('failed-precondition', 'This order was cancelled. Please order again.');
       case 'no-code': throw new OrderError('failed-precondition', 'This order has no counter code. Please ask the staff.');
       case 'expired': throw new OrderError('deadline-exceeded', 'This code has expired. Please ask the staff.');
       case 'locked': throw new OrderError('resource-exhausted', 'Too many wrong tries. Please ask the staff to mark your order paid.');
@@ -339,22 +343,26 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
       const isTarget = (o) => String(o?.paymentStatus || 'unpaid') === 'unpaid' && o?.placedBy === 'server'
         && (only == null || String(o.id) === only);
       const targets = pastOrders.filter(isTarget);
-      if (!targets.length) return [];
+      if (!targets.length) return { done: [], kept: [] };
       const orderRefs = targets.map((o) => rest.collection('orders').doc(String(o.id)));
       const orderSnaps = await Promise.all(orderRefs.map((r) => tx.get(r)));
       const at = new Date(t).toISOString();
       const done = [];
+      const kept = [];
       orderSnaps.forEach((snap, i) => {
         // Only if the real record agrees it is unpaid and theirs.
         if (snap.exists && (snap.data().phone !== phone || String(snap.data().paymentStatus || 'unpaid') !== 'unpaid')) return;
+        // An online payment may already be in progress for it (the Razorpay
+        // order exists): keep it, so it can never end up paid AND cancelled.
+        if (snap.exists && snap.data().razorpayOrderId) { kept.push(String(targets[i].id)); return; }
         if (snap.exists) tx.set(orderRefs[i], { status: 'Cancelled', cancelledAt: at, cancelledBy: 'diner' }, { merge: true });
         tx.delete(rest.collection('counterCodes').doc(String(targets[i].id)));
         done.push(String(targets[i].id));
       });
       tx.set(customerRef, { pastOrders: pastOrders.filter((o) => !done.includes(String(o?.id))) }, { merge: true });
-      return done;
+      return { done, kept };
     });
-    return { cancelled };
+    return { cancelled: cancelled.done, kept: cancelled.kept };
   }
 
   return { placeOrder, choosePayment, confirmCounterCode, cancelUnpaidOrders };

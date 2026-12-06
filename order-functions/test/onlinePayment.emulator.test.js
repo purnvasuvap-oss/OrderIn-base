@@ -150,3 +150,22 @@ test('only an admin sets or reads a payout account, and it must look right', { s
   await service.setRouteAccount({ caller: admin, rid: NO_ACC, routeAccountId: '' });
   await assert.rejects(service.createPaymentOrder({ rid: NO_ACC, orderId: 'ORD-1' }), { message: /not set up/ });
 });
+
+test('money for an order cancelled meanwhile is recorded and flagged for refund, never marked paid', { skip }, async () => {
+  const r = db.collection('Restaurant').doc(RID).collection('orders');
+  await r.doc('ORD-C').set(serverOrder('ORD-C', 220));
+  const made = await service.createPaymentOrder({ rid: RID, orderId: 'ORD-C' });
+  await r.doc('ORD-C').update({ status: 'Cancelled' }); // e.g. staff cancelled it while the diner paid
+  payment = { ...good(), id: 'pay_DDDDDDDD', order_id: made.razorpayOrderId, notes: { rid: RID, orderId: 'ORD-C' } };
+  const proof = { rid: RID, orderId: 'ORD-C', razorpay_order_id: made.razorpayOrderId, razorpay_payment_id: 'pay_DDDDDDDD',
+    razorpay_signature: sign(made.razorpayOrderId, 'pay_DDDDDDDD') };
+  await assert.rejects(service.confirmOnlinePayment(proof), { message: /refunded/ });
+  const saved = (await r.doc('ORD-C').get()).data();
+  assert.equal(saved.status, 'Cancelled');
+  assert.equal(saved.paymentStatus, 'refund_due');
+  assert.equal(saved.needsRefund, true);
+  assert.equal(saved.razorpayPaymentId, 'pay_DDDDDDDD');
+  assert.equal((await db.doc('paymentsUsed/pay_DDDDDDDD').get()).data().needsRefund, true);
+  // Asking again changes nothing.
+  await assert.rejects(service.confirmOnlinePayment(proof), { message: /refunded/ });
+});
