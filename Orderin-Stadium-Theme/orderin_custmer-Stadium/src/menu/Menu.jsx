@@ -97,15 +97,6 @@ const getGreeting = () => {
   return "Late night cravings";
 };
 
-// Deterministic fallback rating (3.8 - 4.8) so cards never look unfinished
-// while real `rating` data is still being populated in Firestore.
-const hashToRating = (id) => {
-  const str = String(id || "item");
-  let h = 0;
-  for (let i = 0; i < str.length; i += 1) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return Math.round((3.8 + (h % 11) / 10) * 10) / 10;
-};
-
 const readCart = () => {
   try {
     return JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
@@ -544,7 +535,6 @@ function Menu({ setIsLoading }) {
                     const diet = getDietType(item);
                     const bestseller = isBestseller(item);
                     const spiceLevel = getSpiceLevel(item);
-                    const rating = typeof item.rating === "number" ? item.rating : hashToRating(item.id);
                     const { value, symbol } = parsePrice(item.price);
                     const priceDisplay = getPriceDisplay(item);
                     const onPromo = priceDisplay.original != null;
