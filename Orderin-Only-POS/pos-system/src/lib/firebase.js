@@ -43,7 +43,6 @@ export const RESTAURANT_ID = import.meta.env.VITE_RESTAURANT_ID || "orderin_rest
 
 const app = getApps().length ? getApps()[0] : initializeApp(cfg);
 const db = getFirestore(app);
-export { app };
 
 // Firebase Auth, used only for the server-checked staff login
 // (VITE_STAFF_AUTH=server, see lib/accessControl.js).
