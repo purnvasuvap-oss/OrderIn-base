@@ -145,7 +145,7 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
               <h3
                 style="font-size: 2rem; font-weight: 900; color: rgb(241, 245, 249); margin-top: 0.5rem;"
               >
-                ₹0.0L
+                ₹0
               </h3>
             </div>
             <div
@@ -194,7 +194,7 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
               <h3
                 style="font-size: 2rem; font-weight: 900; color: rgb(241, 245, 249); margin-top: 0.5rem;"
               >
-                ₹0K
+                ₹0
               </h3>
             </div>
             <div
@@ -240,7 +240,7 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
               <h3
                 style="font-size: 2rem; font-weight: 900; color: rgb(241, 245, 249); margin-top: 0.5rem;"
               >
-                ₹0K
+                ₹0
               </h3>
             </div>
             <div

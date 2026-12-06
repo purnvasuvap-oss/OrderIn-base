@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { useAppStore } from '../store';
+import { selectOnlineTransactions } from '../store/selectors';
+import { formatCompactINR } from '../lib/money';
 import { StatCard } from '../components/StatCard';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Users, DollarSign, Receipt, Zap } from 'lucide-react';
@@ -34,7 +36,7 @@ export const DashboardPage = () => {
 
   // Filter to only include online transactions
   const onlineTransactions = useMemo(() => {
-    return transactions.filter(t => ['online', 'Online'].includes(t.paymentMethod));
+    return selectOnlineTransactions(transactions);
   }, [transactions]);
 
   const stats = useMemo(() => {
@@ -132,19 +134,19 @@ export const DashboardPage = () => {
           />
           <StatCard
             label="Gross Volume"
-            value={`₹${(stats.totalGrossVolume / 100000).toFixed(1)}L`}
+            value={formatCompactINR(stats.totalGrossVolume)}
             icon={<DollarSign size={28} />}
             color="pink"
           />
           <StatCard
             label="Platform Earnings"
-            value={`₹${(stats.totalPlatformEarnings / 1000).toFixed(0)}K`}
+            value={formatCompactINR(stats.totalPlatformEarnings)}
             icon={<TrendingUp size={28} />}
             color="orange"
           />
           <StatCard
             label="GST Payable"
-            value={`₹${(stats.totalGstPayable / 1000).toFixed(0)}K`}
+            value={formatCompactINR(stats.totalGstPayable)}
             icon={<Zap size={28} />}
             color="emerald"
           />

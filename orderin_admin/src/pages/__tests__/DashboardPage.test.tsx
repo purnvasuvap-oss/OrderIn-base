@@ -63,4 +63,23 @@ describe('DashboardPage', () => {
     // 1 online transaction counted (the Cash one is excluded)
     expect(screen.getByText('1')).toBeInTheDocument();
   });
+
+  it('shows small totals in rupees instead of rounding them to 0', () => {
+    applyStoreMock(
+      useAppStore,
+      buildStoreState({
+        restaurants: [makeRestaurant({ id: 'r1' })],
+        transactions: [
+          makeTransaction({ id: 't1', paymentMethod: 'online', grossAmount: 2832, gst: 120, netPlatformEarnings: 451.5 }),
+        ],
+      }),
+    );
+
+    render(<DashboardPage />);
+
+    expect(screen.getByText('₹2.8K')).toBeInTheDocument();
+    expect(screen.getByText('₹451.5')).toBeInTheDocument();
+    expect(screen.getByText('₹120')).toBeInTheDocument();
+    expect(screen.queryByText(/₹0(\.0)?[LK]/)).not.toBeInTheDocument();
+  });
 });
