@@ -19,6 +19,7 @@ const { withAppCheck } = require('./src/appCheckFunctions');
 const { clientIp } = require('./src/clientIp');
 const { createRateLimiter } = require('./src/rateLimit');
 const { createDinerGuard, BlockedError } = require('./src/dinerGuard');
+const { createDinerPasswordService } = require('./src/dinerPassword');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -52,6 +53,9 @@ exports.staffSignIn = callable((d) => service.staffSignIn({ ...strip(d), ip: d.i
 exports.unlockSection = callable((d) => service.unlockSection({ ...strip(d), ip: d.ip }));
 // Admin panel passcode, checked here with a lockout (TODO C7). Grants no access by itself.
 exports.adminPasscodeCheck = callable((d) => service.adminPasscodeCheck({ ...strip(d), caller: d.caller, ip: d.ip }));
+// Diner password, only right after a fresh OTP (TODO D1).
+const dinerPasswords = createDinerPasswordService({ authAdmin: admin.auth(), AuthError, logger: functions.logger });
+exports.dinerSetPassword = callable((d) => dinerPasswords.dinerSetPassword({ ...strip(d), caller: d.caller }));
 exports.staffSetLoginPassword = callable((d) => service.setLoginPassword({ ...strip(d), caller: d.caller }));
 exports.staffSyncEmployeeLogin = callable((d) => service.syncEmployeeLogin({ ...strip(d), caller: d.caller }));
 exports.staffRemoveEmployeeLogin = callable((d) => service.removeEmployeeLogin({ ...strip(d), caller: d.caller }));

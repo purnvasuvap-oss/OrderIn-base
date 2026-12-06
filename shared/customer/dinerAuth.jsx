@@ -7,21 +7,20 @@
  *
  * How it works: the first login on a phone number sends an OTP (Firebase
  * Phone Auth). After that the diner picks a password, stored by Firebase
- * Auth on the same account (linked as an email/password credential under a
- * made-up address derived from the phone number; nobody is emailed). Later
- * logins use the password; "Forgot password?" falls back to OTP.
+ * Auth on the same account (as an email/password login under a made-up
+ * address derived from the phone number; nobody is emailed). Later logins
+ * use the password; "Forgot password?" falls back to OTP.
+ *
+ * The password is set by the server (auth-functions dinerSetPassword), and
+ * only right after an OTP check of the same number (TODO D1). So nobody can
+ * set a password on a diner's account from an old signed-in phone, and a
+ * password added from the browser some other way cannot be used to log in.
  * Firestore rules then let a diner reach only Restaurant/{id}/customers/{their phone}.
  */
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  EmailAuthProvider,
-  RecaptchaVerifier,
-  linkWithCredential,
-  signInWithEmailAndPassword,
-  signInWithPhoneNumber,
-  updatePassword,
-} from "firebase/auth";
+import { RecaptchaVerifier, signInWithEmailAndPassword, signInWithPhoneNumber } from "firebase/auth";
+import { getFunctions, httpsCallable, httpsCallableFromURL } from "firebase/functions";
 
 export const dinerOtpEnabled = () =>
   String(import.meta.env?.VITE_DINER_AUTH || "").trim().toLowerCase() === "otp";
@@ -52,6 +51,11 @@ const AUTH_MESSAGES = {
   "auth/weak-password": `Use at least ${MIN_PASSWORD} characters.`,
   "auth/requires-recent-login": "For your safety, log out and log in again with an OTP, then change your password.",
   "auth/credential-already-in-use": "This password login is already linked to another account.",
+  // From auth-functions dinerSetPassword (TODO D1).
+  "functions/failed-precondition": "For your safety, confirm your number with an OTP first.",
+  "functions/unauthenticated": "Log in with an OTP first.",
+  "functions/invalid-argument": `Use at least ${MIN_PASSWORD} characters.`,
+  "functions/resource-exhausted": "Too many attempts. Please wait a few minutes and try again.",
 };
 
 // Refusals from the server's sign-in checks (auth-functions beforeSignIn,
@@ -70,16 +74,22 @@ const blockedMessage = (err) => {
 export const authMessage = (err) =>
   AUTH_MESSAGES[err?.code] || blockedMessage(err) || "Something went wrong. Please try again.";
 
-/** Sets or changes the password of the signed-in diner. */
-export async function saveDinerPassword(user, password) {
+/**
+ * Sets or changes the signed-in diner's password, through the server
+ * (auth-functions dinerSetPassword). The server accepts it only within 10
+ * minutes of an OTP sign-in on this number (TODO D1).
+ */
+export async function saveDinerPassword(auth, password) {
   if (String(password || "").length < MIN_PASSWORD) {
     throw Object.assign(new Error("weak"), { code: "auth/weak-password" });
   }
-  if (hasPassword(user)) {
-    await updatePassword(user, password);
-  } else {
-    await linkWithCredential(user, EmailAuthProvider.credential(passwordLoginEmail(user.phoneNumber), password));
-  }
+  const fns = getFunctions(auth.app, "asia-south1");
+  const base = String(import.meta.env?.VITE_AUTH_FUNCTIONS_BASE_URL || "").replace(/\/+$/, "");
+  const fn = base ? httpsCallableFromURL(fns, `${base}/dinerSetPassword`) : httpsCallable(fns, "dinerSetPassword");
+  await fn({ password });
+  // Pick up the new password login and the server's claim.
+  await auth.currentUser?.reload?.();
+  await auth.currentUser?.getIdToken?.(true);
 }
 
 const box = {
@@ -139,7 +149,7 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
     e.preventDefault();
     run(async () => {
       const cred = await signInWithEmailAndPassword(auth, passwordLoginEmail(phone), password);
-      if (cred.user.phoneNumber && cred.user.phoneNumber !== phone) {
+      if (cred.user.phoneNumber !== phone) {
         throw Object.assign(new Error("mismatch"), { code: "auth/invalid-credential" });
       }
       onDone(cred.user);
@@ -168,8 +178,8 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
     e.preventDefault();
     run(async () => {
       const user = confirmation.current?.user || auth.currentUser;
-      await saveDinerPassword(user, newPassword);
-      onDone(user);
+      await saveDinerPassword(auth, newPassword);
+      onDone(auth.currentUser || user);
     });
   };
 
@@ -253,6 +263,15 @@ export function requireDinerSession({ auth, phone }) {
   if (auth.currentUser?.phoneNumber && auth.currentUser.phoneNumber === e164) {
     return Promise.resolve(auth.currentUser);
   }
+  return openDinerDialog({ auth, phone: e164 });
+}
+
+/**
+ * Shows the dialog. startWith "otp-send" runs the OTP check first and then
+ * asks for a new password (used to set or change it, and for "Forgot
+ * password?"). Resolves to the Firebase user, or null if cancelled.
+ */
+export function openDinerDialog({ auth, phone, startWith = "password" }) {
   return new Promise((resolve) => {
     const host = document.createElement("div");
     document.body.appendChild(host);
@@ -262,6 +281,6 @@ export function requireDinerSession({ auth, phone }) {
       host.remove();
       resolve(user || null);
     };
-    root.render(<DinerAuthDialog auth={auth} phone={e164} onDone={close} onCancel={() => close(null)} />);
+    root.render(<DinerAuthDialog auth={auth} phone={normalizePhone(phone)} onDone={close} onCancel={() => close(null)} startWith={startWith} />);
   });
 }

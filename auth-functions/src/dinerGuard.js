@@ -8,6 +8,7 @@
  * cost. It runs after the code is checked, so it cannot stop the text being
  * sent; the console limits in Docs/SECURITY_SETUP.md ("SMS abuse") do that.
  *
+ * D1: and only if the password was set by dinerSetPassword (dinerPasswordAt claim).
  * C6: diners' password logins use a made-up email, p<phone digits>@diners.orderin.invalid,
  * linked to an account that signed in by phone first. Such an email is
  * refused when an account is created with it, and refused at sign-in unless
@@ -50,6 +51,8 @@ const dinerEmailMatchesPhone = (email, phoneNumber) => {
   return Boolean(digits) && String(email || '').toLowerCase() === `p${digits}${DINER_EMAIL_DOMAIN}`;
 };
 const NOT_LINKED = 'Log in with an OTP first, then set a password.';
+/** The made-up email a diner's password is stored under. Never emailed. */
+const dinerEmailFor = (phoneNumber) => `p${String(phoneNumber || '').replace(/\D/g, '')}${DINER_EMAIL_DOMAIN}`;
 
 function createDinerGuard({ limiter, limits = phoneLimits(), logger = { warn() {} } }) {
   /** C6: nobody creates a diner password account directly; it is only ever linked to a phone account. */
@@ -61,8 +64,9 @@ function createDinerGuard({ limiter, limits = phoneLimits(), logger = { warn() {
   }
 
   async function beforeSignIn(user, context) {
+    // D1: the password must also have been set by dinerSetPassword (after a fresh OTP).
     if (isDinerEmail(user?.email) && signInMethod(context) !== 'phone'
-      && !dinerEmailMatchesPhone(user.email, user.phoneNumber)) {
+      && (!dinerEmailMatchesPhone(user.email, user.phoneNumber) || !user.customClaims?.dinerPasswordAt)) {
       logger.warn('diner_email_refused', { stage: 'sign-in', uid: user.uid });
       throw new BlockedError('permission-denied', NOT_LINKED);
     }
@@ -85,4 +89,4 @@ function createDinerGuard({ limiter, limits = phoneLimits(), logger = { warn() {
   return { beforeCreate, beforeSignIn };
 }
 
-module.exports = { createDinerGuard, BlockedError, phoneLimits, signInMethod, dinerEmailMatchesPhone };
+module.exports = { createDinerGuard, BlockedError, phoneLimits, signInMethod, dinerEmailMatchesPhone, dinerEmailFor };

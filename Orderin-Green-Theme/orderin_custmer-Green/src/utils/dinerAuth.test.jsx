@@ -18,13 +18,19 @@ vi.mock("firebase/auth", () => ({
   updatePassword: (...a) => fb.updatePassword(...a),
   onAuthStateChanged: () => () => {},
 }));
+const fns = vi.hoisted(() => ({ dinerSetPassword: vi.fn(async () => ({ data: { ok: true } })) }));
+vi.mock("firebase/functions", () => ({
+  getFunctions: () => ({}),
+  httpsCallable: (_f, name) => fns[name],
+  httpsCallableFromURL: (_f, url) => fns[url.split("/").pop()],
+}));
 
 import { DinerAuthDialog, normalizePhone, passwordLoginEmail, hasPassword, requireDinerSession, authMessage } from "./dinerAuth";
 
 const PHONE = "+919876543210";
 
 describe("diner sign-in", () => {
-  beforeEach(() => Object.values(fb).forEach((f) => f.mockClear()));
+  beforeEach(() => [...Object.values(fb), ...Object.values(fns)].forEach((f) => f.mockClear()));
   afterEach(cleanup);
 
   it("shows a readable message when the server's sign-in check refuses (TODO C5)", () => {
@@ -73,7 +79,9 @@ describe("diner sign-in", () => {
     fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "mypass1" } });
     fireEvent.click(screen.getByRole("button", { name: "Save password" }));
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(user));
-    expect(fb.linkWithCredential).toHaveBeenCalledWith(user, { email: "p919876543210@diners.orderin.invalid", password: "mypass1" });
+    // Set by the server right after the OTP (TODO D1), never linked from the browser.
+    expect(fns.dinerSetPassword).toHaveBeenCalledWith({ password: "mypass1" });
+    expect(fb.linkWithCredential).not.toHaveBeenCalled();
   });
 
   it("forgot password: OTP, then changes it", async () => {
@@ -86,7 +94,22 @@ describe("diner sign-in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "newpass" } });
     fireEvent.click(screen.getByRole("button", { name: "Save password" }));
-    await waitFor(() => expect(fb.updatePassword).toHaveBeenCalledWith(user, "newpass"));
+    await waitFor(() => expect(fns.dinerSetPassword).toHaveBeenCalledWith({ password: "newpass" }));
+    expect(fb.updatePassword).not.toHaveBeenCalled();
+  });
+
+  it("a password account without this phone number is not accepted (TODO D1)", async () => {
+    fb.signInWithEmailAndPassword.mockResolvedValueOnce({ user: { phoneNumber: null } });
+    const onDone = vi.fn();
+    render(<DinerAuthDialog auth={{}} phone={PHONE} onDone={onDone} onCancel={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Wrong password/);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("explains when the server wants a fresh OTP", () => {
+    expect(authMessage({ code: "functions/failed-precondition" })).toBe("For your safety, confirm your number with an OTP first.");
   });
 
   it("skips the dialog when this phone is already signed in", async () => {

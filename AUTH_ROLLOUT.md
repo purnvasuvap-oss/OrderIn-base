@@ -5,6 +5,9 @@ What this changes:
 - **Staff passwords and section passcodes** (Finance, Menu, Inventory, Staff, …) are checked by a server function. They are stored as scrypt hashes in `Restaurant/{id}/secureCredentials`, and no browser can read them.
 - **Admin panel** signs in with a Firebase Auth account that has the `admin` claim, instead of a passcode built into the app. Its credentials screen can set and delete logins but never shows one.
 - **Diners** log in with a phone OTP the first time, then with a password. Profile has a "Password" section. "Forgot password?" falls back to OTP.
+  - The password is set only by auth-functions (`dinerSetPassword`), and only within 10 minutes of an OTP sign-in on that number (TODO D1). Setting or changing it from Profile always sends an OTP first.
+  - `beforeSignIn` refuses a password sign-in unless the password was set this way. **Diners who set a password with an earlier build must set it again** (OTP, then a new password). Until they do, they log in with an OTP.
+  - So `VITE_DINER_AUTH=otp` needs auth-functions deployed (step 2).
 - **Firestore rules** (one file, `firestore.rules` at the repo root, copied into every app): each restaurant's data can only be reached by its own staff and by admins. Diners reach only their own record and orders. Menus, offers, charges and the restaurant profile stay public to read.
 
 Everything is switched off by default, so deploying any app today changes nothing. Follow these steps in order. Rules go **last**: once they are live, an app that has not switched on sign-in is locked out.

@@ -55,10 +55,12 @@ test('fake diner email accounts are refused; linked ones sign in (TODO C6)', asy
   await assert.rejects(guard.beforeCreate({ email }), (e) => e.code === 'permission-denied');
   await assert.rejects(guard.beforeSignIn({ uid: 'u1', email }, pw), (e) => e.code === 'permission-denied');
   await assert.rejects(guard.beforeSignIn({ uid: 'u2', email, phoneNumber: '+919800000002' }, pw), (e) => e.code === 'permission-denied');
-  await guard.beforeSignIn({ uid: 'u3', email, phoneNumber: '+919800000001' }, pw);
+  await guard.beforeSignIn({ uid: 'u3', email, phoneNumber: '+919800000001', customClaims: { dinerPasswordAt: 1 } }, pw);
+  // D1: a password linked from the browser (no dinerPasswordAt claim) is refused.
+  await assert.rejects(guard.beforeSignIn({ uid: 'u4', email, phoneNumber: '+919800000001' }, pw), (e) => e.code === 'permission-denied');
   await guard.beforeCreate({ phoneNumber: '+919800000001' }); // ordinary OTP sign-up
   await guard.beforeCreate({ email: 'owner@example.com' }); // other emails are not this check's business
-  assert.equal(logged.length, 3);
+  assert.equal(logged.length, 4);
   assert.ok(!JSON.stringify(logged).includes('919800000001'));
   assert.equal(dinerEmailMatchesPhone('P919800000001@Diners.OrderIn.invalid', '+91 98000 00001'), true);
 });

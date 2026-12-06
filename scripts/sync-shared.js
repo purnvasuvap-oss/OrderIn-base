@@ -74,6 +74,7 @@ const COPIES = [
     ['dinerAuth.jsx', 'utils/dinerAuth.jsx'],
     ['dinerAuth.test.jsx', 'utils/dinerAuth.test.jsx'],
     ['DinerPasswordSection.jsx', 'components/DinerAuth/DinerPasswordSection.jsx'],
+    ['DinerPasswordSection.test.jsx', 'components/DinerAuth/DinerPasswordSection.test.jsx'],
     // Server-side order placement (VITE_ORDER_API=server).
     ['serverOrders.js', 'utils/serverOrders.js'],
     ['serverOrders.test.js', 'utils/serverOrders.test.js'],
