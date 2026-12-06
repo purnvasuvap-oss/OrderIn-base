@@ -1,6 +1,6 @@
 # To check
 
-Open items from the product manager's review (`Docs/ORDERIN_ Honest Review (WIP branch) - Grok Bot.pdf`, written against commit `28240d9`), each checked against the code, plus the product manager's follow-up requests of 19 Nov 2026. The working copy is on branch `NEWG` (same commit as `WIP`); nothing is committed.
+Open items from the product manager's review (internal PDF kept on the owner's machine, not in the repo; written against commit `28240d9`), each checked against the code, plus the product manager's follow-up requests of 19 Nov 2026. The working copy is on branch `NEWG` (same commit as `WIP`); nothing is committed.
 
 Status: **nothing here has been changed yet** unless marked done.
 

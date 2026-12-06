@@ -41,3 +41,7 @@ C__/
 # Migration backups hold live data: never commit them.
 scripts/migrations/*backup*.json
 scripts/migrations/rename-*.json
+
+# Internal reviews stay on the owner's machine, never in this public repo (TODO E6).
+Docs/*Review*.pdf
+Docs/private/
