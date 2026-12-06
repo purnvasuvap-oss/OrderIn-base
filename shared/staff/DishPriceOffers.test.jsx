@@ -12,12 +12,16 @@ describe("dish price offers", () => {
   it("works out the struck-through price from the % off shown", () => {
     expect(shownOriginal("200", 20)).toBe(250);
     expect(shownOriginal("200", 50)).toBe(400);
-    expect(shownOriginal("200", 0)).toBe(250); // out of range: default 20%
+    expect(shownOriginal("200", 0)).toBe(0); // off by default
+    expect(shownOriginal("200", "")).toBe(0);
+    expect(shownOriginal("200", undefined)).toBe(0);
   });
 
   it("shows the % box only for promotion dishes", () => {
     const { container, rerender } = render(<ShownDiscountField item={{ price: "200" }} onChange={() => {}} />);
     expect(container.textContent).toBe("");
+    rerender(<ShownDiscountField item={{ price: "200", promotions: true }} onChange={() => {}} />);
+    expect(screen.getByText(/Off: no discount is shown/)).toBeTruthy();
     rerender(<ShownDiscountField item={{ price: "200", promotions: true, promotionShownOff: 50 }} onChange={() => {}} />);
     expect(screen.getByText(/Customers pay ₹200/).textContent).toMatch(/₹400/);
   });

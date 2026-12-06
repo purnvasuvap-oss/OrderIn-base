@@ -4,8 +4,8 @@
  * Dish editor: the two ways a restaurant can show a discount on a dish.
  *
  * 1. "Shown discount" (promotion flag): the dish keeps its price; customers
- *    see a higher price struck through and "N% off". The restaurant picks N
- *    (default 20, which shows ₹200 as ₹250 struck through).
+ *    see a higher price struck through and "N% off". Off until the restaurant
+ *    types N (1-90); e.g. 20 shows ₹200 as ₹250 struck through.
  * 2. Real offer: the price really drops for a set time, then goes back on
  *    its own (expiryOfferService). Customers see the normal price struck
  *    through. Needs a saved dish.
@@ -16,7 +16,7 @@ import { useState } from "react";
 import { applyExpiryOffer, endExpiryOffer, priceString } from "../../services/expiryOfferService";
 import notify from "../../utils/notify";
 
-export const DEFAULT_SHOWN_OFF = 20;
+export const DEFAULT_SHOWN_OFF = 0; // off until a % is typed
 
 const money = (v) => {
   const n = parseFloat(String(v ?? "").replace(/[^0-9.-]/g, ""));
@@ -28,9 +28,9 @@ const toDate = (t) => (t?.toDate ? t.toDate() : t ? new Date(t?.seconds ? t.seco
 /** The struck-through price customers see for a shown discount of `percent`. */
 export const shownOriginal = (price, percent) => {
   const p = Number(percent);
-  const off = Number.isFinite(p) && p >= 1 && p <= 90 ? Math.round(p) : DEFAULT_SHOWN_OFF;
+  const off = percent !== "" && percent != null && Number.isFinite(p) && p >= 1 && p <= 90 ? Math.round(p) : DEFAULT_SHOWN_OFF;
   const value = money(price);
-  return value > 0 ? Math.round(value / (1 - off / 100)) : 0;
+  return value > 0 && off > 0 ? Math.round(value / (1 - off / 100)) : 0;
 };
 
 const runningOffer = (item) => {
@@ -42,22 +42,26 @@ const runningOffer = (item) => {
 
 export function ShownDiscountField({ item, onChange }) {
   if (!item?.promotions) return null;
-  const value = item.promotionShownOff ?? DEFAULT_SHOWN_OFF;
+  const value = item.promotionShownOff ?? "";
   const price = money(item.price);
+  const original = shownOriginal(price, value);
   return (
     <label className="menu-editor-field">
       <span>Discount shown to customers (%)</span>
       <input
         type="number"
-        min="1"
+        min="0"
         max="90"
         step="1"
+        placeholder="0 = off"
         value={value}
         onChange={(e) => onChange("promotionShownOff", e.target.value === "" ? "" : Number(e.target.value))}
       />
       {price > 0 && (
         <small>
-          Customers pay ₹{price}; the menu shows <s>₹{shownOriginal(price, value)}</s> ₹{price}.
+          {original > 0
+            ? <>Customers pay ₹{price}; the menu shows <s>₹{original}</s> ₹{price}.</>
+            : <>Off: no discount is shown. Type a % (1-90) to show one.</>}
         </small>
       )}
     </label>

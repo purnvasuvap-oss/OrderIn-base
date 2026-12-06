@@ -8,12 +8,13 @@ const earlier = { toMillis: () => now - 3600000 };
 const onOffer = { id: "a", name: "Milk Shake", price: "59", offer: { originalPrice: 99, offerPrice: 59, endsAt: later } };
 
 describe("offerPricing", () => {
-  it("shows the restaurant's chosen discount on a promotion dish (default 20%)", () => {
+  it("shows a discount on a promotion dish only once the restaurant sets a %", () => {
     for (const flag of [{ promotions: true }, { onPromotion: "yes" }, { promo: 1 }]) {
-      expect(getPriceDisplay({ id: "p", price: "200", ...flag }, now)).toEqual({ value: 200, original: 250, isOffer: false, percent: 20 });
+      expect(getPriceDisplay({ id: "p", price: "200", ...flag }, now)).toEqual({ value: 200, original: null, isOffer: false, percent: 0 });
+      expect(getPriceDisplay({ id: "p", price: "200", promotionShownOff: 20, ...flag }, now)).toEqual({ value: 200, original: 250, isOffer: false, percent: 20 });
     }
     expect(getPriceDisplay({ price: "200", promotions: true, promotionShownOff: 50 }, now)).toMatchObject({ value: 200, original: 400, percent: 50 });
-    expect(getPriceDisplay({ price: "200", promotions: true, promotionShownOff: 95 }, now)).toMatchObject({ original: 250, percent: 20 });
+    expect(getPriceDisplay({ price: "200", promotions: true, promotionShownOff: 95 }, now).original).toBeNull();
     expect(getPriceDisplay({ price: "200", promotions: false, promotionShownOff: 50 }, now).original).toBeNull();
     expect(getPriceDisplay({ price: "200" }, now).original).toBeNull();
   });

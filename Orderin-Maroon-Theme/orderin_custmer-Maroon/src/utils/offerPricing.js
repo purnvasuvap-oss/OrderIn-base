@@ -36,10 +36,12 @@ const isFlaggedPromotion = (item) => {
 };
 
 /** % off shown on a promotion dish: set per dish by the restaurant (1-90), default 20. */
-export const DEFAULT_SHOWN_OFF = 20;
+// Off unless the restaurant typed a % for the dish (1-90): no struck-through price by default.
+export const DEFAULT_SHOWN_OFF = 0;
 export const shownOffPercent = (item) => {
   const p = Number(item?.promotionShownOff);
-  return item?.promotionShownOff !== "" && Number.isFinite(p) && p >= 1 && p <= 90 ? Math.round(p) : DEFAULT_SHOWN_OFF;
+  return item?.promotionShownOff !== "" && item?.promotionShownOff != null && Number.isFinite(p) && p >= 1 && p <= 90
+    ? Math.round(p) : DEFAULT_SHOWN_OFF;
 };
 
 export const isOfferRunning = (item, now = Date.now()) => {
@@ -79,7 +81,7 @@ export const getPriceDisplay = (item, now = Date.now()) => {
     const original = money(item.offer.originalPrice);
     return { value, original, isOffer: true, percent: Math.round(((original - value) / original) * 100) };
   }
-  if (isFlaggedPromotion(item) && value > 0) {
+  if (isFlaggedPromotion(item) && value > 0 && shownOffPercent(item) > 0) {
     const original = Math.round(value / (1 - shownOffPercent(item) / 100));
     if (original > value) {
       return { value, original, isOffer: false, percent: Math.round(((original - value) / original) * 100) };
