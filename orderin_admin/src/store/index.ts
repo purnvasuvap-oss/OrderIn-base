@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Restaurant, Transaction, Settlement, RestaurantStatus, PaymentEntry, PaymentMethod, TransactionStatus, SettlementPeriod, SettlementStatus, AccessRole, RestaurantAccessCredential } from '../types';
 import { db } from '../config/firebase';
+import { selectOnlineTransactions } from './selectors';
 import { collection, getDocs, query, limit as fbLimit, doc, setDoc, updateDoc, getDoc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
 
@@ -771,9 +772,7 @@ export const useAppStore = create<AppState>((set, get) => {
     
     // Show ONLY transactions explicitly marked as 'online' payment method
     // This excludes Card, UPI, Cash, and other payment methods
-    let filtered = state.transactions.filter(t => 
-      ['online', 'Online'].includes(t.paymentMethod)
-    );
+    let filtered = selectOnlineTransactions(state.transactions);
 
     if (state.selectedDateRange) {
       filtered = filtered.filter(
