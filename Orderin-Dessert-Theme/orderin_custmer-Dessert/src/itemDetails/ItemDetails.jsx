@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from "react";
+import useDiscountSettings from "../utils/discountSettings";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -36,6 +37,7 @@ const DEFAULT_CUSTOMIZATIONS = [];
 function ItemDetails() {
   const location = useLocation();
   const navigate = useNavigate();
+  useDiscountSettings(); // re-render when the restaurant changes its discount switches
   const { id } = useParams();
   const { addToCart, cartItems, updateQuantity, updateInstructions } = useCart();
   const { getPathWithTable } = useTableNumber();

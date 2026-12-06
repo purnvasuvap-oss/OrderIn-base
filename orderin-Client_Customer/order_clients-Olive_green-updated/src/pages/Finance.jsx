@@ -9,6 +9,7 @@ import SalesTrendsPanel from "../components/SalesTrends/SalesTrendsPanel";
 import OrderAnalyticsPanel from "../components/OrderAnalytics/OrderAnalyticsPanel";
 import CustomerLoyaltyPanel from "../components/CustomerLoyalty/CustomerLoyaltyPanel";
 import BillingSettings from "../components/BillingSettings/BillingSettings";
+import DiscountSettings from "../components/DiscountSettings/DiscountSettings";
 
 function App() {
   const navigate = useNavigate();
@@ -371,7 +372,12 @@ function App() {
       </div>
 
       {/* CHARGES & TAXES TAB */}
-      {activeTab === "CHARGES & TAXES" && <BillingSettings />}
+      {activeTab === "CHARGES & TAXES" && (
+        <>
+          <BillingSettings />
+          <DiscountSettings />
+        </>
+      )}
 
       {/* ACCOUNTS TAB */}
       {activeTab === "ACCOUNTS" && (

@@ -187,3 +187,15 @@ test('an order with a payment in progress is never cancelled; a cancelled order 
   assert.equal((await db.doc(`Restaurant/${RID}/orders/${cash.id}`).get()).data().paymentStatus, 'unpaid');
   await assert.rejects(service.choosePayment({ caller: diner, rid: RID, orderId: cash.id, paymentMethod: 'Card' }), { message: /cancelled/ });
 });
+
+test('real offers switched off: the server charges the normal price', { skip }, async () => {
+  const r = db.collection('Restaurant').doc(RID);
+  const endsAt = new Date(Date.parse('2026-12-06T06:30:00Z') + 3600000);
+  await r.collection('menu').doc('idli').set({ name: 'Idli', price: '40', offer: { originalPrice: 60, offerPrice: 40, endsAt } });
+  const on = await service.placeOrder(req({ paymentMethod: 'Online', items: [{ id: 'idli', quantity: 1 }] }));
+  assert.equal(on.order.items[0].price, 40);
+  await r.collection('settings').doc('discounts').set({ realOffersEnabled: false });
+  const off = await service.placeOrder(req({ paymentMethod: 'Online', items: [{ id: 'idli', quantity: 1 }] }));
+  assert.equal(off.order.items[0].price, 60);
+  await r.collection('settings').doc('discounts').delete();
+});

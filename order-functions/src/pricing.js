@@ -28,12 +28,17 @@ const toMillis = (v) => {
   return Number.isFinite(t) ? t : 0;
 };
 
-/** Dish price right now. */
-function currentPrice(menuItem, nowMs) {
+/**
+ * Dish price right now. With the restaurant's real offers turned off
+ * (settings/discounts.realOffersEnabled === false) a running offer is
+ * ignored and the normal price is charged. The "shown" discount never
+ * changes the price.
+ */
+function currentPrice(menuItem, nowMs, { realOffersEnabled = true } = {}) {
   const price = money(menuItem.price);
   const offer = menuItem.offer;
   if (!offer || typeof offer !== 'object') return price;
-  const running = offer.active !== false && toMillis(offer.endsAt) > nowMs && money(offer.originalPrice) > price;
+  const running = realOffersEnabled && offer.active !== false && toMillis(offer.endsAt) > nowMs && money(offer.originalPrice) > price;
   if (running) return price;
   const original = money(offer.originalPrice);
   return original > 0 && price === money(offer.offerPrice) ? original : price;

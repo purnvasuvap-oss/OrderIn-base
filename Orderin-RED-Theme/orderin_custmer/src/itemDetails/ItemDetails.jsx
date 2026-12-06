@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import useDiscountSettings from "../utils/discountSettings";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { collection, getDocs, doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
@@ -26,6 +27,7 @@ import { activateOnKey } from "../utils/a11y";
 function ItemDetails() {
   const location = useLocation();
   const navigate = useNavigate();
+  useDiscountSettings(); // re-render when the restaurant changes its discount switches
   const { id } = useParams();
   const { addToCart, cartItems, updateQuantity, updateInstructions } = useCart();
   const { getPathWithTable } = useTableNumber();

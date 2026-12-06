@@ -78,6 +78,10 @@ const COPIES = [
     ['serverOrders.js', 'utils/serverOrders.js'],
     ['serverOrders.test.js', 'utils/serverOrders.test.js'],
     ['noBrowserOrderWrites.test.js', 'utils/noBrowserOrderWrites.test.js'],
+    // Prices: real offers and the shown discount, with the restaurant's switches.
+    ['offerPricing.js', 'utils/offerPricing.js'],
+    ['offerPricing.test.js', 'utils/__tests__/offerPricing.test.js'],
+    ['discountSettings.js', 'utils/discountSettings.js'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
@@ -106,6 +110,11 @@ const COPIES = [
     source: 'shared/staff/ServiceRequests.jsx',
     targets: STAFF_APPS.map((app) => `${app}/src/components/ServiceRequests/ServiceRequests.jsx`),
   },
+  // Staff Finance page: per-restaurant discount switches (TODO B1).
+  ...['DiscountSettings.jsx', 'DiscountSettings.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/DiscountSettings/${name}`),
+  })),
   // Staff billing editors: Finance page "Extra charges & taxes", Menu per-dish extras.
   ...['BillingSettings.jsx', 'BillingSettings.css', 'ExtraChargesEditor.jsx', 'billingSettingsModel.js', 'billingSettingsModel.test.js', 'useRestaurantBilling.js'].map((name) => ({
     source: `shared/staff/${name}`,

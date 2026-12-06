@@ -1,5 +1,17 @@
-// src/utils/offerPricing.js
+// GENERATED from shared/customer/offerPricing.js by scripts/sync-shared.js. Do not edit this copy.
+
+// src/utils/offerPricing.js (shared/customer/offerPricing.js, synced to every customer app)
 // Prices for dishes on an expiry offer (set from the staff Inventory page).
+//
+// Two per-restaurant switches (Restaurant/{rid}/settings/discounts, set by
+// staff in Discounts settings; see utils/discountSettings.js):
+//   realOffersEnabled     (default true)  - running offers are charged; off =
+//                                            normal price, no offer shown.
+//   shownDiscountEnabled  (default false) - a higher crossed-out price on dishes
+//                                            marked as a promotion (display
+//                                            only; never charged). Uses the
+//                                            dish's own % or
+//   shownDiscountDefaultPercent (default 20).
 //
 // While an offer runs, the dish's `price` already holds the reduced price, so
 // the cart and checkout charge it with no changes. `offer.originalPrice` is
@@ -35,24 +47,41 @@ const isFlaggedPromotion = (item) => {
   return false;
 };
 
-/** % off shown on a promotion dish: set per dish by the restaurant (1-90), default 20. */
-// Off unless the restaurant typed a % for the dish (1-90): no struck-through price by default.
+export const DEFAULT_DISCOUNT_SETTINGS = Object.freeze({
+  realOffersEnabled: true,
+  shownDiscountEnabled: false,
+  shownDiscountDefaultPercent: 20,
+});
+const validPercent = (v) => {
+  const p = Number(v);
+  return v !== "" && v != null && Number.isFinite(p) && p >= 1 && p <= 90 ? Math.round(p) : 0;
+};
+export const normalizeDiscountSettings = (d) => ({
+  realOffersEnabled: d?.realOffersEnabled !== false,
+  shownDiscountEnabled: d?.shownDiscountEnabled === true,
+  shownDiscountDefaultPercent: validPercent(d?.shownDiscountDefaultPercent) || DEFAULT_DISCOUNT_SETTINGS.shownDiscountDefaultPercent,
+});
+let current = normalizeDiscountSettings(DEFAULT_DISCOUNT_SETTINGS);
+export const getDiscountSettings = () => current;
+export const setDiscountSettings = (d) => { current = normalizeDiscountSettings(d); return current; };
+
+/** No struck-through price unless the restaurant turned shown discounts on. */
 export const DEFAULT_SHOWN_OFF = 0;
-export const shownOffPercent = (item) => {
-  const p = Number(item?.promotionShownOff);
-  return item?.promotionShownOff !== "" && item?.promotionShownOff != null && Number.isFinite(p) && p >= 1 && p <= 90
-    ? Math.round(p) : DEFAULT_SHOWN_OFF;
+/** % off shown on a promotion dish: the dish's own % (1-90), else the restaurant default; 0 = none. */
+export const shownOffPercent = (item, settings = current) => {
+  if (!settings.shownDiscountEnabled) return 0;
+  return validPercent(item?.promotionShownOff) || settings.shownDiscountDefaultPercent || DEFAULT_SHOWN_OFF;
 };
 
-export const isOfferRunning = (item, now = Date.now()) => {
+export const isOfferRunning = (item, now = Date.now(), settings = current) => {
   const offer = item?.offer;
-  if (!offer || offer.active === false) return false;
+  if (!offer || offer.active === false || !settings.realOffersEnabled) return false;
   return toMillis(offer.endsAt) > now && money(offer.originalPrice) > money(item.price);
 };
 
 /** Return the item with its normal price if its offer has ended. */
-export const settleOfferPrice = (item, now = Date.now()) => {
-  if (!item?.offer || isOfferRunning(item, now)) return item;
+export const settleOfferPrice = (item, now = Date.now(), settings = current) => {
+  if (!item?.offer || isOfferRunning(item, now, settings)) return item;
   const { offer, ...rest } = item;
   const original = money(offer.originalPrice);
   const charged = money(item.price);
@@ -63,26 +92,27 @@ export const settleOfferPrice = (item, now = Date.now()) => {
   return rest;
 };
 
-export const settleMenuItems = (items, now = Date.now()) =>
-  Array.isArray(items) ? items.map((it) => settleOfferPrice(it, now)) : items;
+export const settleMenuItems = (items, now = Date.now(), settings = current) =>
+  Array.isArray(items) ? items.map((it) => settleOfferPrice(it, now, settings)) : items;
 
 /**
  * What to show on a menu card.
  * { value, original, isOffer, percent }: original is null when nothing is
  * struck through. A real offer shows the real normal price struck through.
  * A dish flagged as a promotion ("shown discount") keeps its price and shows
- * a higher price struck through, worked out from the % off the restaurant
- * chose for it (promotionShownOff, default 20: ₹200 shows as ₹250 struck).
- * The amount charged is always the dish price.
+ * a higher price struck through, only while the restaurant has shown
+ * discounts turned on (dish %, else the restaurant default, e.g. 20: ₹200
+ * shows as ₹250 struck). The amount charged is always the dish price.
  */
-export const getPriceDisplay = (item, now = Date.now()) => {
+export const getPriceDisplay = (item, now = Date.now(), settings = current) => {
   const value = money(item?.price);
-  if (isOfferRunning(item, now)) {
+  if (isOfferRunning(item, now, settings)) {
     const original = money(item.offer.originalPrice);
     return { value, original, isOffer: true, percent: Math.round(((original - value) / original) * 100) };
   }
-  if (isFlaggedPromotion(item) && value > 0 && shownOffPercent(item) > 0) {
-    const original = Math.round(value / (1 - shownOffPercent(item) / 100));
+  const shownOff = shownOffPercent(item, settings);
+  if (isFlaggedPromotion(item) && value > 0 && shownOff > 0) {
+    const original = Math.round(value / (1 - shownOff / 100));
     if (original > value) {
       return { value, original, isOffer: false, percent: Math.round(((original - value) / original) * 100) };
     }

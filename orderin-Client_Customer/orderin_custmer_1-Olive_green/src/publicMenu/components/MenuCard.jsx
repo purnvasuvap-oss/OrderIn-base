@@ -1,4 +1,5 @@
 import React from "react";
+import useDiscountSettings from "../../utils/discountSettings";
 import { Flame } from "lucide-react";
 import { getPlaceholder } from "../../utils/placeholder";
 import { getPriceDisplay } from "../../utils/offerPricing";
@@ -20,6 +21,7 @@ function MenuCard({ item, onSelect, onAdd }) {
   const bestseller = isBestseller(item);
   const spiceLevel = getSpiceLevel(item);
   const { value, symbol } = parsePrice(item.price);
+  useDiscountSettings(); // re-render when the restaurant changes its discount switches
   const priceDisplay = getPriceDisplay(item);
   const onPromo = priceDisplay.original != null;
   const increased = onPromo ? priceDisplay.original.toFixed(2) : "";

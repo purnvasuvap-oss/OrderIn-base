@@ -119,9 +119,10 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     const t = now();
 
     const rest = db.collection('Restaurant').doc(rid);
-    const [restSnap, billingSnap, ...menuSnaps] = await db.getAll(
+    const [restSnap, billingSnap, discountsSnap, ...menuSnaps] = await db.getAll(
       rest,
       rest.collection('settings').doc('billing'),
+      rest.collection('settings').doc('discounts'),
       ...lines.map((l) => rest.collection('menu').doc(l.id)),
     );
     if (!restSnap.exists) throw new OrderError('not-found', 'Unknown restaurant.');
@@ -130,6 +131,8 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
       throw new OrderError('failed-precondition', 'The restaurant is not taking orders right now.');
     }
 
+    // Real offers are charged only while the restaurant has them on (default on).
+    const realOffersEnabled = !(discountsSnap.exists && discountsSnap.data().realOffersEnabled === false);
     const priced = lines.map((line, i) => {
       const snap = menuSnaps[i];
       if (!snap.exists) throw new OrderError('failed-precondition', 'A dish in your cart is no longer on the menu.');
@@ -137,7 +140,7 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
       if (isUnavailable(item)) throw new OrderError('failed-precondition', `${item.name || 'A dish'} is not available right now.`);
       const options = resolveOptions(item, line.selectedOptions);
       if (!options) throw new OrderError('failed-precondition', `An option for ${item.name || 'a dish'} has changed. Please add it again.`);
-      const unit = round2(currentPrice(item, t) + options.reduce((s, o) => s + o.price, 0));
+      const unit = round2(currentPrice(item, t, { realOffersEnabled }) + options.reduce((s, o) => s + o.price, 0));
       return {
         id: line.id,
         name: String(item.name || ''),

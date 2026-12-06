@@ -127,6 +127,15 @@ test('only an admin sets the platform fee', { skip }, async () => {
   await ok(adminUser().doc(`Restaurant/${R2}/inventory/rice`).get());
 });
 
+test('discount switches: public read, only that restaurant\'s staff or an admin write', { skip }, async () => {
+  await ok(anon().doc(`Restaurant/${R1}/settings/discounts`).get());
+  await ok(staff(R1).doc(`Restaurant/${R1}/settings/discounts`).set({ realOffersEnabled: false, shownDiscountEnabled: true, shownDiscountDefaultPercent: 25 }));
+  await no(staff(R2).doc(`Restaurant/${R1}/settings/discounts`).set({ shownDiscountEnabled: true }));
+  await no(diner().doc(`Restaurant/${R1}/settings/discounts`).set({ shownDiscountEnabled: true }));
+  await no(anon().doc(`Restaurant/${R1}/settings/discounts`).set({ shownDiscountEnabled: true }));
+  await ok(adminUser().doc(`Restaurant/${R1}/settings/discounts`).set({ realOffersEnabled: true }, { merge: true }));
+});
+
 test('diners reach only their own record and orders', { skip }, async () => {
   await ok(diner().doc(`Restaurant/${R1}/customers/${PHONE}`).get());
   await ok(diner().doc(`Restaurant/${R1}/customers/${PHONE}`).update({ names: ['A'] }));

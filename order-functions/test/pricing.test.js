@@ -12,6 +12,9 @@ test('dish price: plain, running offer, ended offer, hand-changed price', () => 
   assert.equal(currentPrice({ price: '90', offer }, NOW), 90);
   assert.equal(currentPrice({ price: '90', offer: { ...offer, endsAt: NOW - 1 } }, NOW), 120);
   assert.equal(currentPrice({ price: '100', offer: { ...offer, endsAt: NOW - 1 } }, NOW), 100);
+  // Restaurant turned real offers off: the running offer is ignored, normal price charged.
+  assert.equal(currentPrice({ price: '90', offer }, NOW, { realOffersEnabled: false }), 120);
+  assert.equal(currentPrice({ price: '90', offer }, NOW, { realOffersEnabled: true }), 90);
 });
 
 test('options come from the dish, never from the browser', () => {

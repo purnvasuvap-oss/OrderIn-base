@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import useDiscountSettings from "../utils/discountSettings";
 import { useNavigate } from "react-router-dom";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebaseConfig";
@@ -96,6 +97,7 @@ const prefetchImageWithRetries = (url, attempts = 2, timeout = 3000) => {
 function Menu({ setIsLoading }) {
   const { getPathWithTable } = useTableNumber();
   const navigate = useNavigate();
+  useDiscountSettings(); // re-render when the restaurant changes its discount switches
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Category");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);

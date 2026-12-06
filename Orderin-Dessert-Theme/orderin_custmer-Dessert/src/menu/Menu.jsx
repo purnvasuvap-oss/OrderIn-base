@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect, useRef, useCallback } from "react";
+import useDiscountSettings from "../utils/discountSettings";
 import { useNavigate } from "react-router-dom";
 import { collection, getDocs, doc, getDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
@@ -116,6 +117,7 @@ const writeCart = (cart) => {
 function Menu({ setIsLoading }) {
   const { getPathWithTable, tableNumber: tableNumberFromHook } = useTableNumber();
   const navigate = useNavigate();
+  useDiscountSettings(); // re-render when the restaurant changes its discount switches
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);

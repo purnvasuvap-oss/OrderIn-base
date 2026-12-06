@@ -22,6 +22,7 @@ import SalesTrendsPanel from "../components/SalesTrends/SalesTrendsPanel";
 import OrderAnalyticsPanel from "../components/OrderAnalytics/OrderAnalyticsPanel";
 import CustomerLoyaltyPanel from "../components/CustomerLoyalty/CustomerLoyaltyPanel";
 import BillingSettings from "../components/BillingSettings/BillingSettings";
+import DiscountSettings from "../components/DiscountSettings/DiscountSettings";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 const money = (n) =>
@@ -511,7 +512,12 @@ function App() {
                 </div>
 
       {/* CHARGES & TAXES TAB */}
-      {activeTab === "CHARGES & TAXES" && <BillingSettings />}
+      {activeTab === "CHARGES & TAXES" && (
+        <>
+          <BillingSettings />
+          <DiscountSettings />
+        </>
+      )}
 
       {/* ACCOUNTS TAB */}
       {activeTab === "ACCOUNTS" && (
