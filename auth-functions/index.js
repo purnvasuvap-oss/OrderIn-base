@@ -26,6 +26,7 @@ const service = createAuthService({
   db: admin.firestore(),
   FieldValue: admin.firestore.FieldValue,
   mintToken: (uid, claims) => admin.auth().createCustomToken(uid, claims),
+  logger: functions.logger,
 });
 
 /** Wraps a service method as a callable, turning AuthError into HttpsError. */

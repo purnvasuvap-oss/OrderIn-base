@@ -124,7 +124,9 @@ function restaurantLoginAllowed(data, nowMs) {
   return elapsedDays < 5;
 }
 
-function createAuthService({ db, FieldValue, mintToken, now = () => Date.now() }) {
+const SILENT_LOGGER = { warn() {} };
+
+function createAuthService({ db, FieldValue, mintToken, now = () => Date.now(), logger = SILENT_LOGGER }) {
   const restRef = (rid) => db.collection('Restaurant').doc(rid);
   const secureCol = (rid) => restRef(rid).collection('secureCredentials');
   const legacyCol = (rid, name) => restRef(rid).collection('accessControl').doc('roles').collection(name);
@@ -142,8 +144,12 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now() }
     }
   }
 
-  /** Counts a failure on each key. Returns the keys that just became locked. */
-  async function recordFailure(keys) {
+  /**
+   * Counts a failure on each key and logs it (TODO C3: Cloud Logging alerts
+   * on bursts of login_failed, see Docs/MONITORING.md). Never logs the
+   * password or passcode that was tried. Returns the keys that just locked.
+   */
+  async function recordFailure(keys, info) {
     const locked = await Promise.all(keys.map(({ key, limit }) => db.runTransaction(async (tx) => {
       const ref = attemptRef(key);
       const snap = await tx.get(ref);
@@ -169,7 +175,9 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now() }
       });
       return lockNow ? key : null;
     })));
-    return locked.filter(Boolean);
+    const justLocked = locked.filter(Boolean);
+    logger.warn('login_failed', { ...info, locked: justLocked.length > 0 });
+    return justLocked;
   }
 
   // Success clears the pair's counter only; the wider per-IP counter keeps counting.
@@ -262,7 +270,7 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now() }
       }
     }
     if (!match) {
-      await recordFailure(keys);
+      await recordFailure(keys, { kind: 'staff_login', rid, username: needle, ip });
       throw new AuthError('unauthenticated', 'Wrong username or password.');
     }
     await clearFailures(keys);
@@ -314,7 +322,7 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now() }
       }
     }
     if (!ok) {
-      await recordFailure(keys);
+      await recordFailure(keys, { kind: 'section_passcode', rid, section, ip });
       return { ok: false };
     }
     await clearFailures(keys);

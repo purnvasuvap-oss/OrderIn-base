@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 const skip = !HOST && 'set FIRESTORE_EMULATOR_HOST to run';
 
-let admin; let db; let service; let clock; let minted;
+let admin; let db; let service; let clock; let minted; const logged = [];
 const RID = `test_rest_${process.pid}`;
 const OTHER = `${RID}_other`;
 const ADMIN = { admin: true };
@@ -27,6 +27,7 @@ test.before(async () => {
     FieldValue: admin.firestore.FieldValue,
     mintToken: async (uid, claims) => { minted.push({ uid, claims }); return `token:${uid}`; },
     now: () => clock,
+    logger: { warn: (msg, data) => logged.push({ msg, data }) },
   });
   const roles = (rid) => db.collection('Restaurant').doc(rid).collection('accessControl').doc('roles');
   await db.collection('Restaurant').doc(RID).set({ name: 'Test', status: 'Active' });
@@ -109,6 +110,17 @@ test('one address guessing many usernames is stopped after 30 tries', { skip }, 
   await rejects(service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip: 'spray' }), 'resource-exhausted');
   clock += 16 * 60 * 1000;
   assert.equal((await service.staffSignIn({ rid: RID, username: 'owner', password: 'secret1', ip: 'spray' })).role, 'mainLogin');
+});
+
+test('failed logins are logged without the password (TODO C3)', { skip }, async () => {
+  logged.length = 0;
+  clock += 2 * 24 * 60 * 60 * 1000;
+  await rejects(service.staffSignIn({ rid: RID, username: 'Owner', password: 'wrong-pw', ip: '203.0.113.9' }), 'unauthenticated');
+  assert.deepEqual(logged, [{ msg: 'login_failed', data: { kind: 'staff_login', rid: RID, username: 'owner', ip: '203.0.113.9', locked: false } }]);
+  assert.deepEqual(await service.unlockSection({ rid: RID, section: 'FinanceAccess', passcode: '0000', ip: '203.0.113.9' }), { ok: false });
+  assert.equal(logged[1].data.kind, 'section_passcode');
+  assert.equal(logged[1].data.section, 'FinanceAccess');
+  assert.ok(!JSON.stringify(logged).includes('wrong-pw') && !JSON.stringify(logged).includes('0000'));
 });
 
 test('section passcodes', { skip }, async () => {
