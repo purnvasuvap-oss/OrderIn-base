@@ -40,10 +40,17 @@ const COPIES = [
     source: 'shared/billing/billing.mjs',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/billingEngine.js`),
   },
+  // Staff billing editors: Finance page "Extra charges & taxes", Menu per-dish extras.
+  ...['BillingSettings.jsx', 'BillingSettings.css', 'ExtraChargesEditor.jsx', 'billingSettingsModel.js', 'billingSettingsModel.test.js', 'useRestaurantBilling.js'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/BillingSettings/${name}`),
+  })),
 ];
 
-const banner = (source) =>
-  `// GENERATED from ${source} by scripts/sync-shared.js. Do not edit this copy.\n\n`;
+const banner = (source) => {
+  const text = `GENERATED from ${source} by scripts/sync-shared.js. Do not edit this copy.`;
+  return source.endsWith('.css') ? `/* ${text} */\n\n` : `// ${text}\n\n`;
+};
 
 let stale = 0;
 for (const { source, targets } of COPIES) {

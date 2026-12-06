@@ -63,7 +63,10 @@ function OnlinePayment() {
       params.append('subtotal', foundPaymentData.subtotal || '0');
       params.append('taxes', foundPaymentData.taxes || '0');
       params.append('total', foundPaymentData.total || '0');
-      params.append('taxRate', foundPaymentData.taxRate || '0.05'); // 0.05 rupees per rupee
+      // Bill lines so the payment page can show the real breakdown.
+      if (Array.isArray(foundPaymentData.bill?.lines)) {
+        params.append('bill', JSON.stringify(foundPaymentData.bill.lines.map(({ label, amount, code }) => ({ code, label, amount }))));
+      }
       params.append('useProvidedTax', foundPaymentData.useProvidedTax ? 'true' : 'false'); // Don't recalculate tax
       params.append('restaurantId', foundPaymentData.restaurantId || '');
       params.append('restaurantName', foundPaymentData.restaurantName || '');

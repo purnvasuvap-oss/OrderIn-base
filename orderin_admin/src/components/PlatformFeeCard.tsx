@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'react';
+import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '../config/firebase';
+
+type Mode = 'percent' | 'flat';
+const METHODS = ['Online', 'Cash', 'Card'] as const;
+
+export interface PlatformFeeSettings {
+  enabled: boolean;
+  label: string;
+  mode: Mode;
+  value: number;
+  appliesTo: string[];
+}
+
+export const DEFAULT_PLATFORM_FEE: PlatformFeeSettings = {
+  enabled: true,
+  label: 'Platform fee',
+  mode: 'percent',
+  value: 5,
+  appliesTo: [...METHODS],
+};
+
+/** Returns an error message, or null when the settings can be saved. */
+export function validatePlatformFee(fee: PlatformFeeSettings): string | null {
+  if (!fee.label.trim()) return 'Give the fee a name customers will see.';
+  if (!Number.isFinite(fee.value) || fee.value < 0) return 'Enter a fee of 0 or more.';
+  if (fee.mode === 'percent' && fee.value > 50) return 'A percentage fee above 50% is not allowed.';
+  if (fee.enabled && fee.appliesTo.length === 0) return 'Pick at least one payment method.';
+  return null;
+}
+
+/**
+ * OrderIn's fee for one restaurant, stored at
+ * Restaurant/{id}/settings/billing.platformFee (the restaurant's own charges
+ * and taxes in the same document are edited from their Finance page).
+ */
+export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
+  const [fee, setFee] = useState<PlatformFeeSettings>(DEFAULT_PLATFORM_FEE);
+  const [valueText, setValueText] = useState(String(DEFAULT_PLATFORM_FEE.value));
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const ref = doc(db, 'Restaurant', restaurantId, 'settings', 'billing');
+    return onSnapshot(
+      ref,
+      (snap) => {
+        const stored = (snap.exists() ? snap.data().platformFee : null) || {};
+        const next: PlatformFeeSettings = {
+          ...DEFAULT_PLATFORM_FEE,
+          ...stored,
+          appliesTo: Array.isArray(stored.appliesTo) ? stored.appliesTo : [...METHODS],
+        };
+        setFee(next);
+        setValueText(String(next.value));
+        setLoading(false);
+      },
+      (err) => {
+        setMessage({ tone: 'error', text: `Couldn't load the fee: ${err.message}` });
+        setLoading(false);
+      },
+    );
+  }, [restaurantId]);
+
+  const save = async () => {
+    const next = { ...fee, value: Number(valueText) };
+    const error = validatePlatformFee(next);
+    if (error) {
+      setMessage({ tone: 'error', text: error });
+      return;
+    }
+    setSaving(true);
+    try {
+      await setDoc(
+        doc(db, 'Restaurant', restaurantId, 'settings', 'billing'),
+        { platformFee: { ...next, label: next.label.trim() }, platformFeeUpdatedAt: serverTimestamp() },
+        { merge: true },
+      );
+      setMessage({ tone: 'ok', text: 'Saved. New orders use this fee.' });
+    } catch (err) {
+      setMessage({ tone: 'error', text: `Couldn't save: ${(err as Error).message}` });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleMethod = (m: string) =>
+    setFee((f) => ({ ...f, appliesTo: f.appliesTo.includes(m) ? f.appliesTo.filter((x) => x !== m) : [...f.appliesTo, m] }));
+
+  const box = { padding: '1rem', borderRadius: '0.75rem', background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(56,189,248,0.08)', marginTop: '1rem' };
+  const input = { padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid rgba(148,163,184,0.4)', background: 'rgba(15,23,42,0.8)', color: '#e2e8f0' };
+
+  if (loading) return <div style={box}><p style={{ color: '#94a3b8' }}>Loading platform fee…</p></div>;
+
+  return (
+    <section style={box} aria-labelledby={`platform-fee-${restaurantId}`}>
+      <h3 id={`platform-fee-${restaurantId}`} style={{ color: '#e2e8f0', fontWeight: 600, marginBottom: '0.5rem' }}>Platform fee</h3>
+      <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginBottom: '0.75rem' }}>
+        Added to customer orders for this restaurant and kept by OrderIn. Never added to orders staff place themselves.
+        Cash bills are rounded to the rupee.
+      </p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
+        <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', color: '#e2e8f0' }}>
+          <input type="checkbox" checked={fee.enabled} onChange={(e) => setFee({ ...fee, enabled: e.target.checked })} />
+          Charge a platform fee
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.8rem', color: '#94a3b8' }}>
+          Name on the bill
+          <input style={input} value={fee.label} onChange={(e) => setFee({ ...fee, label: e.target.value })} />
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.8rem', color: '#94a3b8' }}>
+          Type
+          <select style={input} value={fee.mode} onChange={(e) => setFee({ ...fee, mode: e.target.value as Mode })}>
+            <option value="percent">% of items</option>
+            <option value="flat">Fixed amount per order</option>
+          </select>
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.8rem', color: '#94a3b8' }}>
+          {fee.mode === 'percent' ? 'Percent' : 'Amount (₹)'}
+          <input style={{ ...input, width: '6rem' }} inputMode="decimal" value={valueText} onChange={(e) => setValueText(e.target.value)} />
+        </label>
+        <fieldset style={{ border: 0, display: 'flex', gap: '0.5rem', color: '#e2e8f0', padding: 0 }}>
+          <legend style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Payment methods</legend>
+          {METHODS.map((m) => (
+            <label key={m} style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
+              <input type="checkbox" checked={fee.appliesTo.includes(m)} onChange={() => toggleMethod(m)} />
+              {m}
+            </label>
+          ))}
+        </fieldset>
+        <button type="button" className="btn-primary" onClick={save} disabled={saving}>
+          {saving ? 'Saving…' : 'Save fee'}
+        </button>
+      </div>
+      {message && (
+        <p role={message.tone === 'error' ? 'alert' : 'status'} style={{ marginTop: '0.5rem', color: message.tone === 'error' ? '#f87171' : '#34d399' }}>
+          {message.text}
+        </p>
+      )}
+    </section>
+  );
+}

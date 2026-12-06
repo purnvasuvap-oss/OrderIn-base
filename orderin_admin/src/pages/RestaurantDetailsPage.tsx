@@ -7,6 +7,7 @@ import { StatCard } from '../components/StatCard';
 import { Badge } from '../components/Badge';
 import { DataTable } from '../components/DataTable';
 import { Modal } from '../components/Modal';
+import { PlatformFeeCard } from '../components/PlatformFeeCard';
 import { format } from 'date-fns';
 import { DollarSign, TrendingUp, Zap, Activity, ChevronLeft, Eye, EyeOff, Plus, KeyRound, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -946,6 +947,7 @@ export const RestaurantDetailsPage = () => {
                 </div>
               </div>
             )}
+            {activeTab === 'settings' && restaurant && <PlatformFeeCard restaurantId={restaurant.id} />}
           </div>
         </div>
 

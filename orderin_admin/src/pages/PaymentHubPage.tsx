@@ -204,6 +204,17 @@ export const PaymentHubPage = () => {
   // Order Details Parameters
   const taxAmount = searchParams.get('taxAmount') || searchParams.get('taxes') || '0';
   const platformFees = searchParams.get('platformFees') || '0';
+  // Bill lines sent by the customer app (items, charges, taxes, platform fee...).
+  const billLines = (() => {
+    try {
+      const parsed = JSON.parse(searchParams.get('bill') || 'null');
+      return Array.isArray(parsed)
+        ? parsed.filter((l) => l && l.code !== 'total' && typeof l.label === 'string' && Number.isFinite(Number(l.amount)))
+        : null;
+    } catch {
+      return null;
+    }
+  })();
   const subtotal = searchParams.get('subtotal') || amount || '0';
   const costPerItem = searchParams.get('costPerItem') || '0';
   const itemCount = searchParams.get('itemCount') || '0';
@@ -955,23 +966,34 @@ export const PaymentHubPage = () => {
                 <div style={{ background: '#f0f9fc', borderRadius: '12px', padding: '1.5rem', border: '1px solid rgba(6, 182, 212, 0.15)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   <h3 style={{ fontWeight: '700', color: '#0f172a', marginBottom: '0.5rem' }}>Price Breakdown</h3>
                   
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
-                    <span>Subtotal</span>
-                    <span>₹{parseFloat(subtotal).toFixed(2)}</span>
-                  </div>
+                  {billLines ? (
+                    billLines.map((line) => (
+                      <div key={line.code || line.label} style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.875rem' }}>
+                        <span>{line.label}</span>
+                        <span>{Number(line.amount) < 0 ? '-' : ''}₹{Math.abs(Number(line.amount)).toFixed(2)}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b' }}>
+                        <span>Subtotal</span>
+                        <span>₹{parseFloat(subtotal).toFixed(2)}</span>
+                      </div>
 
-                  {taxAmount !== '0' && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.875rem' }}>
-                      <span>Taxes</span>
-                      <span>₹{parseFloat(taxAmount).toFixed(2)}</span>
-                    </div>
-                  )}
+                      {taxAmount !== '0' && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.875rem' }}>
+                          <span>Charges &amp; fees</span>
+                          <span>₹{parseFloat(taxAmount).toFixed(2)}</span>
+                        </div>
+                      )}
 
-                  {platformFees !== '0' && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.875rem' }}>
-                      <span>Platform Fees</span>
-                      <span>₹{parseFloat(platformFees).toFixed(2)}</span>
-                    </div>
+                      {platformFees !== '0' && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.875rem' }}>
+                          <span>Platform Fees</span>
+                          <span>₹{parseFloat(platformFees).toFixed(2)}</span>
+                        </div>
+                      )}
+                    </>
                   )}
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: '700', color: '#0f172a', borderTop: '1px solid rgba(6, 182, 212, 0.15)', paddingTop: '0.75rem', marginTop: '0.75rem' }}>

@@ -63,6 +63,11 @@ exports[`Finance > matches the snapshot 1`] = `
           >
             CUSTOMER LOYALTY
           </button>
+          <button
+            class="fin-nav-btn "
+          >
+            CHARGES & TAXES
+          </button>
         </div>
       </div>
     </div>

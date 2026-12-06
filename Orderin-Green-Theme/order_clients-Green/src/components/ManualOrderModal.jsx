@@ -5,6 +5,7 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import useRestaurantBilling, { staffBill } from "./BillingSettings/useRestaurantBilling";
 import "../pages/Orders.css";
 import { sanitizePhoneInput, isValidPhoneNumber } from "../utils/phoneValidation";
 
@@ -31,6 +32,7 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
   // each writing its own MANUAL-${Date.now()} order. Checked/set synchronously.
   const isSubmittingRef = React.useRef(false);
   const [error, setError] = useState("");
+  const billingConfig = useRestaurantBilling();
 
   // Re-seed the table number whenever the modal is (re)opened with a
   // different initialTableNumber — e.g. staff clicks "Seat guests" on table
@@ -130,8 +132,9 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
         const itemQty = Number(item.quantity) || 1;
         subtotal += itemPrice * itemQty;
       });
-      const tax = subtotal > 0 ? Math.ceil(subtotal / 100) : 0;
-      const totalCost = subtotal + tax;
+      const bill = staffBill(selectedItems, billingConfig);
+      const tax = Math.round((bill.total - bill.itemsSubtotal) * 100) / 100;
+      const totalCost = bill.total;
 
       // Add manual order to pastOrders array
       // Manual orders previously had no `id` field, so the admin table fell
@@ -153,6 +156,10 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
         tax: tax,
         totalCost: totalCost,
         amount: totalCost,
+        source: "staff",
+        platformFee: 0,
+        restaurantAmount: totalCost,
+        bill: { lines: bill.lines, currency: bill.currency },
       };
 
       const pastOrders = Array.isArray(customerData.pastOrders)

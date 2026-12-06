@@ -35,6 +35,7 @@ vi.mock('../../services/orderService', () => {
   };
 });
 vi.mock('../../services/aggregatorService', () => ({
+  RESTAURANT_ID: 'orderin_restaurant_3',
   subscribeAggregatorOrders: vi.fn(() => () => {}),
   advanceAggregatorOrder: vi.fn().mockResolvedValue('ready'),
 }));

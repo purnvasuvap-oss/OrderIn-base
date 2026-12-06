@@ -23,6 +23,8 @@ import TotalDishesIcon from "./landingpage/Total_Dishes.svg";
 const RESTAURANT_NUMBER = import.meta.env.VITE_RESTAURANT_NUMBER || "0";
 
 import "./MenuPage.css";
+import ExtraChargesEditor from "../components/BillingSettings/ExtraChargesEditor";
+import { cleanExtraCharges } from "../components/BillingSettings/billingSettingsModel";
 // Placeholder images for the item images (use actual image paths or URLs)
 const imageBase64 = {
   biryani: "/images/placeholder.jpg", // Replace with actual image path
@@ -326,6 +328,7 @@ const MenuPage = () => {
         ...item,
         recipe: toRecipeRows(item.recipe),
         price: normalizePrice(item.price),
+        extraCharges: cleanExtraCharges(item.extraCharges),
         type: allVegMode ? TYPE_VEG : normalizeMenuType(item.type),
         customizations: Array.isArray(item.customizations)
           ? item.customizations
@@ -1256,6 +1259,10 @@ const MenuPage = () => {
               />
             </label>
 
+            <ExtraChargesEditor
+              value={activeEditItem.extraCharges}
+              onChange={(rows) => handleDraftChange("extraCharges", rows)}
+            />
             <div className="menu-editor-field menu-customizations-field">
               <span>Customizations / Specializations</span>
               <div className="menu-customizations-builder">

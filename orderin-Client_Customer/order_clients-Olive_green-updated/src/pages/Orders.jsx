@@ -31,6 +31,7 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import useRestaurantBilling, { staffBill } from "../components/BillingSettings/useRestaurantBilling";
 import OrderItemListModal from "../components/OrderItemListModal/OrderItemListModal";
 import AllOrdersOverlay from "../components/AllOrdersOverlay/AllOrdersOverlay";
 import RejectReasonModal from "../components/RejectReasonModal";
@@ -49,6 +50,7 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated }) {
   const [selectedItems, setSelectedItems] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const billingConfig = useRestaurantBilling();
 
   const filteredMenu = menuItems.filter((item) =>
     item.name?.toLowerCase().includes(menuSearch.toLowerCase()),
@@ -133,8 +135,9 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated }) {
         const itemQty = Number(item.quantity) || 1;
         subtotal += itemPrice * itemQty;
       });
-      const tax = subtotal > 0 ? Math.ceil(subtotal / 100) : 0;
-      const totalCost = subtotal + tax;
+      const bill = staffBill(selectedItems, billingConfig);
+      const tax = Math.round((bill.total - bill.itemsSubtotal) * 100) / 100;
+      const totalCost = bill.total;
 
       // Add manual order to pastOrders array
       // Issue #17 / TB-13: manual orders previously had no `id` field, so the
@@ -158,6 +161,10 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated }) {
         tax: tax,
         totalCost: totalCost,
         amount: totalCost,
+        source: "staff",
+        platformFee: 0,
+        restaurantAmount: totalCost,
+        bill: { lines: bill.lines, currency: bill.currency },
       };
 
       const pastOrders = Array.isArray(customerData.pastOrders)

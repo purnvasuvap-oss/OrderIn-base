@@ -22,7 +22,7 @@ export default function BillModal({ order, open, onClose }) {
   const ord = order || {};
   const items = Array.isArray(ord.itemDetails) && ord.itemDetails.length ? ord.itemDetails : (Array.isArray(ord.items) ? ord.items : []);
   const subtotal = ord.subtotal ?? ord.paidAmount ?? items.reduce((s, it) => s + (Number(it.total ?? (it.price && it.quantity ? (Number(it.price) * Number(it.quantity)) : 0)) || 0), 0);
-  const tax = ord.tax ?? 0;
+  const tax = ord.tax ?? ord.taxes ?? 0;
   const total = ord.totalCost ?? ord.total ?? subtotal + tax;
 
   const transactionId = ord.verificationCode || ord.transactionId || ord.txn || (`TX-${ord.id || Date.now()}`);
@@ -129,8 +129,16 @@ export default function BillModal({ order, open, onClose }) {
           <div className="dotted" />
 
           <div className="summary">
-            <div className="row"><span>Sub Total</span><span>₹{formatCurrency(subtotal)}</span></div>
-            <div className="row"><span>Sales Tax</span><span>₹{formatCurrency(tax)}</span></div>
+            {Array.isArray(ord.bill?.lines) ? (
+              ord.bill.lines.filter((l) => l.code !== "total").map((l) => (
+                <div className="row" key={l.code}><span>{l.label}</span><span>{l.amount < 0 ? "-" : ""}₹{formatCurrency(Math.abs(l.amount))}</span></div>
+              ))
+            ) : (
+              <>
+                <div className="row"><span>Sub Total</span><span>₹{formatCurrency(subtotal)}</span></div>
+                <div className="row"><span>Charges &amp; taxes</span><span>₹{formatCurrency(tax)}</span></div>
+              </>
+            )}
             <div className="total"><span>TOTAL</span><span>₹{formatCurrency(total)}</span></div>
           </div>
 

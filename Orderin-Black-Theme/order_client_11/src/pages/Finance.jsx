@@ -21,6 +21,7 @@ import ManualOrderModal from "../components/ManualOrderModal";
 import SalesTrendsPanel from "../components/SalesTrends/SalesTrendsPanel";
 import OrderAnalyticsPanel from "../components/OrderAnalytics/OrderAnalyticsPanel";
 import CustomerLoyaltyPanel from "../components/CustomerLoyalty/CustomerLoyaltyPanel";
+import BillingSettings from "../components/BillingSettings/BillingSettings";
 
 const money = (n) =>
   "₹" + (Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -381,7 +382,7 @@ function App() {
   };
 
   const earningsData = calculateEarnings();
-  const financeTabs = ["DAILY TRANSIT", "ACCOUNTS", "EARNINGS CALCULATION", "LEDGER", "SALES TRENDS", "ORDER ANALYTICS", "CUSTOMER LOYALTY"];
+  const financeTabs = ["DAILY TRANSIT", "ACCOUNTS", "EARNINGS CALCULATION", "LEDGER", "SALES TRENDS", "ORDER ANALYTICS", "CUSTOMER LOYALTY", "CHARGES & TAXES"];
 
   const getOrderTimeValue = (order) => {
     try {
@@ -486,6 +487,9 @@ function App() {
         </div>
 
                 </div>
+
+      {/* CHARGES & TAXES TAB */}
+      {activeTab === "CHARGES & TAXES" && <BillingSettings />}
 
       {/* ACCOUNTS TAB */}
       {activeTab === "ACCOUNTS" && (

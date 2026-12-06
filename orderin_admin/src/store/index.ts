@@ -55,6 +55,8 @@ interface FirebaseOrderData {
   OnlinePayMethod?: string;
   subtotal?: string | number;
   taxes?: string | number;
+  platformFee?: string | number;
+  restaurantAmount?: string | number;
   paymentStatus?: string;
   createdAt?: string | number;
   paidAt?: string | number;
@@ -401,9 +403,13 @@ const buildTransactionsFromCustomers = (
         const normalizedStatus = normalizeTransactionStatus(orderData);
         const createdAtSource = orderData.paymentTimestamp || orderData.createdAt || orderData.paidAt || Date.now();
         const grossAmount = razorpayAmount ?? subtotal + taxes;
-        const razorpayFee = subtotal * (0.02 + 0.18 * 0.02);
-        const gst = 0.18 * (taxes - razorpayFee);
-        const earnings = taxes - gst;
+        // Orders from the billing engine store the split explicitly; older
+        // orders put the restaurant share in `subtotal` and OrderIn's cut in `taxes`.
+        const platformFee = toFiniteNumber(orderData.platformFee) ?? taxes;
+        const restaurantReceivable = toFiniteNumber(orderData.restaurantAmount) ?? subtotal;
+        const razorpayFee = restaurantReceivable * (0.02 + 0.18 * 0.02);
+        const gst = 0.18 * (platformFee - razorpayFee);
+        const earnings = platformFee - gst;
         const sourceOrderId = orderData.id || `order_${index}`;
 
         transactions.push({
@@ -414,8 +420,8 @@ const buildTransactionsFromCustomers = (
           paymentMethod,
           OnlinePayMethod: onlinePayMethod,
           grossAmount,
-          restaurantReceivable: subtotal,
-          platformFee: taxes,
+          restaurantReceivable,
+          platformFee,
           razorpayFee,
           gst,
           netPlatformEarnings: earnings,

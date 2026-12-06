@@ -27,6 +27,10 @@ jobs:
         run: node scripts/check-secrets.js --all
       - name: Import paths match file names exactly
         run: node scripts/check-import-case.js
+      - name: Shared code copies are up to date
+        run: node scripts/sync-shared.js --check
+      - name: Billing engine tests
+        run: node --test shared/billing/
 
   web-app:
     name: ${{ matrix.app }}

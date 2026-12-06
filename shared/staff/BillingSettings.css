@@ -1,0 +1,29 @@
+/* Source: shared/staff/BillingSettings.css. Uses the app's own colours where it can. */
+.billing-settings { background: var(--card-bg, #fff); color: inherit; border: 1px solid rgba(0,0,0,.08); border-radius: 12px; padding: 16px; margin: 16px 0; }
+.billing-settings h3 { margin: 0 0 4px; }
+.billing-settings h4 { margin: 16px 0 8px; }
+.billing-settings__head p, .billing-settings__note, .billing-settings__empty { opacity: .75; font-size: 14px; margin: 4px 0; }
+.billing-settings__presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.billing-settings button { min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.billing-settings button:focus-visible, .billing-settings input:focus-visible, .billing-settings select:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.billing-settings__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 8px 0; border-bottom: 1px dashed rgba(0,0,0,.1); }
+.billing-settings__row label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; }
+.billing-settings__row input:not([type="checkbox"]), .billing-settings__row select { min-height: 36px; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(0,0,0,.25); min-width: 90px; }
+.billing-settings__check { flex-direction: row !important; align-items: center; }
+.billing-settings__methods { display: flex; gap: 8px; border: 0; padding: 0; margin: 0; }
+.billing-settings__methods legend { font-size: 13px; padding: 0; }
+.billing-settings__remove { border-color: #b91c1c !important; color: #b91c1c !important; }
+.billing-settings__add { margin-top: 8px; }
+.billing-settings__preview { margin-top: 16px; padding: 12px; border-radius: 8px; background: rgba(0,0,0,.04); }
+.billing-settings__preview-cols { display: flex; flex-wrap: wrap; gap: 24px; }
+.billing-settings__preview dl { margin: 0; min-width: 220px; }
+.billing-settings__preview dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.billing-settings__preview dd { margin: 0; }
+.billing-settings__preview .is-total { font-weight: 700; border-top: 1px solid rgba(0,0,0,.2); margin-top: 4px; padding-top: 4px; }
+.billing-settings__preview-title { font-weight: 700; margin-bottom: 4px; }
+.billing-settings__errors { color: #b91c1c; margin: 12px 0 0; padding-left: 18px; }
+.billing-settings__status.is-error { color: #b91c1c; }
+.billing-settings__save { margin-top: 12px; font-weight: 600; }
+.extra-charges-editor { display: flex; flex-direction: column; gap: 6px; }
+.extra-charges-editor__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.extra-charges-editor__row input:not([type="checkbox"]) { min-height: 34px; padding: 4px 8px; }

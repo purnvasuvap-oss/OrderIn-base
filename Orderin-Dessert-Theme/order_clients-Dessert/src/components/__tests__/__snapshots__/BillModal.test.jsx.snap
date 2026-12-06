@@ -118,7 +118,7 @@ exports[`BillModal > matches the snapshot when open 1`] = `
             class="row"
           >
             <span>
-              Sales Tax
+              Charges & taxes
             </span>
             <span>
               ₹19.50
