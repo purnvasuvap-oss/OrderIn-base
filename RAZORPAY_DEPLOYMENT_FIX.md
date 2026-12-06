@@ -1,5 +1,7 @@
 # Razorpay Integration - Deployment Fix Report
 
+> Update (TODO E3): every Cloud Functions codebase now runs on Node.js 22 (`"runtime": "nodejs22"`, `"engines": { "node": "22" }`). The Node 20 steps below are kept as history.
+
 **Date**: March 21, 2026  
 **Status**: ✅ FIXED AND DEPLOYED  
 **Issue**: Payment gateway returning HTML instead of JSON

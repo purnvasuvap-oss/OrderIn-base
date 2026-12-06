@@ -30,7 +30,8 @@ jobs:
       - name: Shared code copies are up to date
         run: node scripts/sync-shared.js --check
       - name: Billing engine tests
-        run: node --test shared/billing/
+        # Node 22 no longer takes a folder here; list the test files (TODO E3).
+        run: node --test shared/billing/*.test.mjs
       - name: Spelling (words list in cspell.json)
         run: npx --yes cspell@8 --no-progress
 
@@ -109,7 +110,9 @@ jobs:
         working-directory: order-functions
       - run: npm ci --no-audit --no-fund
         working-directory: rules-tests
-      - name: Rules and auth-function tests
+      - run: npm ci --no-audit --no-fund
+        working-directory: scripts/migrations
+      - name: Rules, function and migration tests
         run: >-
           npx --yes firebase-tools@14 emulators:exec --only firestore --project demo-orderin
-          "cd rules-tests && npm test && cd ../auth-functions && npm test && cd ../order-functions && npm test"
+          "cd rules-tests && npm test && cd ../auth-functions && npm test && cd ../order-functions && npm test && cd ../scripts/migrations && npm test"

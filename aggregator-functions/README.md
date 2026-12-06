@@ -59,8 +59,8 @@ This folder has no `firebase.json` on purpose. To deploy, add a separate codebas
 
 ```json
 "functions": [
-  { "source": "functions", "codebase": "default", "runtime": "nodejs20" },
-  { "source": "../../aggregator-functions", "codebase": "aggregator", "runtime": "nodejs20" }
+  { "source": "functions", "codebase": "default", "runtime": "nodejs22" },
+  { "source": "../../aggregator-functions", "codebase": "aggregator", "runtime": "nodejs22" }
 ]
 ```
 
