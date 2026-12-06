@@ -202,7 +202,42 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', razorpay,
     }
   }
 
-  return { createPaymentOrder, confirmOnlinePayment };
+  /**
+   * Admins only: the restaurant's Razorpay Route linked account
+   * (Restaurant/{rid}/private/payments, which no browser can read or write).
+   * An empty routeAccountId removes it: online payment is then refused.
+   */
+  const payoutRef = (rid) => db.collection('Restaurant').doc(rid).collection('private').doc('payments');
+  const requireAdmin = (caller) => {
+    if (!caller || caller.admin !== true) throw new OrderError('permission-denied', 'Only an OrderIn admin can do this.');
+  };
+
+  async function getRouteAccount(request) {
+    requireAdmin(request?.caller);
+    const { rid } = checkIds(request?.rid, '_');
+    const snap = await payoutRef(rid).get();
+    const d = snap.exists ? snap.data() : {};
+    return { rid, routeAccountId: String(d.routeAccountId || ''), name: String(d.name || ''), updatedAt: d.updatedAt || null };
+  }
+
+  async function setRouteAccount(request) {
+    requireAdmin(request?.caller);
+    const { rid } = checkIds(request?.rid, '_');
+    const routeAccountId = String(request?.routeAccountId || '').trim();
+    const name = String(request?.name || '').trim().slice(0, 80);
+    if (routeAccountId && !ACC_RE.test(routeAccountId)) {
+      throw new OrderError('invalid-argument', 'A Razorpay linked account ID looks like acc_XXXXXXXXXXXXXX.');
+    }
+    await payoutRef(rid).set({
+      routeAccountId,
+      name,
+      updatedAt: new Date(now()).toISOString(),
+      updatedBy: String(request.caller.email || request.caller.uid || 'admin'),
+    }, { merge: true });
+    return { rid, routeAccountId, name };
+  }
+
+  return { createPaymentOrder, confirmOnlinePayment, getRouteAccount, setRouteAccount };
 }
 
 /** Razorpay's REST API with the platform key (Node 22 fetch). */

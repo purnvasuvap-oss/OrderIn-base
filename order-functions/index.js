@@ -83,3 +83,20 @@ const paymentCallable = (method, failMessage) => functions
 
 exports.createPaymentOrder = paymentCallable('createPaymentOrder', 'Could not start the payment. Please try again.');
 exports.confirmOnlinePayment = paymentCallable('confirmOnlinePayment', 'Could not confirm the payment. Please contact the restaurant.');
+
+// Admins only: each restaurant's Razorpay Route linked account (server-only data).
+const adminPaymentCallable = (method) => functions
+  .region(REGION)
+  .runWith({ maxInstances: 5, timeoutSeconds: 30, memory: '256MB' })
+  .https.onCall(async (data, context) => {
+    try {
+      const { caller: _ignored, ...request } = data || {};
+      return await getPayments()[method]({ ...request, caller: context.auth?.token || null });
+    } catch (err) {
+      if (err instanceof OrderError) throw new functions.https.HttpsError(err.code, err.message);
+      functions.logger.error(`${method} failed`, { message: err?.message });
+      throw new functions.https.HttpsError('internal', 'Could not save. Please try again.');
+    }
+  });
+exports.getRouteAccount = adminPaymentCallable('getRouteAccount');
+exports.setRouteAccount = adminPaymentCallable('setRouteAccount');

@@ -1,5 +1,7 @@
 /**
- * Online payments confirmed by the server (order-functions confirmOnlinePayment).
+ * Online payments run by the server (order-functions createPaymentOrder and
+ * confirmOnlinePayment). The pay page sends only the restaurant and order
+ * IDs; the server sets the amount and the Route split.
  *
  * Off until the build sets VITE_ORDER_API=server. Then the pay page never
  * marks an order paid itself: it sends what Razorpay returned, and the server
@@ -14,10 +16,64 @@ import type { FirebaseApp } from 'firebase/app';
 export const serverPaymentsEnabled = (): boolean =>
   String(import.meta.env.VITE_ORDER_API || '').trim().toLowerCase() === 'server';
 
+const orderFunction = (app: FirebaseApp, name: string) => {
+  const fns = getFunctions(app, 'asia-south1');
+  const base = String(import.meta.env.VITE_ORDER_FUNCTIONS_BASE_URL || '').replace(/\/+$/, '');
+  return base ? httpsCallableFromURL(fns, `${base}/${name}`) : httpsCallable(fns, name);
+};
+
+export interface ServerPaymentOrder {
+  razorpayOrderId: string;
+  /** In paise (or cents). */
+  amount: number;
+  currency: string;
+  keyId: string;
+  restaurantName: string;
+}
+
+export async function createPaymentOrderOnServer(
+  app: FirebaseApp, ids: { rid: string; orderId: string },
+): Promise<ServerPaymentOrder> {
+  const res = await orderFunction(app, 'createPaymentOrder')({ rid: ids.rid, orderId: ids.orderId });
+  const d = (res.data || {}) as Partial<ServerPaymentOrder>;
+  if (!d.razorpayOrderId || !(Number(d.amount) > 0)) throw new Error('Could not start the payment. Please try again.');
+  return {
+    razorpayOrderId: String(d.razorpayOrderId),
+    amount: Number(d.amount),
+    currency: String(d.currency || 'INR'),
+    keyId: String(d.keyId || ''),
+    restaurantName: String(d.restaurantName || ''),
+  };
+}
+
+export interface RouteAccount {
+  rid: string;
+  routeAccountId: string;
+  name: string;
+  updatedAt?: string | null;
+}
+
+/** Returns an error message, or null when the account ID can be saved ('' removes it). */
+export function validateRouteAccountId(id: string): string | null {
+  const v = id.trim();
+  if (!v) return null;
+  return /^acc_[A-Za-z0-9]{6,40}$/.test(v) ? null : 'A Razorpay linked account ID looks like acc_XXXXXXXXXXXXXX.';
+}
+
+/** Admins only: read / set the restaurant's Razorpay Route linked account. */
+export async function getRouteAccount(app: FirebaseApp, rid: string): Promise<RouteAccount> {
+  const res = await orderFunction(app, 'getRouteAccount')({ rid });
+  return res.data as RouteAccount;
+}
+
+export async function setRouteAccount(app: FirebaseApp, account: Omit<RouteAccount, 'updatedAt'>): Promise<RouteAccount> {
+  const res = await orderFunction(app, 'setRouteAccount')(account);
+  return res.data as RouteAccount;
+}
+
 export interface OnlinePaymentProof {
   rid: string;
   orderId: string;
-  phone: string;
   razorpay_order_id?: string;
   razorpay_payment_id?: string;
   razorpay_signature?: string;
@@ -34,10 +90,7 @@ export async function confirmOnlinePaymentOnServer(app: FirebaseApp, proof: Onli
   if (!proof.razorpay_order_id || !proof.razorpay_payment_id || !proof.razorpay_signature) {
     throw new Error('The payment could not be verified. If money was taken, please contact the restaurant.');
   }
-  const fns = getFunctions(app, 'asia-south1');
-  const base = String(import.meta.env.VITE_ORDER_FUNCTIONS_BASE_URL || '').replace(/\/+$/, '');
-  const fn = base ? httpsCallableFromURL(fns, `${base}/confirmOnlinePayment`) : httpsCallable(fns, 'confirmOnlinePayment');
-  const res = await fn(proof);
+  const res = await orderFunction(app, 'confirmOnlinePayment')(proof);
   const order = (res.data as { order?: Record<string, unknown> } | null)?.order;
   if (!order || order.paymentStatus !== 'paid') {
     throw new Error('The payment could not be verified. If money was taken, please contact the restaurant.');

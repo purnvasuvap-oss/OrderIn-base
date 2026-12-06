@@ -133,3 +133,20 @@ test('a real payment marks the order paid, once, and cannot pay another order', 
   // A paid order cannot start a new payment.
   await assert.rejects(service.createPaymentOrder({ rid: RID, orderId: 'ORD-1' }), { message: /already paid/ });
 });
+
+test('only an admin sets or reads a payout account, and it must look right', { skip }, async () => {
+  const admin = { admin: true, email: 'owner@example.com' };
+  for (const caller of [null, { phone_number: PHONE }, { staff: true, rid: RID }]) {
+    await assert.rejects(service.setRouteAccount({ caller, rid: NO_ACC, routeAccountId: 'acc_NEWLINKED01' }), { code: 'permission-denied' });
+    await assert.rejects(service.getRouteAccount({ caller, rid: RID }), { code: 'permission-denied' });
+  }
+  await assert.rejects(service.setRouteAccount({ caller: admin, rid: NO_ACC, routeAccountId: 'bank 1234' }), { code: 'invalid-argument' });
+  assert.equal((await service.getRouteAccount({ caller: admin, rid: RID })).routeAccountId, 'acc_TESTLINKED01');
+  await service.setRouteAccount({ caller: admin, rid: NO_ACC, routeAccountId: 'acc_NEWLINKED01', name: 'Branch' });
+  const saved = (await db.doc(`Restaurant/${NO_ACC}/private/payments`).get()).data();
+  assert.equal(saved.routeAccountId, 'acc_NEWLINKED01');
+  assert.equal(saved.updatedBy, 'owner@example.com');
+  // Removing it stops online payment again.
+  await service.setRouteAccount({ caller: admin, rid: NO_ACC, routeAccountId: '' });
+  await assert.rejects(service.createPaymentOrder({ rid: NO_ACC, orderId: 'ORD-1' }), { message: /not set up/ });
+});

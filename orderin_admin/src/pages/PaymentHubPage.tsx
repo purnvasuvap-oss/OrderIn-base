@@ -2,7 +2,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CreditCard, Package, ArrowLeft, AlertCircle, RotateCcw } from 'lucide-react';
 import { useAppStore } from '../store';
 import { app, db } from '../config/firebase';
-import { serverPaymentsEnabled, confirmOnlinePaymentOnServer } from '../lib/onlinePayment';
+import { serverPaymentsEnabled, confirmOnlinePaymentOnServer, createPaymentOrderOnServer } from '../lib/onlinePayment';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { resolveParentOrigin } from '../config/payParentOrigins';
@@ -327,11 +327,16 @@ export const PaymentHubPage = () => {
       // Convert payment method to UPPERCASE format
       const paymentMethodUpper = selectedPaymentMethod.toUpperCase();
 
-      // Use localStorage data, then URL params, then defaults for testing
-      const finalRestaurantId = storedPaymentData?.restaurantId || restaurantId || 'TEST_RESTAURANT';
-      const finalCustomerPhone = storedPaymentData?.customerPhone || customerPhone || '9999999999';
-      const finalOrderId = storedPaymentData?.orderId || orderId || 'TEST_ORDER_' + Date.now();
-      const finalAmount = storedPaymentData?.amount || (amount && parseFloat(amount) > 0 ? amount : '100');
+      // localStorage data, then URL params. No made-up defaults: a link
+      // without the restaurant or order cannot be paid.
+      const finalRestaurantId = String(storedPaymentData?.restaurantId || restaurantId || '');
+      const finalCustomerPhone = String(storedPaymentData?.customerPhone || customerPhone || '');
+      const finalOrderId = String(storedPaymentData?.orderId || orderId || '');
+      const finalAmount = storedPaymentData?.amount || (amount && parseFloat(amount) > 0 ? amount : '');
+      const useServer = serverPaymentsEnabled();
+      if (!finalRestaurantId || !finalOrderId || (!useServer && (!finalCustomerPhone || !finalAmount))) {
+        throw new Error('This payment link is incomplete. Please go back to the menu and try again.');
+      }
       const finalSubtotal = storedPaymentData?.subtotal || subtotal || '0';
       const finalTaxes = storedPaymentData?.taxes || taxAmount || '0';
 
@@ -346,7 +351,21 @@ export const PaymentHubPage = () => {
       addDebugLog('Creating Razorpay order on backend...');
       
       let razorpayOrderId = null;
-      try {
+      // Amount in paise/cents. In server mode it comes from the server's bill.
+      let amountMinor = Math.round(parseFloat(String(finalAmount || '0')) * 100);
+      let currency = 'INR';
+      let serverKeyId = '';
+      let serverRestaurantName = '';
+      if (useServer) {
+        // Only {rid, orderId} are sent: the server sets the amount and the split.
+        const created = await createPaymentOrderOnServer(app, { rid: finalRestaurantId, orderId: finalOrderId });
+        razorpayOrderId = created.razorpayOrderId;
+        amountMinor = created.amount;
+        currency = created.currency;
+        serverKeyId = created.keyId;
+        serverRestaurantName = created.restaurantName;
+        addDebugLog(`✓ Razorpay Order Created by the server: ${razorpayOrderId}`);
+      } else try {
         const orderPayload = {
           amount: parseFloat(finalAmount as string) * 100,
           currency: 'INR',
@@ -378,7 +397,7 @@ export const PaymentHubPage = () => {
       // Step 2: Open Razorpay Modal
       // Key ID comes from .env.local (VITE_RAZORPAY_KEY_ID), written by
       // `node razorpay-config/sync.js`. It is never written in source.
-      const razorpayKeyId = (import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined) || '';
+      const razorpayKeyId = serverKeyId || (import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined) || '';
       if (!razorpayKeyId) {
         addDebugLog('❌ VITE_RAZORPAY_KEY_ID is not set. Run node razorpay-config/sync.js and rebuild.');
         throw new Error('Online payment is not configured yet. Please pay at the counter.');
@@ -386,13 +405,13 @@ export const PaymentHubPage = () => {
       addDebugLog('Opening Razorpay payment modal...');
 
       // ✅ Use localStorage data for restaurant name - avoids Firebase fetch
-      const restaurantName = storedPaymentData?.restaurantName || restaurantNameParam || restaurantData?.Restaurant_name || 'Order IN';
+      const restaurantName = serverRestaurantName || storedPaymentData?.restaurantName || restaurantNameParam || restaurantData?.Restaurant_name || 'Order IN';
 
       // Pass order_id ONLY if it was successfully generated
       const optionsConfig: any = {
         key: razorpayKeyId,
-        amount: parseFloat(finalAmount as string) * 100, // Amount in paise
-        currency: 'INR',
+        amount: amountMinor, // in paise
+        currency,
         name: restaurantName,
         description: `Order #${finalOrderId}`,
         customer_notification: 1,
@@ -418,7 +437,6 @@ export const PaymentHubPage = () => {
               verifyData = await confirmOnlinePaymentOnServer(app, {
                 rid: finalRestaurantId,
                 orderId: finalOrderId,
-                phone: finalCustomerPhone,
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
@@ -618,7 +636,7 @@ export const PaymentHubPage = () => {
       };
 
       // Open Razorpay modal - THIS IS THE KEY INTEGRATION TEST
-      addDebugLog(`🎯 OPENING RAZORPAY MODAL WITH AMOUNT: ₹${finalAmount}`);
+      addDebugLog(`🎯 OPENING RAZORPAY MODAL WITH AMOUNT: ${(amountMinor / 100).toFixed(2)} ${currency}`);
       
       try {
         const razor = new window.Razorpay(razorpayOptions);
