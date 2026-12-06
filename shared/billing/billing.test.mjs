@@ -129,7 +129,7 @@ test('tax on the platform fee: off by default, shown inside the fee or added on 
   const items = [{ price: 200, quantity: 1 }];
   const plain = computeBill(items, {}, { paymentMethod: 'Online' });
   assert.equal(plain.platformFeeTax, 0);
-  assert.equal(plain.lines.find((l) => l.code === 'platform_fee').label, 'Platform fee');
+  assert.equal(plain.lines.find((l) => l.code === 'platform_fee').label, 'Other charges');
 
   const incl = computeBill(items, { platformFee: { value: 5, tax: { label: 'GST', rate: 18 } } }, { paymentMethod: 'Online' });
   assert.equal(incl.platformFee, 10);
@@ -142,5 +142,23 @@ test('tax on the platform fee: off by default, shown inside the fee or added on 
   assert.equal(added.platformFee, 12);
   assert.equal(added.total, 212);
   assert.equal(added.restaurantAmount, 200);
-  assert.equal(added.lines.find((l) => l.code === 'platform_fee_tax').label, 'VAT 20% on Platform fee');
+  assert.equal(added.lines.find((l) => l.code === 'platform_fee_tax').label, 'VAT 20% on Other charges');
+});
+
+test('customers never see the fee called a platform/payment fee or a tax', () => {
+  const label = (l) => computeBill([{ price: 100, quantity: 1 }], { platformFee: { value: 5, label: l } }, { paymentMethod: 'Cash' })
+    .lines.find((x) => x.code === 'platform_fee').label;
+  for (const bad of ['Platform fee', 'Platform Fees', 'GST', 'CGST 9%', 'SGST', 'VAT', 'Taxes', 'Razorpay fee', 'Payment fee', 'Gateway charges', '', null]) {
+    assert.equal(label(bad), 'Other charges', String(bad));
+  }
+  assert.equal(label('Service charges'), 'Service charges');
+  assert.equal(label('Convenience charges'), 'Convenience charges');
+});
+
+test('the fee applies to cash and card too; cash rounds to the rupee', () => {
+  const items = [{ price: 99.3, quantity: 1 }];
+  const cash = computeBill(items, { platformFee: { value: 5 } }, { paymentMethod: 'Cash' });
+  const card = computeBill(items, { platformFee: { value: 5 } }, { paymentMethod: 'Card' });
+  assert.ok(cash.platformFee > 0 && card.platformFee > 0);
+  assert.equal(cash.total, Math.round(cash.total));
 });

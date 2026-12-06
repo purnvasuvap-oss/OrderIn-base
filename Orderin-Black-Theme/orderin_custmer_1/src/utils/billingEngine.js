@@ -25,6 +25,20 @@
 
 export const PAYMENT_METHODS = ['Online', 'Cash', 'Card'];
 
+
+/**
+ * What the customer sees for OrderIn's fee. It must not be called a
+ * "platform" fee, and it must not be named as a government tax (GST, CGST,
+ * SGST, IGST, VAT...): an amount billed as tax has to be paid to the
+ * government. Such names fall back to the neutral default.
+ */
+export const DEFAULT_FEE_LABEL = 'Other charges';
+const BLOCKED_FEE_LABEL = /platform|\b(c|s|i|u)?gst\b|\bvat\b|\btax(es)?\b|razorpay|payment|gateway/i;
+export const feeLabel = (label) => {
+  const text = String(label || '').trim();
+  return text && !BLOCKED_FEE_LABEL.test(text) ? text.slice(0, 40) : DEFAULT_FEE_LABEL;
+};
+
 export const DEFAULT_BILLING_CONFIG = Object.freeze({
   currency: 'INR',
   locale: 'en-IN',
@@ -36,7 +50,7 @@ export const DEFAULT_BILLING_CONFIG = Object.freeze({
   charges: [],
   // OrderIn's fee. Applies to every payment method, but not to orders that
   // staff place themselves (source 'staff').
-  platformFee: { enabled: true, label: 'Platform fee', mode: 'percent', value: 5, appliesTo: PAYMENT_METHODS },
+  platformFee: { enabled: true, label: DEFAULT_FEE_LABEL, mode: 'percent', value: 5, appliesTo: PAYMENT_METHODS },
   // Optional tax on the platform fee, shown on the bill, e.g. India GST:
   //   platformFee.tax = { label: 'GST', rate: 18, included: true }
   // included: true  -> the fee already contains the tax; the bill shows how much.
@@ -88,7 +102,7 @@ export const normalizeBillingConfig = (raw = {}) => {
       })),
     platformFee: {
       enabled: platform.enabled !== false && num(platform.value) > 0,
-      label: String(platform.label || 'Platform fee'),
+      label: feeLabel(platform.label),
       mode: platform.mode === 'flat' ? 'flat' : 'percent',
       value: num(platform.value),
       appliesTo: platform.appliesTo || PAYMENT_METHODS,

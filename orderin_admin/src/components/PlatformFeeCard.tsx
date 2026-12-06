@@ -17,7 +17,7 @@ export interface PlatformFeeSettings {
 
 export const DEFAULT_PLATFORM_FEE: PlatformFeeSettings = {
   enabled: true,
-  label: 'Platform fee',
+  label: 'Other charges',
   mode: 'percent',
   value: 5,
   appliesTo: [...METHODS],
@@ -26,6 +26,10 @@ export const DEFAULT_PLATFORM_FEE: PlatformFeeSettings = {
 /** Returns an error message, or null when the settings can be saved. */
 export function validatePlatformFee(fee: PlatformFeeSettings): string | null {
   if (!fee.label.trim()) return 'Give the fee a name customers will see.';
+  // Same rule as the billing engine: not "platform"/payment wording, and not a tax name.
+  if (/platform|\b(c|s|i|u)?gst\b|\bvat\b|\btax(es)?\b|razorpay|payment|gateway/i.test(fee.label)) {
+    return 'Customers must not see this as a platform or payment fee, or as a tax (GST, VAT...). Try "Other charges" or "Service charges".';
+  }
   if (!Number.isFinite(fee.value) || fee.value < 0) return 'Enter a fee of 0 or more.';
   if (fee.mode === 'percent' && fee.value > 50) return 'A percentage fee above 50% is not allowed.';
   if (fee.enabled && fee.appliesTo.length === 0) return 'Pick at least one payment method.';
@@ -111,8 +115,9 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
     <section style={box} aria-labelledby={`platform-fee-${restaurantId}`}>
       <h3 id={`platform-fee-${restaurantId}`} style={{ color: '#e2e8f0', fontWeight: 600, marginBottom: '0.5rem' }}>Platform fee</h3>
       <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginBottom: '0.75rem' }}>
-        Added to customer orders for this restaurant and kept by OrderIn. Never added to orders staff place themselves.
-        Cash bills are rounded to the rupee.
+        Added to customer orders for this restaurant (online, card and cash) and kept by OrderIn. Never added to orders staff
+        place themselves. Cash bills are rounded to the rupee. Customers see it under the name below, never as a
+        &quot;platform&quot; fee.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
         <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', color: '#e2e8f0' }}>
