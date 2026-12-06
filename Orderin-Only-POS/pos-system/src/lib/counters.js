@@ -1,6 +1,7 @@
 import { doc, runTransaction } from "firebase/firestore";
 import { db, RESTAURANT_ID, firebaseEnabled } from "./firebase";
 import { isOnline } from "./sync";
+import { cloudWritesAllowed } from "./syncGate";
 
 // Order/invoice numbers used to come from a purely device-local counter
 // (settings/billing.nextInvoiceSeq), so two devices — or the same device
@@ -13,7 +14,8 @@ import { isOnline } from "./sync";
 // callers fall back to the local counter in that case, which can only
 // guarantee uniqueness on a single device.
 export async function reserveNextInvoiceSeq() {
-  if (!firebaseEnabled || !isOnline()) return null;
+  // Before a staff login the shared counter is not touched (TODO D5).
+  if (!firebaseEnabled || !cloudWritesAllowed() || !isOnline()) return null;
   try {
     const ref = doc(db, "Restaurant", RESTAURANT_ID, "counters", "orders");
     const seq = await runTransaction(db, async (tx) => {

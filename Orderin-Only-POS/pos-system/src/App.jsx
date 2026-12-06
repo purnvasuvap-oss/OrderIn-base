@@ -7,7 +7,8 @@ import { seedIfEmpty } from "./lib/seed";
 import { dedupeLegacySeeds } from "./lib/migrations";
 import { ROLE_HOME } from "./lib/auth";
 import { tryAutoReconnectSerial } from "./lib/printer";
-import { startRealtimeSync } from "./lib/realtime";
+import { startRealtimeSync, stopRealtimeSync } from "./lib/realtime";
+import { setCloudWritesAllowed } from "./lib/syncGate";
 import { flushSyncQueue } from "./lib/sync";
 import { ensureRestaurantDoc } from "./lib/firebase";
 import { refreshPlatformFeeConfig } from "./lib/platformFee";
@@ -54,6 +55,28 @@ function RootRedirect() {
   return <Navigate to={user ? ROLE_HOME[user.role] || "/dashboard" : "/login"} replace />;
 }
 
+/**
+ * Opens the cloud for this device once a staff member is logged in (or a
+ * saved session is restored), and closes it again on logout (TODO D5).
+ * Until then sales and edits wait in the local queue.
+ */
+function CloudSyncWhenSignedIn() {
+  const { user, ready } = useAuth();
+  const signedIn = ready && Boolean(user);
+  useEffect(() => {
+    setCloudWritesAllowed(signedIn);
+    if (!signedIn) {
+      stopRealtimeSync();
+      return;
+    }
+    startRealtimeSync();
+    flushSyncQueue();
+    ensureRestaurantDoc();
+    refreshPlatformFeeConfig();
+  }, [signedIn]);
+  return null;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -84,13 +107,8 @@ export default function App() {
   const [booted, setBooted] = useState(false);
 
   useEffect(() => {
-    seedIfEmpty().then(dedupeLegacySeeds).then(() => {
-      setBooted(true);
-      startRealtimeSync();
-      flushSyncQueue();
-      ensureRestaurantDoc();
-      refreshPlatformFeeConfig();
-    });
+    // Firestore is touched only after a staff login (CloudSyncWhenSignedIn, TODO D5).
+    seedIfEmpty().then(dedupeLegacySeeds).then(() => setBooted(true));
     tryAutoReconnectSerial();
   }, []);
 
@@ -105,6 +123,7 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
+        <CloudSyncWhenSignedIn />
         <AppRoutes />
       </ToastProvider>
     </AuthProvider>

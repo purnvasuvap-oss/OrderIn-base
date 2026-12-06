@@ -13,6 +13,7 @@
 // See src/components/NotificationWatcher.jsx for the event wiring and the
 // "Notifications" tab in src/pages/Settings.jsx for the user controls.
 
+import { cloudWritesAllowed } from "./syncGate";
 import {
   collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, writeBatch,
 } from "firebase/firestore";
@@ -122,7 +123,7 @@ export function recordNotification({ category, title, body, url, refId }) {
   startHistorySync();
   const id = `${category || "alert"}_${refId != null ? refId : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`}`;
   const entry = { category: category || null, title, body: body || "", url: url || null, at: Date.now(), read: false };
-  if (firebaseEnabled) {
+  if (firebaseEnabled && cloudWritesAllowed()) {
     setDoc(doc(notificationsCollectionRef(), id), entry, { merge: true }).catch((err) =>
       console.warn("recordNotification failed:", err?.message || err)
     );

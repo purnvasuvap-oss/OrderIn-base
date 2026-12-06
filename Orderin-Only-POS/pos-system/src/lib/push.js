@@ -10,6 +10,7 @@
 
 import { getToken, deleteToken, onMessage } from "firebase/messaging";
 import { doc, setDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
+import { cloudWritesAllowed } from "./syncGate";
 import { db, RESTAURANT_ID, firebaseEnabled, getMessagingIfSupported, FCM_VAPID_KEY, messagingWorkerParams } from "./firebase";
 
 const DEVICE_ID_KEY = "orderin_pos_device_id";
@@ -44,7 +45,7 @@ export async function pushSupported() {
  * Returns the token string, or null if push isn't available/permitted here.
  */
 export async function registerPush({ employeeId, role } = {}) {
-  if (!firebaseEnabled) return null;
+  if (!firebaseEnabled || !cloudWritesAllowed()) return null;
   const messaging = await getMessagingIfSupported();
   if (!messaging) return null;
   if (!FCM_VAPID_KEY) {

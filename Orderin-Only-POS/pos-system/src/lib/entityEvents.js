@@ -24,4 +24,5 @@ export const ENTITY_EVENT = {
 // pull remote changes in realtime). Local-only stores (syncQueue,
 // syncConflicts, printJobs) are deliberately excluded — printJobs is tied to
 // a physical printer per device, and the other two are sync machinery, not data.
-export const REALTIME_STORES = Object.keys(ENTITY_EVENT);
+// `users` is device-local and never synced (TODO D5, see syncGate.js).
+export const REALTIME_STORES = Object.keys(ENTITY_EVENT).filter((s) => s !== STORES.users);

@@ -3,6 +3,7 @@ import { STORES, genId, getAll, getOne, putOne, removeOne } from "./db";
 import { firebaseEnabled, db as firestore, RESTAURANT_ID } from "./firebase";
 import { emit, EVENTS } from "./bus";
 import { ENTITY_EVENT } from "./entityEvents";
+import { cloudWritesAllowed, onCloudWritesChange, LOCAL_ONLY_STORES } from "./syncGate";
 
 let syncing = false;
 let lastSyncAt = null;
@@ -21,6 +22,8 @@ export function isOnline() {
 }
 
 export async function enqueueSync(entity, action, payload) {
+  // Device-local stores (login accounts) never go to Firestore (TODO D5).
+  if (LOCAL_ONLY_STORES.includes(entity)) return null;
   const item = {
     id: genId("sync"),
     entity,
@@ -134,13 +137,19 @@ async function resolveConflict(item, remote) {
 }
 
 export async function flushSyncQueue() {
-  if (!firebaseEnabled || !isOnline() || syncing) return;
+  // Nothing is written before a staff login on this device (TODO D5).
+  if (!firebaseEnabled || !cloudWritesAllowed() || !isOnline() || syncing) return;
   syncing = true;
   try {
     const now = Date.now();
     const queue = (await getAll(STORES.syncQueue)).filter((i) => i.status === "pending" && now >= (i.nextAttemptAt || 0));
 
     for (const item of queue) {
+      // Queued by an older version: login accounts stay on this device.
+      if (LOCAL_ONLY_STORES.includes(item.entity)) {
+        await removeOne(STORES.syncQueue, item.id);
+        continue;
+      }
       try {
         const ref = doc(firestore, "Restaurant", RESTAURANT_ID, item.entity, item.payload.id);
 
@@ -192,4 +201,6 @@ if (typeof window !== "undefined") {
   if (firebaseEnabled) {
     setInterval(flushSyncQueue, 15000);
   }
+  // Send what was queued before login as soon as someone logs in.
+  onCloudWritesChange((on) => { if (on) flushSyncQueue(); });
 }

@@ -3,6 +3,7 @@ import { getFirestore, doc, getDoc, setDoc } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { getMessaging, isSupported as isMessagingSupported } from "firebase/messaging";
 import { APP_ENV } from "../config/appEnv";
+import { cloudWritesAllowed } from "./syncGate";
 
 // Firebase project and restaurant come only from VITE_FIREBASE_* and
 // VITE_RESTAURANT_ID (config/appEnv.js). There is no built-in project or
@@ -54,7 +55,7 @@ export const getPosAuth = () => getAuth(app);
 // deliberately omitted: orderin_admin already treats a missing status as
 // "Off", so a brand-new restaurant stays inactive until an admin turns it on.
 export async function ensureRestaurantDoc() {
-  if (!firebaseEnabled) return;
+  if (!firebaseEnabled || !cloudWritesAllowed()) return;
   try {
     const ref = doc(db, "Restaurant", RESTAURANT_ID);
     const snap = await getDoc(ref);

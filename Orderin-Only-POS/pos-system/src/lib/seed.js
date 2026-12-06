@@ -29,12 +29,10 @@ async function doSeed() {
     const createdAt = Date.now();
     return { id: `usr_${u.username}`, ...u, passwordHash: await hashPassword(u.password), status: "active", createdAt, updatedAt: createdAt };
   }));
+  // The demo logins stay on this device only (IndexedDB), never in
+  // Firestore (TODO D5). Each device seeds its own; real staff use the
+  // restaurant's cloud logins (accessControl / auth-functions).
   await putMany(STORES.users, users);
-  // Push the default logins to Firestore immediately so a second device
-  // pulls these same accounts instead of independently reseeding its own —
-  // every other seeded store only reaches Firestore once a user edits it
-  // through the UI, but login accounts have no such natural first-edit step.
-  users.forEach((u) => enqueueSync(STORES.users, "put", u));
 
   const categories = [
     { id: "cat_starters", name: "Starters", sortOrder: 1 },
