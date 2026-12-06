@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { getDoc } from 'firebase/firestore';
 import Menu from '../Menu';
 
 const mockNavigate = vi.fn();
@@ -33,14 +34,18 @@ describe('Menu', () => {
     // The hero shows a time-of-day greeting — freeze the clock so it is stable.
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-02-01T10:00:00"));
-    const { asFragment } = renderMenu();
-    expect(asFragment()).toMatchSnapshot();
-    vi.useRealTimers();
+    try {
+      const { asFragment } = renderMenu();
+      expect(asFragment()).toMatchSnapshot();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('renders the hero title and the search box', () => {
+  it('renders the restaurant name from Firestore and the search box', async () => {
+    getDoc.mockResolvedValue({ exists: () => true, data: () => ({ Restaurant_name: 'Test Bistro' }) });
     renderMenu();
-    expect(screen.getByRole('heading', { name: 'Our Restaurant' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Test Bistro' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Search for dishes, cuisines...')).toBeInTheDocument();
   });
 

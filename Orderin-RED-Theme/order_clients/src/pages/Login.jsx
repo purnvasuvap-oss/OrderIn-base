@@ -3,8 +3,10 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { verifyMainLogin, getRestaurantStatus } from "../firebase";
 import "./Login.css";
+import useRestaurantName from "../hooks/useRestaurantName";
 
 export default function Login() {
+  const restaurantName = useRestaurantName();
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [restaurantStatus, setRestaurantStatus] = useState({ status: 'Unknown', allowed: true, daysLeft: null });
@@ -135,7 +137,7 @@ export default function Login() {
         <div className="login-auth-panel">
           <header className="sub-login-header">
             <p className="login-eyebrow">Restaurant Portal</p>
-            <h2 className="sub-restaurant-name">XYZ Restaurant</h2>
+            {restaurantName && <h2 className="sub-restaurant-name">{restaurantName}</h2>}
             <p className="sub-welcome-text">Welcome back</p>
           </header>
 

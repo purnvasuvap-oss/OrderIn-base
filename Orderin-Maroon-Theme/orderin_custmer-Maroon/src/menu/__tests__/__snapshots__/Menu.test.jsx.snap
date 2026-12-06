@@ -22,11 +22,6 @@ exports[`Menu > matches the snapshot 1`] = `
           >
             Good morning
           </p>
-          <h1
-            class="hero-title"
-          >
-            Our Restaurant
-          </h1>
         </div>
         <div
           class="hero-meta"

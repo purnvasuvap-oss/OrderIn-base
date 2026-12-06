@@ -118,47 +118,6 @@ exports[`ItemDetails > matches the snapshot 1`] = `
           class="section-divider"
         />
         <section
-          class="detail-section"
-        >
-          <h3
-            class="section-heading"
-          >
-            Customize
-          </h3>
-          <div
-            class="customize-groups"
-          >
-            <div
-              class="customize-group"
-            >
-              <p
-                class="customize-label"
-              >
-                Portion
-              </p>
-              <div
-                class="chip-row"
-              >
-                <button
-                  class="option-chip active"
-                  type="button"
-                >
-                  Regular
-                </button>
-                <button
-                  class="option-chip "
-                  type="button"
-                >
-                  Large
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-        <div
-          class="section-divider"
-        />
-        <section
           class="detail-section quantity-section-wrap"
         >
           <h3

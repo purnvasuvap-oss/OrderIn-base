@@ -49,6 +49,25 @@ describe('ItemDetails', () => {
     expect(asFragment()).toMatchSnapshot();
   });
 
+  it('offers no made-up customizations, rating or prep time for a plain item', () => {
+    renderDetails();
+    expect(screen.queryByRole('heading', { name: 'Customize' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Spice Level')).not.toBeInTheDocument();
+    expect(screen.queryByText('4.6')).not.toBeInTheDocument();
+    expect(screen.queryByText(/15–20 min/)).not.toBeInTheDocument();
+  });
+
+  it("shows the item's own customizations", () => {
+    mockLocation = {
+      state: { item: { ...item, customizations: [{ id: 'spice', label: 'Spice', options: ['Mild', 'Hot'] }] } },
+      pathname: '/item/dosa',
+      search: '',
+    };
+    renderDetails();
+    expect(screen.getByRole('heading', { name: 'Customize' })).toBeInTheDocument();
+    expect(screen.getByText('Spice')).toBeInTheDocument();
+  });
+
   it('renders the item title, description and total price from router state', () => {
     renderDetails();
     expect(screen.getByRole('heading', { name: 'Masala Dosa' })).toBeInTheDocument();

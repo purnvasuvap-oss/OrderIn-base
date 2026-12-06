@@ -1,31 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, LogOut } from "lucide-react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../firebase";
 import "./Header.css";
 import Notification from "./Notification";
-
-const RESTAURANT_ID = "orderin_restaurant_4";
-
-/** Restaurant name from its Firestore profile (falls back to "Restaurant"). */
-function useRestaurantName() {
-  const [name, setName] = useState("Restaurant");
-  useEffect(() => {
-    let alive = true;
-    getDoc(doc(db, "Restaurant", RESTAURANT_ID))
-      .then((snap) => {
-        const data = snap && typeof snap.exists === "function" && snap.exists() ? snap.data() : null;
-        const value = data && (data.name || data.restaurantName);
-        if (alive && value) setName(String(value));
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return name;
-}
+import useRestaurantName from "../hooks/useRestaurantName";
 
 /**
  * Top bar shown on every staff page (Maroon modern UI): logo, restaurant
@@ -63,7 +41,7 @@ export default function Header() {
 
         <div className="header-center">
           <span className="header-eyebrow">Restaurant console</span>
-          <h1 className="restaurant-name">{restaurantName}</h1>
+          {restaurantName && <h1 className="restaurant-name">{restaurantName}</h1>}
         </div>
 
         <div className="header-right">

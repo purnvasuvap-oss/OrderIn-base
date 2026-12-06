@@ -26,7 +26,6 @@ import {
   parsePriceValue,
   normalizeGroupOptions,
   getCustomizationGroups,
-  getDefaultsForCategory,
   buildSelectedOptions,
   sumOptionPrices,
   buildCartKey,
@@ -54,7 +53,7 @@ function ItemDetails() {
   // helper: normalize string for matching
   const normalizeString = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
-  const customizationGroups = item ? getCustomizationGroups(item, getDefaultsForCategory) : [];
+  const customizationGroups = item ? getCustomizationGroups(item) : [];
   const liveSelectedOptions = buildSelectedOptions(customizationGroups, customSelections);
 
   // Two selections are "the same line" only if every chosen option matches (order follows the group order, stable per item).
@@ -173,7 +172,7 @@ function ItemDetails() {
   // seed default customization selections once item is available
   useEffect(() => {
     if (!item) return;
-    const groups = getCustomizationGroups(item, getDefaultsForCategory);
+    const groups = getCustomizationGroups(item);
     setCustomSelections((prev) => {
       const next = { ...prev };
       groups.forEach((g) => {
@@ -416,37 +415,41 @@ function ItemDetails() {
             )}
           </section>
 
-          <div className="section-divider" />
+          {customizationGroups.length > 0 && (
+            <>
+            <div className="section-divider" />
 
-          <section className="detail-section">
-            <h3 className="section-heading">Customize</h3>
-            <div className="customize-groups">
-              {customizationGroups.map((group) => {
-                const options = normalizeGroupOptions(group.options);
-                return (
-                  <div className="customize-group" key={group.id || group.label}>
-                    <p className="customize-label">{group.label}</p>
-                    <div className="chip-row">
-                      {options.map((opt) => {
-                        const isActive = customSelections[group.id] === opt.label;
-                        return (
-                          <button
-                            type="button"
-                            key={opt.label}
-                            className={`option-chip ${isActive ? 'active' : ''}`}
-                            onClick={() => setCustomSelections((prev) => ({ ...prev, [group.id]: opt.label }))}
-                          >
-                            {opt.label}
-                            {opt.price > 0 && <span className="option-chip-price">+₹{opt.price}</span>}
-                          </button>
-                        );
-                      })}
+            <section className="detail-section">
+              <h3 className="section-heading">Customize</h3>
+              <div className="customize-groups">
+                {customizationGroups.map((group) => {
+                  const options = normalizeGroupOptions(group.options);
+                  return (
+                    <div className="customize-group" key={group.id || group.label}>
+                      <p className="customize-label">{group.label}</p>
+                      <div className="chip-row">
+                        {options.map((opt) => {
+                          const isActive = customSelections[group.id] === opt.label;
+                          return (
+                            <button
+                              type="button"
+                              key={opt.label}
+                              className={`option-chip ${isActive ? 'active' : ''}`}
+                              onClick={() => setCustomSelections((prev) => ({ ...prev, [group.id]: opt.label }))}
+                            >
+                              {opt.label}
+                              {opt.price > 0 && <span className="option-chip-price">+₹{opt.price}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+                  );
+                })}
+              </div>
+            </section>
+            </>
+          )}
 
           <div className="section-divider" />
 

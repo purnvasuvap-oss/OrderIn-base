@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
+import { pickRestaurantName } from "../hooks/useRestaurantProfile";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { menuStore } from "./menuStore";
 import "./Menu.css";
@@ -95,7 +96,7 @@ function Menu({ setIsLoading }) {
   const [adImageSrc, setAdImageSrc] = useState("");
   const adObjectUrlRef = useRef(null);
   const [fetchedProducts, setFetchedProducts] = useState([]);
-  const [restaurantName, setRestaurantName] = useState("Our Restaurant");
+  const [restaurantName, setRestaurantName] = useState("");
   const [activeOrder, setActiveOrder] = useState(null);
 
   const tableNumber = tableNumberFromHook || null;
@@ -106,8 +107,9 @@ function Menu({ setIsLoading }) {
     (async () => {
       try {
         const snap = await getDoc(doc(db, "Restaurant", DEFAULT_RESTAURANT_ID));
-        if (alive && snap.exists() && snap.data().name) {
-          setRestaurantName(snap.data().name);
+        const name = snap.exists() ? pickRestaurantName(snap.data()) : "";
+          if (alive && name) {
+            setRestaurantName(name);
         }
       } catch (e) {
         /* keep default name */
@@ -306,7 +308,7 @@ function Menu({ setIsLoading }) {
       <div className="hero-bar">
         <div className="hero-greeting">
           <p className="hero-eyebrow">{getGreeting()}</p>
-          <h1 className="hero-title">{restaurantName}</h1>
+          {restaurantName && <h1 className="hero-title">{restaurantName}</h1>}
         </div>
         <div className="hero-meta">
           {tableNumber && <span className="table-chip">Table {tableNumber}</span>}

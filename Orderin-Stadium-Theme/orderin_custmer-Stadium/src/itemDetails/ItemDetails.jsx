@@ -27,10 +27,9 @@ import "../utils/offerPricing.css";
 
 // Default customization groups shown when the item doesn't define its own.
 // Purely preferential (no price impact) — folded into the saved instructions.
-const DEFAULT_CUSTOMIZATIONS = [
-  { id: "spice", label: "Spice Level", options: ["Mild", "Medium", "Hot"] },
-  { id: "portion", label: "Portion", options: ["Regular", "Large"] },
-];
+// Only options the restaurant defined on the item are offered. Made-up
+// defaults (e.g. a "Large" portion at the regular price) are not shown.
+const DEFAULT_CUSTOMIZATIONS = [];
 
 function ItemDetails() {
   const location = useLocation();
@@ -324,9 +323,10 @@ function ItemDetails() {
 
   const totalPrice = (parseFloat(String(item.price || '').replace(/[^0-9.\-]/g, '')) * quantity).toFixed(2);
 
-  const rating = item.rating || 4.6;
+  // Only a real rating is shown; there is no made-up default.
+  const rating = Number(item.rating) > 0 ? Number(item.rating) : null;
   const reviewCount = item.reviewCount || item.ratingsCount || null;
-  const prepTime = item.prepTime || item.preparationTime || '15–20 min';
+  const prepTime = item.prepTime || item.preparationTime || '';
   const isBestseller = Boolean(item.bestseller || item.isBestseller);
   const isVeg = item.isVeg === true || (typeof item.dietType === 'string' && item.dietType.toLowerCase() === 'veg');
   const isNonVeg = item.isVeg === false || (typeof item.dietType === 'string' && item.dietType.toLowerCase() === 'non-veg');
@@ -396,15 +396,19 @@ function ItemDetails() {
         {linkCopied && <div className="link-toast"><Link2 size={13} /> Link copied</div>}
 
         <div className="hero-info-row">
-          <span className="hero-pill">
-            <Star size={13} className="pill-star" />
-            {rating.toFixed ? rating.toFixed(1) : rating}
-            {reviewCount ? <span className="pill-muted"> ({reviewCount})</span> : null}
-          </span>
-          <span className="hero-pill">
-            <Clock size={13} />
-            {prepTime}
-          </span>
+          {rating !== null && (
+            <span className="hero-pill">
+              <Star size={13} className="pill-star" />
+              {rating.toFixed(1)}
+              {reviewCount ? <span className="pill-muted"> ({reviewCount})</span> : null}
+            </span>
+          )}
+          {prepTime && (
+            <span className="hero-pill">
+              <Clock size={13} />
+              {prepTime}
+            </span>
+          )}
         </div>
       </div>
 
@@ -458,36 +462,40 @@ function ItemDetails() {
             )}
           </section>
 
-          <div className="section-divider" />
+          {customizationGroups.length > 0 && (
+            <>
+            <div className="section-divider" />
 
-          <section className="detail-section">
-            <h3 className="section-heading">Customize</h3>
-            <div className="customize-groups">
-              {customizationGroups.map((group) => {
-                const options = (group.options || []).map((o) => (typeof o === 'string' ? { label: o } : o));
-                return (
-                  <div className="customize-group" key={group.id || group.label}>
-                    <p className="customize-label">{group.label}</p>
-                    <div className="chip-row">
-                      {options.map((opt) => {
-                        const isActive = customSelections[group.id] === opt.label;
-                        return (
-                          <button
-                            type="button"
-                            key={opt.label}
-                            className={`option-chip ${isActive ? 'active' : ''}`}
-                            onClick={() => setCustomSelections((prev) => ({ ...prev, [group.id]: opt.label }))}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
+            <section className="detail-section">
+              <h3 className="section-heading">Customize</h3>
+              <div className="customize-groups">
+                {customizationGroups.map((group) => {
+                  const options = (group.options || []).map((o) => (typeof o === 'string' ? { label: o } : o));
+                  return (
+                    <div className="customize-group" key={group.id || group.label}>
+                      <p className="customize-label">{group.label}</p>
+                      <div className="chip-row">
+                        {options.map((opt) => {
+                          const isActive = customSelections[group.id] === opt.label;
+                          return (
+                            <button
+                              type="button"
+                              key={opt.label}
+                              className={`option-chip ${isActive ? 'active' : ''}`}
+                              onClick={() => setCustomSelections((prev) => ({ ...prev, [group.id]: opt.label }))}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+                  );
+                })}
+              </div>
+            </section>
+            </>
+          )}
 
           <div className="section-divider" />
 

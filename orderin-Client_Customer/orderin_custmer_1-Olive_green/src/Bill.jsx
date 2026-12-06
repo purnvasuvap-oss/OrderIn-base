@@ -9,6 +9,7 @@ import { useTableNumber } from "./hooks/useTableNumber";
 import "./Bill.css";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "./firebaseConfig";
+import { pickRestaurantName } from "./hooks/useRestaurantProfile";
 import { parseOrderTimestamp } from "./utils/orderDateTime";
 import { calculateBilling } from "./utils/billing";
 import { parsePriceValue } from "./utils/pricing";
@@ -18,7 +19,7 @@ function Bill() {
   const navigate = useNavigate();
   const { orderHistory } = useCart();
   const { getPathWithTable } = useTableNumber();
-  const [restaurantName, setRestaurantName] = useState("Our Restaurant");
+  const [restaurantName, setRestaurantName] = useState("");
   const [restaurantAddress, setRestaurantAddress] = useState("");
 
   useEffect(() => {
@@ -28,7 +29,8 @@ function Bill() {
         const snap = await getDoc(doc(db, "Restaurant", "orderin_restaurant_3"));
         if (alive && snap.exists()) {
           const data = snap.data();
-          if (data.name) setRestaurantName(data.name);
+          const name = pickRestaurantName(data);
+          if (name) setRestaurantName(name);
           if (data.address) setRestaurantAddress(data.address);
         }
       } catch (e) {
@@ -282,7 +284,7 @@ function Bill() {
     <div className="bill-container">
       <div className="bill-card" id="bill-content">
         <div className="receipt">
-          <div className="business">{restaurantName}</div>
+          {restaurantName && <div className="business">{restaurantName}</div>}
           {restaurantAddress && <div className="address small">{restaurantAddress}</div>}
           <div className="dotted" />
 

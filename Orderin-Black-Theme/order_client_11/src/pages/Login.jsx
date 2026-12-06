@@ -3,8 +3,10 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { verifyMainLogin, getRestaurantStatus } from "../firebase";
 import "./Login.css";
+import useRestaurantName from "../hooks/useRestaurantName";
 
 export default function Login() {
+  const restaurantName = useRestaurantName();
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [restaurantStatus, setRestaurantStatus] = useState({ status: 'Unknown', allowed: true, daysLeft: null });
@@ -91,8 +93,8 @@ export default function Login() {
       {/* Right content */}
       <main className="login-right">
         <header className="login-header">
-          <h2 className="restaurant-name">XYZ Restaurant</h2>
-          <p className="welcome-text">Welcome XYZ Restaurant</p>
+          {restaurantName && <h2 className="restaurant-name">{restaurantName}</h2>}
+          <p className="welcome-text">{restaurantName ? `Welcome to ${restaurantName}` : "Welcome"}</p>
         </header>
 
         <section className="login-card" aria-label="login form">

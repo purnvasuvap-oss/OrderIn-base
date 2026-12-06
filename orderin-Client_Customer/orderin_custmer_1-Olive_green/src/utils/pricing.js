@@ -40,11 +40,13 @@ export const getDefaultsForCategory = (category) => {
   return [{ id: "portion", label: "Portion", options: ["Regular", "Large"] }];
 };
 
-// item.customizations if present/non-empty, else the category-based fallback groups (always price 0).
-export const getCustomizationGroups = (item, getDefaultsForCategory) =>
+// The item's own customizations, or none. The category defaults above are no
+// longer offered automatically: they added options (e.g. a "Large" portion at
+// the regular price) that the restaurant never defined.
+export const getCustomizationGroups = (item) =>
   item?.customizations && Array.isArray(item.customizations) && item.customizations.length
     ? item.customizations
-    : getDefaultsForCategory(item?.category);
+    : [];
 
 // customSelections: { [groupId]: selectedOptionLabel } -> [{ group, label, price }]
 export const buildSelectedOptions = (groups, customSelections) =>
