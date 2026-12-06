@@ -1,17 +1,11 @@
+// GENERATED from firestore.indexes.json by scripts/sync-shared.js. Do not edit this copy.
+
 {
   "indexes": [],
   "fieldOverrides": [
-    {
-      "collectionGroup": "attendanceKioskCodes",
-      "fieldPath": "deleteAt",
-      "ttl": true,
-      "indexes": []
-    },
-    {
-      "collectionGroup": "attendanceKioskSessions",
-      "fieldPath": "deleteAt",
-      "ttl": true,
-      "indexes": []
-    }
+    { "collectionGroup": "authAttempts", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "counterCodes", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "attendanceKioskCodes", "fieldPath": "deleteAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "attendanceKioskSessions", "fieldPath": "deleteAt", "ttl": true, "indexes": [] }
   ]
 }

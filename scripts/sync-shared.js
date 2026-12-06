@@ -106,6 +106,9 @@ const COPIES = [
 // copy must be identical (whichever app deploys, the same rules ship).
 const RULES_APPS = [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin', 'Orderin-Only-POS/pos-system'];
 COPIES.push({ source: 'firestore.rules', targets: RULES_APPS.map((app) => `${app}/firestore.rules`) });
+// Indexes and auto-delete (TTL) rules: also one per Firebase project, so every
+// app deploys the same file and no deploy removes another app's settings.
+COPIES.push({ source: 'firestore.indexes.json', targets: RULES_APPS.map((app) => `${app}/firestore.indexes.json`) });
 
 const banner = (source) => {
   const text = `GENERATED from ${source} by scripts/sync-shared.js. Do not edit this copy.`;
