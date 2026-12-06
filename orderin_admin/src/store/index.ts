@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Restaurant, Transaction, Settlement, RestaurantStatus, PaymentEntry, PaymentMethod, TransactionStatus, SettlementPeriod, SettlementStatus, AccessRole, RestaurantAccessCredential } from '../types';
 import { db, app } from '../config/firebase';
+import { platformEarnings } from '../lib/platformEarnings';
 import { adminFirebaseAuthEnabled, listCredentials, setCredential, deleteCredential } from '../lib/adminAuth';
 import { selectOnlineTransactions } from './selectors';
 import { collection, getDocs, query, limit as fbLimit, doc, setDoc, updateDoc, getDoc, onSnapshot, deleteDoc } from 'firebase/firestore';
@@ -410,14 +411,10 @@ const buildTransactionsFromCustomers = (
         // orders put the restaurant share in `subtotal` and OrderIn's cut in `taxes`.
         const platformFee = toFiniteNumber(orderData.platformFee) ?? taxes;
         const restaurantReceivable = toFiniteNumber(orderData.restaurantAmount) ?? subtotal;
-        // Razorpay's fee (2% + 18% GST on it) only applies to online payments;
-        // cash and card at the counter never go through Razorpay.
-        const razorpayFee = paymentMethod === 'Online' ? restaurantReceivable * (0.02 + 0.18 * 0.02) : 0;
-        // Tax on the platform fee: what the bill recorded when the restaurant has
-        // one set (Admin > Platform fee); older orders keep the 18%-of-net estimate.
+        // GST-inclusive platform charge, minus Razorpay on online payments (lib/platformEarnings).
+        const paidTotal = razorpayAmount ?? toFiniteNumber(orderData.total) ?? restaurantReceivable + platformFee;
         const recordedFeeTax = toFiniteNumber(orderData.platformFeeTax) ?? toFiniteNumber(orderData.bill?.platformFeeTax);
-        const gst = recordedFeeTax != null && recordedFeeTax > 0 ? recordedFeeTax : 0.18 * Math.max(0, platformFee - razorpayFee);
-        const earnings = platformFee - gst;
+        const { razorpayFee, gst, earnings } = platformEarnings({ paymentMethod, paidTotal, platformFee, recordedFeeTax });
         const sourceOrderId = orderData.id || `order_${index}`;
 
         transactions.push({
