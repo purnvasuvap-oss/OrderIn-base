@@ -31,6 +31,8 @@ jobs:
         run: node scripts/sync-shared.js --check
       - name: Billing engine tests
         run: node --test shared/billing/
+      - name: Spelling (words list in cspell.json)
+        run: npx --yes cspell@8 --no-progress
 
   web-app:
     name: ${{ matrix.app }}
