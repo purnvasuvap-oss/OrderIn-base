@@ -15,7 +15,11 @@ export const LoginPage = () => {
   // Old mode: a build-time passcode (VITE_ADMIN_PASSCODE). With
   // VITE_ADMIN_AUTH=firebase the panel signs in with a Firebase Auth account
   // that has the admin claim instead (see lib/adminAuth.ts).
+  // The values come from .env.local (VITE_ADMIN_USERNAME / VITE_ADMIN_PASSCODE);
+  // the defaults below are the demo login for a fresh checkout.
   const ADMIN_PASSCODE = (import.meta.env.VITE_ADMIN_PASSCODE as string) || '123456789';
+  const ADMIN_USERNAME = String((import.meta.env.VITE_ADMIN_USERNAME as string) || 'admin').trim().toLowerCase();
+  const firebaseMode = adminFirebaseAuthEnabled();
 
   const enter = () => {
     sessionStorage.setItem('orderin_admin_auth', 'true');
@@ -39,8 +43,8 @@ export const LoginPage = () => {
       return;
     }
 
-    if (password !== ADMIN_PASSCODE) {
-      setError('Invalid password. Please enter the correct password.');
+    if (email.trim().toLowerCase() !== ADMIN_USERNAME || password !== ADMIN_PASSCODE) {
+      setError('Invalid username or password. Please try again.');
       return;
     }
 
@@ -291,7 +295,7 @@ export const LoginPage = () => {
                 alignItems: 'center',
                 gap: '0.5rem',
               }}>
-                <Mail size={16} /> Email Address
+                <Mail size={16} /> {firebaseMode ? 'Email Address' : 'Username'}
               </label>
               <div style={{
                 position: 'relative',
@@ -319,10 +323,11 @@ export const LoginPage = () => {
                   flexShrink: 0,
                 }} />
                 <input
-                  type="email"
+                  type={firebaseMode ? 'email' : 'text'}
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your user mail id"
+                  placeholder={firebaseMode ? 'Enter your user mail id' : 'Enter your username'}
                   style={{
                     width: '100%',
                     paddingLeft: '3rem',
