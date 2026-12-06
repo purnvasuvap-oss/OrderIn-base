@@ -133,3 +133,30 @@ deploy is needed.
 `beforeSignIn` runs after the diner has typed the SMS code, so it limits
 how often one number or one address can sign in. It cannot stop a text
 being sent. The console settings under "SMS abuse" stop that.
+
+## Admin panel passcode (TODO C7)
+
+The demo login (`admin` / `123456789`) stays. What changed is where it is
+checked:
+
+- **Recommended:** sign the admin in with a Firebase email and password
+  (`VITE_ADMIN_AUTH=firebase`, see AUTH_ROLLOUT.md step 3). Firebase Auth
+  has its own protection against guessing, and it is free. To keep the
+  passcode as an extra screen lock, also set `VITE_ADMIN_SCREEN_LOCK=on`.
+- **Passcode only:** build the panel with `VITE_ADMIN_PASSCODE_CHECK=server`
+  and leave `VITE_ADMIN_PASSCODE` unset. The panel then sends the username
+  and passcode to `adminPasscodeCheck` in auth-functions. That function
+  compares them with `ADMIN_USERNAME` and `ADMIN_PASSCODE` in
+  `auth-functions/.env` (defaults `admin` / `123456789`).
+
+Either way the server locks out after 5 wrong tries from one IP: 15
+minutes, then 1 hour, then 24 hours. Failures are logged as `login_failed`
+with `kind: admin_passcode` (see Docs/MONITORING.md).
+
+The passcode check grants no data access by itself. It only opens the
+panel's screens. After the Firestore rules are deployed, the panel's data
+needs the Firebase admin sign-in. Passcode-only mode is for before that.
+
+Without either setting, the panel keeps the old check inside the app. In
+that case the passcode is readable in the built files, and there is no
+lockout.

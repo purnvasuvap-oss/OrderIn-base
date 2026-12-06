@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
-import { auth } from '../config/firebase';
-import { adminFirebaseAuthEnabled, adminSignIn, NotAdminError } from '../lib/adminAuth';
+import { app, auth } from '../config/firebase';
+import {
+  adminFirebaseAuthEnabled, adminSignIn, NotAdminError,
+  adminPasscodeOnServer, adminScreenLockEnabled, checkAdminPasscode, passcodeErrorMessage,
+} from '../lib/adminAuth';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -11,6 +14,8 @@ export const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  // 'passcode': signed in with Firebase, now the extra screen lock (TODO C7).
+  const [step, setStep] = useState<'credentials' | 'passcode'>('credentials');
 
   // Old mode: a build-time passcode (VITE_ADMIN_PASSCODE). With
   // VITE_ADMIN_AUTH=firebase the panel signs in with a Firebase Auth account
@@ -33,10 +38,35 @@ export const LoginPage = () => {
     if (adminFirebaseAuthEnabled()) {
       setIsLoading(true);
       try {
+        if (step === 'passcode') {
+          if (await checkAdminPasscode(app, { passcode: password })) enter();
+          else setError('Wrong passcode. Please try again.');
+          return;
+        }
         await adminSignIn(auth, email, password);
+        if (adminScreenLockEnabled()) {
+          setStep('passcode');
+          setPassword('');
+          return;
+        }
         enter();
       } catch (err) {
-        setError(err instanceof NotAdminError ? err.message : 'Invalid email or password.');
+        if (step === 'passcode') setError(passcodeErrorMessage(err));
+        else setError(err instanceof NotAdminError ? err.message : 'Invalid email or password.');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    // Passcode mode, checked by the server with a lockout (TODO C7).
+    if (adminPasscodeOnServer()) {
+      setIsLoading(true);
+      try {
+        if (await checkAdminPasscode(app, { username: email, passcode: password })) enter();
+        else setError('Invalid username or password. Please try again.');
+      } catch (err) {
+        setError(passcodeErrorMessage(err));
       } finally {
         setIsLoading(false);
       }
@@ -279,6 +309,7 @@ export const LoginPage = () => {
             animation: 'slideInUp 0.9s ease',
           }}>
             {/* Email Field */}
+            {step === 'credentials' && (
             <div style={{
               display: 'flex',
               flexDirection: 'column',
@@ -345,6 +376,7 @@ export const LoginPage = () => {
                 />
               </div>
             </div>
+            )}
 
             {/* Password Field */}
             <div style={{
@@ -363,7 +395,7 @@ export const LoginPage = () => {
                 alignItems: 'center',
                 gap: '0.5rem',
               }}>
-                <Lock size={16} /> Password
+                <Lock size={16} /> {step === 'passcode' ? 'Admin passcode' : 'Password'}
               </label>
               <div style={{
                 position: 'relative',
@@ -397,7 +429,7 @@ export const LoginPage = () => {
                     setPassword(e.target.value);
                     setError('');
                   }}
-                  placeholder="Enter your password"
+                  placeholder={step === 'passcode' ? 'Enter the admin passcode' : 'Enter your password'}
                   style={{
                     width: '100%',
                     paddingLeft: '3rem',

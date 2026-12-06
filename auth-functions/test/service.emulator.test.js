@@ -179,3 +179,20 @@ test('POS employee login sync and password change', { skip }, async () => {
   await service.removeEmployeeLogin({ caller: manager, rid: RID, role: 'kitchenLogin', docId: 'E9' });
   assert.equal((await secure(RID, 'login__kitchenLogin__E9').get()).exists, false);
 });
+
+test('admin passcode is checked on the server with a lockout, and grants nothing (TODO C7)', { skip }, async () => {
+  clock += 3 * 24 * 60 * 60 * 1000;
+  const before = minted.length;
+  const check = (over) => service.adminPasscodeCheck({ username: 'admin', passcode: '123456789', ip: 'adm', ...over });
+  assert.deepEqual(await check(), { ok: true });
+  assert.deepEqual(await check({ username: ' ADMIN ' }), { ok: true });
+  assert.deepEqual(await check({ username: 'root' }), { ok: false });
+  for (let i = 0; i < 5; i += 1) assert.deepEqual(await check({ passcode: '000000000' }), { ok: false });
+  await rejects(check(), 'resource-exhausted');
+  assert.deepEqual(await check({ ip: 'elsewhere' }), { ok: true });
+  // Signed in as admin: passcode only, counted per account.
+  assert.deepEqual(await check({ caller: { admin: true, uid: 'a1' }, username: undefined }), { ok: true });
+  assert.deepEqual(await check({ caller: { admin: true, uid: 'a1' }, username: undefined, passcode: 'x' }), { ok: false });
+  assert.equal(minted.length, before);
+  assert.ok(logged.some((l) => l.data.kind === 'admin_passcode'));
+});

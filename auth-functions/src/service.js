@@ -126,7 +126,19 @@ function restaurantLoginAllowed(data, nowMs) {
 
 const SILENT_LOGGER = { warn() {} };
 
-function createAuthService({ db, FieldValue, mintToken, now = () => Date.now(), logger = SILENT_LOGGER }) {
+/**
+ * The admin panel's passcode (TODO C7), held by the server instead of the
+ * app bundle. ADMIN_USERNAME / ADMIN_PASSCODE in auth-functions/.env; the
+ * defaults are the intentional demo login (admin / 123456789).
+ */
+const adminPasscodeConfig = (env = process.env) => ({
+  username: String(env.ADMIN_USERNAME || 'admin').trim().toLowerCase(),
+  passcode: String(env.ADMIN_PASSCODE || '123456789'),
+});
+
+function createAuthService({
+  db, FieldValue, mintToken, now = () => Date.now(), logger = SILENT_LOGGER, adminPasscode = adminPasscodeConfig(),
+}) {
   const restRef = (rid) => db.collection('Restaurant').doc(rid);
   const secureCol = (rid) => restRef(rid).collection('secureCredentials');
   const legacyCol = (rid, name) => restRef(rid).collection('accessControl').doc('roles').collection(name);
@@ -431,6 +443,33 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now(), 
   }
 
   /** Lists logins and passcodes for one restaurant. Never returns a secret or hash. */
+  /**
+   * Checks the admin panel passcode on the server, with the same lockout as
+   * staff logins (TODO C7). Grants nothing: no token, no claim. It only
+   * tells the panel whether to open its screen.
+   * - Passcode mode (no Firebase admin sign-in): username + passcode.
+   * - Signed in as admin: passcode only, as an extra screen lock; the
+   *   counter is keyed on the admin's account.
+   */
+  async function adminPasscodeCheck({ caller, username, passcode, ip = 'unknown' }) {
+    const pin = str(passcode);
+    const who = caller?.admin === true ? `uid:${str(caller.uid || caller.sub)}` : `user:${lower(username)}`;
+    if (!pin || pin.length > 128 || who.length > 210) return { ok: false };
+    const keys = [
+      { key: `admin|ipuser|${who}|${ip}`, limit: MAX_FAILURES, clearOnSuccess: true },
+      { key: `admin|ip|${ip}`, limit: MAX_IP_FAILURES },
+    ];
+    await assertNotLocked(keys);
+    const nameOk = caller?.admin === true || plainEquals(lower(username), adminPasscode.username);
+    const ok = plainEquals(pin, adminPasscode.passcode) && nameOk;
+    if (!ok) {
+      await recordFailure(keys, { kind: 'admin_passcode', username: caller?.admin === true ? '(signed-in admin)' : lower(username), ip });
+      return { ok: false };
+    }
+    await clearFailures(keys);
+    return { ok: true };
+  }
+
   async function adminListCredentials({ caller, rid }) {
     requireAdmin(caller);
     await migrateRestaurant(rid);
@@ -506,6 +545,7 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now(), 
   return {
     staffSignIn,
     unlockSection,
+    adminPasscodeCheck,
     setLoginPassword,
     syncEmployeeLogin,
     removeEmployeeLogin,
@@ -519,6 +559,7 @@ function createAuthService({ db, FieldValue, mintToken, now = () => Date.now(), 
 
 module.exports = {
   createAuthService,
+  adminPasscodeConfig,
   AuthError,
   LOGIN_ROLES,
   UNMIGRATED_SECTIONS,

@@ -43,6 +43,35 @@ export async function adminSignIn(auth: Auth, email: string, password: string): 
 
 export const adminSignOut = (auth: Auth): Promise<void> => signOut(auth);
 
+/**
+ * Admin passcode checked by auth-functions (adminPasscodeCheck), with a
+ * lockout after wrong tries (TODO C7). VITE_ADMIN_PASSCODE_CHECK=server
+ * turns it on for passcode mode; the passcode then lives only in
+ * auth-functions/.env (ADMIN_PASSCODE), so leave VITE_ADMIN_PASSCODE unset.
+ */
+export const adminPasscodeOnServer = (): boolean =>
+  String(import.meta.env.VITE_ADMIN_PASSCODE_CHECK || '').trim().toLowerCase() === 'server';
+
+/**
+ * With Firebase admin sign-in, VITE_ADMIN_SCREEN_LOCK=on asks for the admin
+ * passcode as well, checked on the server (TODO C7).
+ */
+export const adminScreenLockEnabled = (): boolean =>
+  String(import.meta.env.VITE_ADMIN_SCREEN_LOCK || '').trim().toLowerCase() === 'on';
+
+/** True when the server accepts the passcode. Throws while locked out. */
+export async function checkAdminPasscode(app: FirebaseApp, input: { username?: string; passcode: string }): Promise<boolean> {
+  const result = await call<{ ok?: boolean }>(app, 'adminPasscodeCheck', input);
+  return result?.ok === true;
+}
+
+/** The message to show for a failed passcode check (lockout text comes from the server). */
+export const passcodeErrorMessage = (err: unknown): string => {
+  const e = err as { code?: string; message?: string } | null;
+  if (e?.code === 'functions/resource-exhausted' && e.message) return e.message;
+  return 'Could not check the passcode. Please try again.';
+};
+
 interface ServerCredential {
   id: string;
   kind: 'login' | 'section';
