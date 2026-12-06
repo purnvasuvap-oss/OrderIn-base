@@ -21,6 +21,32 @@ exports[`RestaurantsPage > matches the snapshot when there are no restaurants 1`
         >
           Manage and monitor all partner restaurants
         </p>
+        <button
+          style="margin-top: 1rem; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1rem; border-radius: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.15); color: white; font-weight: 700; cursor: pointer;"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-plus"
+            fill="none"
+            height="18"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="18"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M5 12h14"
+            />
+            <path
+              d="M12 5v14"
+            />
+          </svg>
+           Add restaurant
+        </button>
       </div>
       <div
         style="position: relative; animation: slideInUp 0.7s ease;"

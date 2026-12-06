@@ -4,12 +4,14 @@ import { AppLayout } from '../layouts/AppLayout';
 import { DataTable } from '../components/DataTable';
 import { Badge } from '../components/Badge';
 import { useNavigate } from 'react-router-dom';
-import { Search, ChevronRight } from 'lucide-react';
+import { Search, ChevronRight, Plus } from 'lucide-react';
+import { AddRestaurantModal } from '../components/AddRestaurantModal';
 
 export const RestaurantsPage = () => {
   const navigate = useNavigate();
   const { restaurants, searchQuery, getRestaurantTransactions, loadCustomerTransactions } = useAppStore();
   const [localSearch, setLocalSearch] = useState('');
+  const [adding, setAdding] = useState(false);
 
   // Debug: Log restaurants
   useEffect(() => {
@@ -152,7 +154,20 @@ export const RestaurantsPage = () => {
         }}>
           <h1 style={{ fontSize: '2.25rem', fontWeight: '900' }}>Restaurants</h1>
           <p style={{ color: 'rgba(255, 255, 255, 0.9)', marginTop: '0.5rem', fontSize: '1.125rem' }}>Manage and monitor all partner restaurants</p>
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            style={{ marginTop: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 1rem', borderRadius: '0.75rem', border: '1px solid rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.15)', color: 'white', fontWeight: 700, cursor: 'pointer' }}
+          >
+            <Plus size={18} /> Add restaurant
+          </button>
         </div>
+        <AddRestaurantModal
+          isOpen={adding}
+          onClose={() => setAdding(false)}
+          existingIds={restaurants.map((r) => r.id)}
+          onCreated={(id) => navigate(`/restaurants/${id}`)}
+        />
 
         <div style={{ position: 'relative', animation: 'slideInUp 0.7s ease' }}>
           <Search size={20} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#a855f7' }} />
