@@ -5,6 +5,7 @@ import { db, auth } from "../firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import { FiUser } from "react-icons/fi";
 import "./login.css";
+import { dinerOtpEnabled, normalizePhone, requireDinerSession } from "../utils/dinerAuth";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
 
@@ -209,7 +210,9 @@ const Login = () => {
     setIsLoading(true);
     setErrorMessage("");
     try {
-      const fullPhone = `${countryCode}${phone}`;
+      const fullPhone = normalizePhone(`${countryCode}${phone}`);
+      // VITE_DINER_AUTH=otp: OTP the first time, then a password (utils/dinerAuth.jsx).
+      if (dinerOtpEnabled() && !(await requireDinerSession({ auth, phone: fullPhone }))) return;
       const result = await saveUserToFirestore(fullPhone, username);
       if (result.success) {
         const user = { username, phone: fullPhone };

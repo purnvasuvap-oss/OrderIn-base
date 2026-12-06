@@ -7,7 +7,10 @@ import { useCart } from "../context/CartContext";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { menuStore } from "../menu/menuStore";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import { db } from "../firebaseConfig";
+import { db, auth } from "../firebaseConfig";
+import { signOut } from "firebase/auth";
+import DinerPasswordSection from "../components/DinerAuth/DinerPasswordSection";
+import { dinerOtpEnabled } from "../utils/dinerAuth";
 import "./Profile.css";
 import { getPlaceholder } from "../utils/placeholder";
 import { resolveImageUrl } from "../utils/storageResolver";
@@ -459,6 +462,7 @@ function Profile({ onBackClick, onCartClick }) {
   })();
 
   const handleLogout = () => {
+    if (dinerOtpEnabled()) signOut(auth).catch(() => {});
     // Only removing "user"/"cart" left behind cart_items, orderHistory,
     // and all the temp order-flow keys — the next person to log in on this
     // device would see the previous customer's cart/order data. Clear
@@ -683,6 +687,8 @@ function Profile({ onBackClick, onCartClick }) {
               </div>
             )}
           </div>
+
+          <DinerPasswordSection auth={auth} />
 
           <div className="account-card logout-card">
             <button className="account-card-trigger" onClick={() => toggleSection("logout")}>

@@ -1,0 +1,254 @@
+/**
+ * Diner sign-in: phone OTP the first time, then a password.
+ *
+ * Off until the build sets VITE_DINER_AUTH=otp (needs Phone and
+ * Email/Password sign-in turned on in the Firebase console; SMS is billed).
+ * Until then the login page keeps working as before (name + phone, no check).
+ *
+ * How it works: the first login on a phone number sends an OTP (Firebase
+ * Phone Auth). After that the diner picks a password, stored by Firebase
+ * Auth on the same account (linked as an email/password credential under a
+ * made-up address derived from the phone number; nobody is emailed). Later
+ * logins use the password; "Forgot password?" falls back to OTP.
+ * Firestore rules then let a diner reach only Restaurant/{id}/customers/{their phone}.
+ */
+import { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  EmailAuthProvider,
+  RecaptchaVerifier,
+  linkWithCredential,
+  signInWithEmailAndPassword,
+  signInWithPhoneNumber,
+  updatePassword,
+} from "firebase/auth";
+
+export const dinerOtpEnabled = () =>
+  String(import.meta.env?.VITE_DINER_AUTH || "").trim().toLowerCase() === "otp";
+
+/** "+91 98765-43210" -> "+919876543210" (E.164, also the customer doc ID). */
+export const normalizePhone = (value) => {
+  const s = String(value || "").trim();
+  const digits = s.replace(/\D/g, "");
+  return s.startsWith("+") ? `+${digits}` : digits;
+};
+
+/** The sign-in name Firebase stores the diner's password under. Never emailed. */
+export const passwordLoginEmail = (phone) => `p${normalizePhone(phone).replace(/\D/g, "")}@diners.orderin.invalid`;
+
+export const hasPassword = (user) =>
+  Boolean(user?.providerData?.some((p) => p?.providerId === "password"));
+
+export const MIN_PASSWORD = 6; // Firebase Auth's own minimum
+
+const AUTH_MESSAGES = {
+  "auth/invalid-credential": "Wrong password, or no password set yet. Use “Forgot password?” to log in with an OTP.",
+  "auth/wrong-password": "Wrong password. Use “Forgot password?” to log in with an OTP.",
+  "auth/user-not-found": "No password set yet for this number. Log in with an OTP first.",
+  "auth/invalid-verification-code": "That code is not right. Check the SMS and try again.",
+  "auth/code-expired": "That code has expired. Send a new one.",
+  "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
+  "auth/invalid-phone-number": "That phone number does not look right.",
+  "auth/weak-password": `Use at least ${MIN_PASSWORD} characters.`,
+  "auth/requires-recent-login": "For your safety, log out and log in again with an OTP, then change your password.",
+  "auth/credential-already-in-use": "This password login is already linked to another account.",
+};
+
+export const authMessage = (err) =>
+  AUTH_MESSAGES[err?.code] || "Something went wrong. Please try again.";
+
+/** Sets or changes the password of the signed-in diner. */
+export async function saveDinerPassword(user, password) {
+  if (String(password || "").length < MIN_PASSWORD) {
+    throw Object.assign(new Error("weak"), { code: "auth/weak-password" });
+  }
+  if (hasPassword(user)) {
+    await updatePassword(user, password);
+  } else {
+    await linkWithCredential(user, EmailAuthProvider.credential(passwordLoginEmail(user.phoneNumber), password));
+  }
+}
+
+const box = {
+  position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,0.55)",
+  display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+};
+const card = {
+  width: "100%", maxWidth: 360, background: "#fff", color: "#1f2937", borderRadius: 14,
+  padding: 20, boxShadow: "0 12px 40px rgba(0,0,0,0.3)", fontFamily: "inherit",
+};
+const input = {
+  width: "100%", boxSizing: "border-box", padding: "10px 12px", margin: "6px 0 12px",
+  border: "1px solid #d1d5db", borderRadius: 8, fontSize: 16,
+};
+const primary = {
+  width: "100%", padding: "11px 12px", border: "none", borderRadius: 8,
+  background: "#111827", color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer",
+};
+const link = { background: "none", border: "none", color: "#2563eb", padding: 0, cursor: "pointer", fontSize: 14 };
+
+/**
+ * The dialog. step: password -> (otp-send -> otp-code) -> set-password -> done.
+ * Exported for tests; use requireDinerSession() from pages.
+ */
+export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "password" }) {
+  const [step, setStep] = useState(startWith);
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const confirmation = useRef(null);
+  const verifier = useRef(null);
+  const recaptchaBox = useRef(null);
+
+  useEffect(() => () => {
+    try {
+      verifier.current?.clear();
+    } catch {
+      /* already gone */
+    }
+  }, []);
+
+  const run = async (fn) => {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+    } catch (err) {
+      setError(authMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loginWithPassword = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const cred = await signInWithEmailAndPassword(auth, passwordLoginEmail(phone), password);
+      if (cred.user.phoneNumber && cred.user.phoneNumber !== phone) {
+        throw Object.assign(new Error("mismatch"), { code: "auth/invalid-credential" });
+      }
+      onDone(cred.user);
+    });
+  };
+
+  const sendOtp = () => run(async () => {
+    if (!verifier.current) {
+      verifier.current = new RecaptchaVerifier(auth, recaptchaBox.current, { size: "invisible" });
+    }
+    confirmation.current = await signInWithPhoneNumber(auth, phone, verifier.current);
+    setStep("otp-code");
+  });
+
+  const confirmOtp = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const cred = await confirmation.current.confirm(code.trim());
+      setStep("set-password");
+      // Remember the user for the next step.
+      confirmation.current = { user: cred.user };
+    });
+  };
+
+  const savePassword = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const user = confirmation.current?.user || auth.currentUser;
+      await saveDinerPassword(user, newPassword);
+      onDone(user);
+    });
+  };
+
+  const skipPassword = () => onDone(confirmation.current?.user || auth.currentUser);
+
+  return (
+    <div style={box} role="dialog" aria-modal="true" aria-labelledby="diner-auth-title">
+      <div style={card}>
+        <h2 id="diner-auth-title" style={{ margin: "0 0 4px", fontSize: 20 }}>
+          {step === "set-password" ? "Set a password" : "Verify it's you"}
+        </h2>
+        <p style={{ margin: "0 0 14px", color: "#6b7280", fontSize: 14 }}>{phone}</p>
+
+        {step === "password" && (
+          <form onSubmit={loginWithPassword}>
+            <label htmlFor="diner-password" style={{ fontSize: 14 }}>Password</label>
+            <input id="diner-password" type="password" autoComplete="current-password" value={password}
+              onChange={(e) => setPassword(e.target.value)} style={input} autoFocus />
+            <button type="submit" style={primary} disabled={busy || !password}>{busy ? "Checking…" : "Log in"}</button>
+            <p style={{ margin: "14px 0 0", fontSize: 14 }}>
+              First time here, or forgot your password?{" "}
+              <button type="button" style={link} onClick={() => { setError(""); setStep("otp-send"); }}>Log in with an OTP</button>
+            </p>
+          </form>
+        )}
+
+        {step === "otp-send" && (
+          <div>
+            <p style={{ fontSize: 14, marginTop: 0 }}>We'll send a 6-digit code by SMS to this number.</p>
+            <button type="button" style={primary} disabled={busy} onClick={sendOtp}>{busy ? "Sending…" : "Send OTP"}</button>
+            <p style={{ margin: "14px 0 0", fontSize: 14 }}>
+              <button type="button" style={link} onClick={() => setStep("password")}>I have a password</button>
+            </p>
+          </div>
+        )}
+
+        {step === "otp-code" && (
+          <form onSubmit={confirmOtp}>
+            <label htmlFor="diner-otp" style={{ fontSize: 14 }}>Code from the SMS</label>
+            <input id="diner-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} style={input} autoFocus />
+            <button type="submit" style={primary} disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Verify"}</button>
+            <p style={{ margin: "14px 0 0", fontSize: 14 }}>
+              <button type="button" style={link} disabled={busy} onClick={sendOtp}>Send a new code</button>
+            </p>
+          </form>
+        )}
+
+        {step === "set-password" && (
+          <form onSubmit={savePassword}>
+            <p style={{ fontSize: 14, marginTop: 0 }}>Next time, log in with this password instead of an OTP.</p>
+            <label htmlFor="diner-new-password" style={{ fontSize: 14 }}>New password</label>
+            <input id="diner-new-password" type="password" autoComplete="new-password" value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)} style={input} autoFocus />
+            <button type="submit" style={primary} disabled={busy || newPassword.length < MIN_PASSWORD}>
+              {busy ? "Saving…" : "Save password"}
+            </button>
+            <p style={{ margin: "14px 0 0", fontSize: 14 }}>
+              <button type="button" style={link} onClick={skipPassword}>Skip for now</button>
+            </p>
+          </form>
+        )}
+
+        {error && <p role="alert" style={{ color: "#b91c1c", fontSize: 14, margin: "12px 0 0" }}>{error}</p>}
+        <div ref={recaptchaBox} />
+        {step !== "set-password" && (
+          <button type="button" onClick={onCancel} style={{ ...link, color: "#6b7280", marginTop: 14 }}>Cancel</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Makes sure this browser is signed in as the diner with this phone number,
+ * showing the dialog if needed. Resolves to the Firebase user, or null if
+ * the diner cancelled.
+ */
+export function requireDinerSession({ auth, phone }) {
+  const e164 = normalizePhone(phone);
+  if (auth.currentUser?.phoneNumber && auth.currentUser.phoneNumber === e164) {
+    return Promise.resolve(auth.currentUser);
+  }
+  return new Promise((resolve) => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const close = (user) => {
+      root.unmount();
+      host.remove();
+      resolve(user || null);
+    };
+    root.render(<DinerAuthDialog auth={auth} phone={e164} onDone={close} onCancel={() => close(null)} />);
+  });
+}
