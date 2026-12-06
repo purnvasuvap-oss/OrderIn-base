@@ -18,7 +18,7 @@ vi.mock("../src/firebase", () => ({
 const att = await import("../src/services/attendanceService");
 const staffSvc = await import("../src/services/staffService");
 
-const RID = "orderin_restuarant_6";
+const RID = "orderin_restaurant_6";
 const R = (...segments) => ["Restaurant", RID, ...segments].join("/");
 const RESTAURANT = { lat: 12.9716, lng: 77.5946 };
 const near = { lat: RESTAURANT.lat + 0.0003, lng: RESTAURANT.lng, accuracy: 20 };

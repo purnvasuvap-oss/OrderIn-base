@@ -98,7 +98,7 @@ function AwaitingConfirmation() {
       return () => clearInterval(timer);
     }
 
-    const customerRef = doc(db, "Restaurant", "orderin_restuarant_6", "customers", user.phone);
+    const customerRef = doc(db, "Restaurant", "orderin_restaurant_6", "customers", user.phone);
 
     unsubscribe = onSnapshot(customerRef, (snap) => {
       setIsInitialLoad(false);

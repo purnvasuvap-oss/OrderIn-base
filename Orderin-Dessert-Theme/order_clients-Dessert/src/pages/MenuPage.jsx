@@ -183,7 +183,7 @@ const MenuPage = () => {
       const menuCollection = collection(
         db,
         "Restaurant",
-        "orderin_restuarant_5",
+        "orderin_restaurant_5",
         "menu",
       );
       const results = await Promise.allSettled(
@@ -247,7 +247,7 @@ const MenuPage = () => {
         const menuCollection = collection(
           db,
           "Restaurant",
-          "orderin_restuarant_5",
+          "orderin_restaurant_5",
           "menu",
         );
         const menuSnapshot = await getDocs(menuCollection);
@@ -447,7 +447,7 @@ const MenuPage = () => {
       const menuCollection = collection(
         db,
         "Restaurant",
-        "orderin_restuarant_5",
+        "orderin_restaurant_5",
         "menu",
       );
       console.log("Menu collection:", menuCollection);
@@ -993,7 +993,7 @@ const MenuPage = () => {
         const menuCollection = collection(
           db,
           "Restaurant",
-          "orderin_restuarant_5",
+          "orderin_restaurant_5",
           "menu",
         );
         await deleteDoc(doc(menuCollection, itemToDelete.id));

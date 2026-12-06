@@ -91,7 +91,7 @@ Someone with owner access to the Firebase project `orderin-7f8bc` does this once
 
 - [ ] Orders as their own documents (`Restaurant/{id}/orders/{orderId}` with status, table and createdAt) instead of the `customers/{phone}.pastOrders` array (96 files depend on it). Staff query only today's open orders.
 - [ ] Merge the 7 forks into one codebase, with the theme as configuration (colours, fonts, logo, feature flags) loaded by restaurant ID. Today:
-  - Restaurant IDs are hard-coded (e.g. `orderin_restaurant_2` 20+ times in one app), with a misspelt family `orderin_restuarant_5/6/7`.
+  - Restaurant IDs are hard-coded (e.g. `orderin_restaurant_2` 20+ times in one app), with a misspelt family `orderin_restaurant_5/6/7`.
   - `Cart.jsx` exists in 7 different versions.
 - [ ] GST bill: GSTIN, CGST + SGST, sequential invoice number, SAC 996331, FSSAI number, WhatsApp/SMS link. Confirm rates with a CA. Later: e-invoice and Tally export.
 - [ ] Real variants and add-ons with price differences, keep selections on Cancel, and key cart lines by item + options.

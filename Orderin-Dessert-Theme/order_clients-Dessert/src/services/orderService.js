@@ -3,7 +3,7 @@ import { collection, getDocs, doc, updateDoc, getDoc, onSnapshot, runTransaction
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { deductInventoryForOrder } from "./menuInventoryService";
 
-const RESTAURANT_ID = "orderin_restuarant_5";
+const RESTAURANT_ID = "orderin_restaurant_5";
 
 /**
  * Get today's date at midnight (start of day) for comparison
@@ -359,7 +359,7 @@ export const isOrderWithinLast24Hours = (timestamp) => {
 
 /**
  * Fetch all orders from today for all customers
- * Path: /Restaurant/orderin_restuarant_5/customers/<phone_number>/pastOrders
+ * Path: /Restaurant/orderin_restaurant_5/customers/<phone_number>/pastOrders
  * Only returns orders placed today (today's date only)
  * Falls back to showing all orders if no timestamp present
  */

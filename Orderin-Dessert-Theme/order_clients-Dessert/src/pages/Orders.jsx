@@ -223,7 +223,7 @@ function Orders() {
         const menuRef = collection(
           db,
           "Restaurant",
-          "orderin_restuarant_5",
+          "orderin_restaurant_5",
           "menu",
         );
         const menuSnapshot = await getDocs(menuRef);

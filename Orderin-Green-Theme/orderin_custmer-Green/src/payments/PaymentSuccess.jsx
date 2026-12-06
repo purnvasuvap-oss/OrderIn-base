@@ -50,7 +50,7 @@ function PaymentSuccess() {
         }
 
         const phoneNumber = user.phone;
-        const customerRef = doc(db, "Restaurant", "orderin_restuarant_6", "customers", phoneNumber);
+        const customerRef = doc(db, "Restaurant", "orderin_restaurant_6", "customers", phoneNumber);
         const customerSnap = await getDoc(customerRef);
 
         if (customerSnap.exists()) {

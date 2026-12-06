@@ -57,7 +57,7 @@ Firestore Database
 ```json
 {
   "Restaurant": {
-    "orderin_restuarant_6": {
+    "orderin_restaurant_6": {
       "customers": {
         "9876543210": {
           "username": "John Doe",
@@ -188,7 +188,7 @@ To view your data:
 Before running Orders page, verify:
 
 - [ ] Firebase project is active and connected
-- [ ] Path exists: `Restaurant` → `orderin_restuarant_6` → `customers`
+- [ ] Path exists: `Restaurant` → `orderin_restaurant_6` → `customers`
 - [ ] At least 1 customer document exists (ID = phone number)
 - [ ] Customer document has `username` field
 - [ ] Customer document has `pastOrders` array (not null/empty)
@@ -204,7 +204,7 @@ Before running Orders page, verify:
 
 ### Issue: "Found 0 customer documents"
 **Check:**
-- Path is correct: `Restaurant/orderin_restuarant_6/customers`
+- Path is correct: `Restaurant/orderin_restaurant_6/customers`
 - Collection `customers` exists
 - At least 1 document exists in collection
 - Document IDs are phone numbers (strings)

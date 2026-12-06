@@ -113,7 +113,7 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
       const customerRef = doc(
         db,
         "Restaurant",
-        "orderin_restuarant_5",
+        "orderin_restaurant_5",
         "customers",
         phoneNumber,
       );

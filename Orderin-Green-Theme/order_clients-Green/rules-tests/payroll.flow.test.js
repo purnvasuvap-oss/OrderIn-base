@@ -15,7 +15,7 @@ vi.mock("../src/firebase", () => ({
 
 const pay = await import("../src/services/payrollService");
 
-const RID = "orderin_restuarant_6";
+const RID = "orderin_restaurant_6";
 const R = (...segments) => ["Restaurant", RID, ...segments].join("/");
 const MONTH = "2026-10";
 

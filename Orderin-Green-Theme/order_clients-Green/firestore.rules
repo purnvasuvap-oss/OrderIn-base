@@ -9,7 +9,7 @@ service cloud.firestore {
     // are still allow-all and would remove these protections.
 
     function isLockedAttendance(rid, coll) {
-      return rid == 'orderin_restuarant_6'
+      return rid == 'orderin_restaurant_6'
         && coll in ['attendance', 'attendanceConfig', 'attendanceKioskSessions', 'attendanceKioskCodes',
           'staffDevices', 'staffFaces', 'attendanceRequests',
           // Retired manager-scans-staff flow: locked shut.
@@ -17,7 +17,7 @@ service cloud.firestore {
     }
 
     function isPrivatePayrollCollection(rid, coll) {
-      return rid == 'orderin_restuarant_6'
+      return rid == 'orderin_restaurant_6'
         && coll in ['payrollRuns', 'payrollConfig', 'staffPayrollProfiles'];
     }
 
@@ -35,26 +35,26 @@ service cloud.firestore {
     // these paths are client-accessible. Do not store sensitive payroll data
     // here if server-enforced staff/admin identity is required.
     match /Restaurant/{rid}/payrollRuns/{runId} {
-      allow read, write: if rid == 'orderin_restuarant_6';
+      allow read, write: if rid == 'orderin_restaurant_6';
 
       match /rows/{staffId} {
-        allow read, write: if rid == 'orderin_restuarant_6';
+        allow read, write: if rid == 'orderin_restaurant_6';
       }
     }
 
     match /Restaurant/{rid}/payrollConfig/{docId} {
-      allow read, write: if rid == 'orderin_restuarant_6';
+      allow read, write: if rid == 'orderin_restaurant_6';
     }
 
     match /Restaurant/{rid}/staffPayrollProfiles/{staffId} {
-      allow read, write: if rid == 'orderin_restuarant_6';
+      allow read, write: if rid == 'orderin_restaurant_6';
 
       match /runs/{runId} {
-        allow read, write: if rid == 'orderin_restuarant_6';
+        allow read, write: if rid == 'orderin_restaurant_6';
       }
 
       match /salaryHistory/{historyId} {
-        allow read, write: if rid == 'orderin_restuarant_6';
+        allow read, write: if rid == 'orderin_restaurant_6';
       }
     }
 
@@ -77,7 +77,7 @@ service cloud.firestore {
     //   * no deletes; time edits need a correction reason.
 
     function greenDoc(coll, id) {
-      return /databases/$(database)/documents/Restaurant/orderin_restuarant_6/$(coll)/$(id);
+      return /databases/$(database)/documents/Restaurant/orderin_restaurant_6/$(coll)/$(id);
     }
 
     function staffIsActive(staffId) {
@@ -110,7 +110,7 @@ service cloud.firestore {
     }
 
     // ------------------------------- settings --------------------------------
-    match /Restaurant/orderin_restuarant_6/attendanceConfig/{docId} {
+    match /Restaurant/orderin_restaurant_6/attendanceConfig/{docId} {
       function validSettings(d) {
         return d.keys().hasOnly(['lat', 'lng', 'radiusMeters', 'maxAccuracyMeters', 'faceMatchThreshold', 'updatedAt'])
           && ((d.get('lat', null) == null && d.get('lng', null) == null)
@@ -126,7 +126,7 @@ service cloud.firestore {
     }
 
     // --------------------------- entrance display ----------------------------
-    match /Restaurant/orderin_restuarant_6/attendanceKioskSessions/{sessionId} {
+    match /Restaurant/orderin_restaurant_6/attendanceKioskSessions/{sessionId} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['active', 'startedBy', 'createdAt', 'expiresAt', 'deleteAt'])
         && request.resource.data.active == true
@@ -142,7 +142,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /Restaurant/orderin_restuarant_6/attendanceKioskCodes/{codeId} {
+    match /Restaurant/orderin_restaurant_6/attendanceKioskCodes/{codeId} {
       // get only: codes are fetched by the id in the scanned QR, never listed.
       allow get: if true;
       allow list: if false;
@@ -159,7 +159,7 @@ service cloud.firestore {
     }
 
     // ------------------------------ phones & faces ---------------------------
-    match /Restaurant/orderin_restuarant_6/staffDevices/{deviceId} {
+    match /Restaurant/orderin_restaurant_6/staffDevices/{deviceId} {
       function validRequest(d) {
         return d.keys().hasOnly(['staffId', 'staffName', 'staffRole', 'label', 'platform', 'publicKeyJwk', 'reason',
             'faceEmbedding', 'faceThumbnail', 'faceScores', 'consentAt', 'status', 'requestedAt', 'decidedBy', 'decidedAt'])
@@ -199,7 +199,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /Restaurant/orderin_restuarant_6/staffFaces/{staffId} {
+    match /Restaurant/orderin_restaurant_6/staffFaces/{staffId} {
       // Only written alongside the approval of a pending phone for this staff
       // member, copying that phone's enrolled face.
       function faceFromApproval(d) {
@@ -220,7 +220,7 @@ service cloud.firestore {
     }
 
     // --------------------------- manual attendance ---------------------------
-    match /Restaurant/orderin_restuarant_6/attendanceRequests/{requestId} {
+    match /Restaurant/orderin_restaurant_6/attendanceRequests/{requestId} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['type', 'staffId', 'staffName', 'staffRole', 'dateKey', 'inAt', 'outAt',
             'reason', 'status', 'createdAt', 'decidedBy', 'decidedAt', 'decisionNote'])
@@ -252,7 +252,7 @@ service cloud.firestore {
     }
 
     // ------------------------------- attendance ------------------------------
-    match /Restaurant/orderin_restuarant_6/attendance/{recordId} {
+    match /Restaurant/orderin_restaurant_6/attendance/{recordId} {
       function validAttendance(d) {
         return d.staffId is string && d.dateKey is string
           && recordId == d.dateKey + '_' + d.staffId

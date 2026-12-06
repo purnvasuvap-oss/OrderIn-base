@@ -22,7 +22,7 @@ import {
 } from "firebase/firestore";
 import bcrypt from "bcryptjs";
 
-const RESTAURANT_ID = "orderin_restuarant_6";
+const RESTAURANT_ID = "orderin_restaurant_6";
 export const STAFF_RESTAURANT_ID = RESTAURANT_ID;
 
 const staffCollectionRef = () => collection(db, "Restaurant", RESTAURANT_ID, "staff");

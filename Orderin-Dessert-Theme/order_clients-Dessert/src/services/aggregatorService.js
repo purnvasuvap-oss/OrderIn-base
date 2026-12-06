@@ -23,7 +23,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 
-export const RESTAURANT_ID = "orderin_restuarant_5";
+export const RESTAURANT_ID = "orderin_restaurant_5";
 
 export const PLATFORM_LABEL = { swiggy: "Swiggy", zomato: "Zomato" };
 

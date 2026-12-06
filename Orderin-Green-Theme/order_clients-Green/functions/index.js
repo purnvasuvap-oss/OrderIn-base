@@ -54,15 +54,15 @@ const getRazorpayKeySecret = () => firstUsableCredential(process.env.RAZORPAY_KE
 const RAZORPAY_SECRETS = { secrets: [RAZORPAY_KEY_SECRET_PARAM] };
 
 const ROUTE_LINKED_ACCOUNTS = {
-  orderin_restuarant_6: {
+  orderin_restaurant_6: {
     accountId: 'acc_SjLjWf24odYA9k',
     name: 'OrderIn-0',
   },
-  orderin_restuarant_6: {
+  orderin_restaurant_6: {
     accountId: 'acc_SjLoWPi1B6Ybxr',
     name: 'OrderIn-1',
   },
-  // orderin_restuarant_6:{
+  // orderin_restaurant_6:{
 
   // }
 };
@@ -239,9 +239,9 @@ const buildRazorpayReceipt = ({ receipt, restaurantId, orderId }) => {
     return rawReceipt;
   }
 
-  const restaurantCode = restaurantId === 'orderin_restuarant_6'
+  const restaurantCode = restaurantId === 'orderin_restaurant_6'
     ? 'r1'
-    : restaurantId === 'orderin_restuarant_6'
+    : restaurantId === 'orderin_restaurant_6'
       ? 'r2'
       : String(restaurantId || 'rx').replace(/[^a-zA-Z0-9_-]/g, '').slice(-8);
   const orderCode = String(orderId || 'order').replace(/[^a-zA-Z0-9_-]/g, '').slice(-16);
@@ -1035,7 +1035,7 @@ if (process.env.ENABLE_RAZORPAY_SETTLEMENT_SYNC === 'true') {
     .onRun(handleScheduledSettlementReconciliation);
 }
 
-const GREEN_RESTAURANT_ID = 'orderin_restuarant_6';
+const GREEN_RESTAURANT_ID = 'orderin_restaurant_6';
 const loginAttemptRef = (ip, purpose) => {
   const key = crypto.createHash('sha256').update(`${purpose}:${ip || 'unknown'}`).digest('hex');
   return admin.firestore()

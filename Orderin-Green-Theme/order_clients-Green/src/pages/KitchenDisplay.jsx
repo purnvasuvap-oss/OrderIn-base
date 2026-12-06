@@ -83,7 +83,7 @@ function KitchenDisplay() {
   useEffect(() => {
     const fetchMenuItems = async () => {
       try {
-        const menuRef = collection(db, "Restaurant", "orderin_restuarant_6", "menu");
+        const menuRef = collection(db, "Restaurant", "orderin_restaurant_6", "menu");
         const snapshot = await getDocs(menuRef);
         setMenuItems(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
       } catch (err) {

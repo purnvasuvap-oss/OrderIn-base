@@ -2,7 +2,7 @@
 import { collection, getDocs, doc, setDoc, updateDoc, addDoc, Timestamp, serverTimestamp, query, orderBy, limit } from "firebase/firestore";
 import { computeExpiryPlan, getBatchExpiryState, normalizeSpan, addSpan, toDate as toExpiryDate, EXPIRY_STATUS } from "../utils/expiryRules";
 
-export const RESTAURANT_PATH = "Restaurant/orderin_restuarant_5";
+export const RESTAURANT_PATH = "Restaurant/orderin_restaurant_5";
 
 /**
  * Add a new batch to an inventory item

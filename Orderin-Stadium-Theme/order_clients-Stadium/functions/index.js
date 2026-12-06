@@ -53,15 +53,15 @@ const getRazorpayKeySecret = () => firstUsableCredential(process.env.RAZORPAY_KE
 const RAZORPAY_SECRETS = { secrets: [RAZORPAY_KEY_SECRET_PARAM] };
 
 const ROUTE_LINKED_ACCOUNTS = {
-  orderin_restuarant_7: {
+  orderin_restaurant_7: {
     accountId: 'acc_SjLjWf24odYA9k',
     name: 'OrderIn-0',
   },
-  orderin_restuarant_7: {
+  orderin_restaurant_7: {
     accountId: 'acc_SjLoWPi1B6Ybxr',
     name: 'OrderIn-1',
   },
-  // orderin_restuarant_7:{
+  // orderin_restaurant_7:{
 
   // }
 };
@@ -238,9 +238,9 @@ const buildRazorpayReceipt = ({ receipt, restaurantId, orderId }) => {
     return rawReceipt;
   }
 
-  const restaurantCode = restaurantId === 'orderin_restuarant_7'
+  const restaurantCode = restaurantId === 'orderin_restaurant_7'
     ? 'r1'
-    : restaurantId === 'orderin_restuarant_7'
+    : restaurantId === 'orderin_restaurant_7'
       ? 'r2'
       : String(restaurantId || 'rx').replace(/[^a-zA-Z0-9_-]/g, '').slice(-8);
   const orderCode = String(orderId || 'order').replace(/[^a-zA-Z0-9_-]/g, '').slice(-16);

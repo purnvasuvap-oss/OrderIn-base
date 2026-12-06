@@ -30,7 +30,7 @@ function Cart({ onBackClick }) {
     const u = JSON.parse(stored);
     if (!u || !u.phone) return;
 
-    const customerRef = doc(db, "Restaurant", "orderin_restuarant_5", "customers", u.phone);
+    const customerRef = doc(db, "Restaurant", "orderin_restaurant_5", "customers", u.phone);
     unsub = onSnapshot(customerRef, (snap) => {
       if (!snap.exists()) {
         setOrderHistory([]);

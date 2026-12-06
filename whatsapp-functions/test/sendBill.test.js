@@ -37,7 +37,7 @@ test('rejects bad input', () => {
   assert.match(validateRequest({ ...req, phone: '98765' }), /phone/);
   assert.match(validateRequest({ ...req, orderId: '' }), /orderId/);
   assert.strictEqual(validateRequest(req), '');
-  assert.strictEqual(validateRequest({ ...req, restaurantId: 'orderin_restuarant_5' }), '');
+  assert.strictEqual(validateRequest({ ...req, restaurantId: 'orderin_restaurant_5' }), '');
 });
 
 test('sends a paid order and records it', async () => {

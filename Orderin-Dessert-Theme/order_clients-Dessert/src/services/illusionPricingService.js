@@ -2,7 +2,7 @@
 import { db } from "../firebase";
 import { collection, getDocs, addDoc, Timestamp } from "firebase/firestore";
 
-const RESTAURANT_ID = "orderin_restuarant_5";
+const RESTAURANT_ID = "orderin_restaurant_5";
 
 const menuRef = () => collection(db, "Restaurant", RESTAURANT_ID, "menu");
 const promotionsRef = () => collection(db, "Restaurant", RESTAURANT_ID, "promotions");

@@ -242,7 +242,7 @@ Time: 2:30 PM  ← formatTime() output
 
 ## Firebase Query Path
 
-**Read from:** `/Restaurant/orderin_restuarant_6/customers/{phoneNumber}/pastOrders`
+**Read from:** `/Restaurant/orderin_restaurant_6/customers/{phoneNumber}/pastOrders`
 
 **Fields used:**
 - `timestamp` - Order placement timestamp

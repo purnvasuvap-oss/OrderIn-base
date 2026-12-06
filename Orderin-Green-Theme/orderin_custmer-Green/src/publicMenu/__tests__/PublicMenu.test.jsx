@@ -8,7 +8,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => mockNavigate };
 });
-vi.mock('../../config/restaurant', () => ({ resolveRestaurantId: () => 'orderin_restuarant_6' }));
+vi.mock('../../config/restaurant', () => ({ resolveRestaurantId: () => 'orderin_restaurant_6' }));
 vi.mock('../../context/CartContext', () => ({ useCart: () => ({ addToCart: vi.fn() }) }));
 // react-pageflip does not work under jsdom — stub the book shell.
 vi.mock('../BookLayout', () => ({

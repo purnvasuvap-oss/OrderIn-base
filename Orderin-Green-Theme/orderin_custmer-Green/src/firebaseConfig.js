@@ -84,7 +84,7 @@ export const db = getFirestore(app);
 // Menu.jsx, etc. all hardcode "orderin_restaurant_6" directly for orders/menu/
 // customers). Keep this in sync with those — a mismatch here silently breaks
 // the accepting-orders popup/gate with no visible error.
-const RESTAURANT_ID = "orderin_restuarant_6";
+const RESTAURANT_ID = "orderin_restaurant_6";
 
 // Live-subscribe to whether the restaurant is currently accepting new orders.
 // Reads Restaurant/{RESTAURANT_ID}.acceptingOrders — the same field the admin
