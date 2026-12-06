@@ -1,7 +1,9 @@
 ﻿import { db } from "../firebase";
-import { doc, getDoc, updateDoc, arrayUnion, Timestamp } from "firebase/firestore";
+import { doc, runTransaction, arrayUnion, Timestamp } from "firebase/firestore";
+import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { roundStock, stockNumber } from "../utils/stockQuantity";
 
-const RESTAURANT_PATH = "Restaurant/orderin_restaurant_6";
+const RESTAURANT_PATH = `Restaurant/${APP_RESTAURANT_ID}`;
 
 /**
  * Mirrors Inventory.jsx's own updateStatusBasedOnQuantity so recipe-driven
@@ -30,30 +32,30 @@ const statusForQuantity = (quantity, thresholdLow, thresholdVeryLow) => {
 const deductIngredient = async (inventoryItemName, neededQty) => {
   try {
     const itemRef = doc(db, RESTAURANT_PATH, "inventory", inventoryItemName);
-    const snap = await getDoc(itemRef);
-    if (!snap.exists()) {
-      console.warn(`Recipe deduction: inventory item "${inventoryItemName}" not found — skipping.`);
-      return null;
-    }
-
-    const item = snap.data();
-    const currentQty = parseFloat(String(item.quantity || "0").split(" ")[0]) || 0;
-    const newQty = Math.max(0, currentQty - neededQty);
-    const newStatus = statusForQuantity(newQty, item.thresholdLow, item.thresholdVeryLow);
-    const unit = item.unit || "";
-
-    await updateDoc(itemRef, {
-      quantity: `${newQty} ${unit}`.trim(),
-      status: newStatus,
-      updatedAt: Timestamp.now(),
-      actions: arrayUnion({
-        type: "recipe-deduct",
-        quantity: neededQty,
-        timestamp: Timestamp.now(),
-      }),
+    // One transaction per ingredient: concurrent orders can't lose a deduction.
+    const result = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(itemRef);
+      if (!snap.exists()) return null;
+      const item = snap.data();
+      const newQty = roundStock(Math.max(0, stockNumber(item.quantity) - neededQty));
+      const unit = item.unit || "";
+      tx.update(itemRef, {
+        quantity: newQty,
+        unit,
+        status: statusForQuantity(newQty, item.thresholdLow, item.thresholdVeryLow),
+        updatedAt: Timestamp.now(),
+        actions: arrayUnion({
+          type: "recipe-deduct",
+          quantity: neededQty,
+          timestamp: Timestamp.now(),
+        }),
+      });
+      return { itemName: inventoryItemName, deducted: neededQty, unit, newQty };
     });
-
-    return { itemName: inventoryItemName, deducted: neededQty, unit, newQty };
+    if (!result) {
+      console.warn(`Recipe deduction: inventory item "${inventoryItemName}" not found — skipping.`);
+    }
+    return result;
   } catch (error) {
     console.error(`Recipe deduction failed for "${inventoryItemName}":`, error);
     return null;

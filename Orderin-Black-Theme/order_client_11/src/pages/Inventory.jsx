@@ -24,6 +24,7 @@ import {
 } from "../services/inventoryBatchService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
+import { formatStock, roundStock, stockNumber, stockUnit } from "../utils/stockQuantity";
 
 const NEW_OPTION_VALUE = "__new__";
 const isItemActive = (item) => !item.itemStatus || item.itemStatus === "active";
@@ -483,7 +484,7 @@ function App() {
     try {
       if (!isNewItem) {
         const existingItem = selectedExistingItem;
-        const currentQty = parseFloat(existingItem.quantity.split(" ")[0]);
+        const currentQty = stockNumber(existingItem.quantity);
         let newQty;
         if (selectedAction === "take") {
           if (qty > currentQty) {
@@ -505,7 +506,7 @@ function App() {
           rotFields.shelfLifeDays = expiryPlan.shelfLifeDays;
         }
         await updateDoc(itemDocRef, {
-          quantity: `${newQty} ${existingItem.unit}`,
+          quantity: roundStock(newQty), unit: stockUnit(existingItem),
           status: newStatus,
           updatedAt: Timestamp.now(),
           actions: arrayUnion({ type: selectedAction, quantity: qty, timestamp: Timestamp.now() }),
@@ -550,7 +551,7 @@ function App() {
         const newItem = {
           name: itemName,
           itemCategory: category,
-          quantity: `${qty} ${finalUnit}`,
+          quantity: roundStock(qty),
           unit: finalUnit,
           status: updateStatusBasedOnQuantity(qty, 0, 0),
           thresholdLow: 0,
@@ -621,7 +622,7 @@ function App() {
 
     const inventoryCollection = collection(db, "Restaurant", APP_RESTAURANT_ID, "inventory");
     const itemDocRef = doc(inventoryCollection, item.id);
-    const currentQty = parseFloat(item.quantity.split(" ")[0]);
+    const currentQty = stockNumber(item.quantity);
     const newStatus = updateStatusBasedOnQuantity(currentQty, low, veryLow);
 
     try {
@@ -830,7 +831,7 @@ function App() {
                 <tr key={item.id || i} className={item.rotBand === ROT_BANDS.RED ? "Inventory-row-verylow" : (item.status === "Very Low" ? "Inventory-row-verylow" : "")}>
                   <td data-label="Item Name">{item.name}</td>
                   <td data-label="Category">{item.itemCategory}</td>
-                  <td data-label="Quantity">{item.quantity}</td>
+                  <td data-label="Quantity">{formatStock(item)}</td>
                   <td data-label="Storage">{item.locationOfStorage}</td>
                   <td data-label="Status">{getStatusIcon(item.status)}</td>
                   <td><RotBadge rotIndex={item.rotIndex} rotBand={item.rotBand} /></td>
@@ -1064,7 +1065,7 @@ function App() {
 
               {selectedAlertItem && (
                 <p className="Inventory-alert-unit-note">
-                  Unit: <strong>{alertUnit || "—"}</strong> · Current quantity: <strong>{selectedAlertItem.quantity}</strong>
+                  Unit: <strong>{alertUnit || "—"}</strong> · Current quantity: <strong>{formatStock(selectedAlertItem)}</strong>
                 </p>
               )}
 

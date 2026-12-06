@@ -5,9 +5,10 @@
 // dish consumes) and deducts that stock automatically when an order for the
 // dish is confirmed.
 import { db } from "../firebase";
-import { collection, doc, getDoc, getDocs, updateDoc, arrayUnion, Timestamp } from "firebase/firestore";
+import { collection, doc, getDocs, runTransaction, arrayUnion, Timestamp } from "firebase/firestore";
 import { consumeFromBatches, recordInventoryAction } from "./inventoryBatchService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { roundStock, stockNumber } from "../utils/stockQuantity";
 
 const RESTAURANT_ID = APP_RESTAURANT_ID;
 const menuCollectionRef = () => collection(db, "Restaurant", RESTAURANT_ID, "menu");
@@ -73,22 +74,26 @@ export const deductInventoryForOrder = async (orderItems) => {
   for (const [inventoryItemId, qtyNeeded] of consumption.entries()) {
     try {
       const inventoryDocRef = doc(inventoryCollectionRef(), inventoryItemId);
-      const snap = await getDoc(inventoryDocRef);
-      if (!snap.exists()) {
+      // Read and write in one transaction so two orders deducting the same
+      // ingredient at once can't overwrite each other's change.
+      const existing = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(inventoryDocRef);
+        if (!snap.exists()) return null;
+        const data = snap.data();
+        const newQty = Math.max(0, stockNumber(data.quantity) - qtyNeeded);
+        tx.update(inventoryDocRef, {
+          quantity: roundStock(newQty),
+          unit: data.unit || "",
+          status: statusForQuantity(newQty, data.thresholdLow, data.thresholdVeryLow),
+          updatedAt: Timestamp.now(),
+          actions: arrayUnion({ type: "take", quantity: qtyNeeded, timestamp: Timestamp.now(), source: "order" }),
+        });
+        return data;
+      });
+      if (!existing) {
         console.warn(`deductInventoryForOrder: inventory item "${inventoryItemId}" not found — skipping`);
         continue;
       }
-      const existing = snap.data();
-      const currentQty = parseFloat(String(existing.quantity).split(" ")[0]) || 0;
-      const newQty = Math.max(0, currentQty - qtyNeeded);
-      const newStatus = statusForQuantity(newQty, existing.thresholdLow, existing.thresholdVeryLow);
-
-      await updateDoc(inventoryDocRef, {
-        quantity: `${newQty} ${existing.unit}`,
-        status: newStatus,
-        updatedAt: Timestamp.now(),
-        actions: arrayUnion({ type: "take", quantity: qtyNeeded, timestamp: Timestamp.now(), source: "order" }),
-      });
 
       try {
         await consumeFromBatches(inventoryItemId, qtyNeeded);

@@ -947,7 +947,14 @@ export const acceptOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RE
   try {
     await mutateOrderByIdOrIndex(phoneNumber, orderIdOrIndex, restaurantId, (order) => {
       order.status = "Preparing";
-      acceptedItems = order.items;
+      // Claim the stock deduction in the same transaction, so an order is
+      // only ever deducted once even if it is accepted twice.
+      acceptedItems = null;
+      if (!order.inventoryDeducted) {
+        order.inventoryDeducted = true;
+        order.inventoryDeductedAt = new Date().toISOString();
+        acceptedItems = order.items;
+      }
     });
   } catch (error) {
     console.error("Error accepting order:", error);

@@ -946,14 +946,23 @@ export const updateOrderStatus = async (phoneNumber, orderIdOrIndex, newStatus, 
  * the Pending queue waiting on a restaurant decision.
  */
 export const acceptOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RESTAURANT_ID) => {
+  // Returns true when this call claimed the stock deduction for the order.
+  let claimedDeduction = false;
   try {
     await mutateOrderByIdOrIndex(phoneNumber, orderIdOrIndex, restaurantId, (order) => {
       order.status = "Preparing";
+      // Claimed in the same transaction, so an order is only deducted once.
+      claimedDeduction = !order.inventoryDeducted;
+      if (claimedDeduction) {
+        order.inventoryDeducted = true;
+        order.inventoryDeductedAt = new Date().toISOString();
+      }
     });
   } catch (error) {
     console.error("Error accepting order:", error);
     throw error;
   }
+  return claimedDeduction;
 };
 
 /**
@@ -968,9 +977,10 @@ export const acceptOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RE
  * secondary stock-bookkeeping problem.
  */
 export const acceptOrderAndDeduct = async (order, menuItemsByName, restaurantId = RESTAURANT_ID) => {
-  await acceptOrder(order.phoneNumber, order.id, restaurantId);
+  const claimed = await acceptOrder(order.phoneNumber, order.id, restaurantId);
 
   let deductionSummary = [];
+  if (!claimed) return { deductionSummary };
   try {
     deductionSummary = await deductInventoryForOrderItems(order.items, menuItemsByName);
   } catch (error) {

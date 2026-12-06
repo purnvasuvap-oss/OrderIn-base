@@ -157,6 +157,8 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
         totalCost: totalCost,
         amount: totalCost,
         source: "staff",
+        // Stock is deducted right below when the order is created.
+        inventoryDeducted: true,
         platformFee: 0,
         restaurantAmount: totalCost,
         bill: { lines: bill.lines, currency: bill.currency },

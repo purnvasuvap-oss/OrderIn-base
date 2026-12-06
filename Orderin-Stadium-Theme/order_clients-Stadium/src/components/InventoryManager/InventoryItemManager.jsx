@@ -3,6 +3,7 @@ import { PauseCircle, PlayCircle, Trash2, LayoutGrid, List, Package, X } from "l
 import "./InventoryItemManager.css";
 import { pauseItems, continueItems, softDeleteItems } from "../../services/inventoryStatusService";
 import notify from "../../utils/notify";
+import { formatStock } from "../../utils/stockQuantity";
 
 const STATUS_LABEL = { active: "Active", paused: "Paused", deleted: "Deleted" };
 const ACTION_LABEL = { pause: "Pause", continue: "Continue", delete: "Delete" };
@@ -187,7 +188,7 @@ const InventoryItemManager = ({ items, onChanged }) => {
                     <Package size={14} className="ItemManager-row-icon" />
                     <span className="ItemManager-row-name">{item.name}</span>
                     <span className="ItemManager-row-cat">{item.itemCategory}</span>
-                    <span className="ItemManager-row-qty">{item.quantity}</span>
+                    <span className="ItemManager-row-qty">{formatStock(item)}</span>
                     <span className={`ItemManager-badge ItemManager-badge-${status}`}>{STATUS_LABEL[status]}</span>
                   </div>
                   <div className="ItemManager-row-actions">

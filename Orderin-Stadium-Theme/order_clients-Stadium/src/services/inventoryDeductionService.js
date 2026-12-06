@@ -11,6 +11,7 @@ import { db } from "../firebase";
 import { collection, doc, getDocs, runTransaction, arrayUnion, Timestamp } from "firebase/firestore";
 import { RESTAURANT_PATH, consumeFromBatches, recordInventoryAction } from "./inventoryBatchService";
 import { computeIngredientUsage, normalizeName } from "../utils/expiryOffers";
+import { roundStock } from "../utils/stockQuantity";
 
 const MENU_CACHE_MS = 60 * 1000;
 let menuCache = { at: 0, items: null };
@@ -78,7 +79,8 @@ export const deductInventoryForOrder = async (order) => {
           unit = data.unit || unit || "";
           left = Math.max(0, Math.round((parseQty(data.quantity) - use.qty) * 1000) / 1000);
           tx.update(ref, {
-            quantity: `${left} ${unit}`.trim(),
+            quantity: roundStock(left),
+            unit,
             status: statusFor(left, data.thresholdLow, data.thresholdVeryLow),
             updatedAt: Timestamp.now(),
             actions: arrayUnion({

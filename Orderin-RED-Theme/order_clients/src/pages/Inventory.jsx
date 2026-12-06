@@ -27,6 +27,7 @@ import {
 } from "../services/inventoryBatchService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
+import { formatStock, roundStock, stockNumber, stockUnit } from "../utils/stockQuantity";
 
 const isItemActive = (item) => !item.itemStatus || item.itemStatus === "active";
 
@@ -613,7 +614,7 @@ function App() {
                   <tr key={i} className={item.rotBand === ROT_BANDS.RED ? "Inventory-row-verylow" : (item.status === "Very Low" ? "Inventory-row-verylow" : "")}>
                     <td>{item.name}</td>
                     <td>{item.itemCategory}</td>
-                    <td>{item.quantity}</td>
+                    <td>{formatStock(item)}</td>
                     <td>{item.locationOfStorage}</td>
                     <td>{getStatusIcon(item.status)}</td>
                     <td><RotBadge rotIndex={item.rotIndex} rotBand={item.rotBand} /></td>
@@ -890,7 +891,7 @@ function App() {
                     const existingSnapshot = await getDocs(inventoryCollection);
                     const existingItem = existingSnapshot.docs.find(d => d.id === itemNameValue)?.data();
                     if (!existingItem) { notify("Item not found."); return; }
-                    const currentQty = parseFloat(existingItem.quantity.split(' ')[0]);
+                    const currentQty = stockNumber(existingItem.quantity);
                     if (qty > currentQty) { notify("Not enough stock available."); return; }
                     if (takeOutBatches.length > 0 && selectedBatchIds.length === 0) {
                       notify("Please select at least one batch to take stock from."); return;
@@ -898,7 +899,7 @@ function App() {
                     const newQty = currentQty - qty;
                     const newStatus = updateStatusBasedOnQuantity(newQty, existingItem.thresholdLow, existingItem.thresholdVeryLow);
                     await updateDoc(itemDocRef, {
-                      quantity: `${newQty} ${existingItem.unit}`, status: newStatus,
+                      quantity: roundStock(newQty), unit: stockUnit(existingItem), status: newStatus,
                       updatedAt: Timestamp.now(),
                       actions: arrayUnion({ type: "take", quantity: qty, timestamp: Timestamp.now() })
                     });
@@ -939,11 +940,11 @@ function App() {
                     const unitValue = unit === "Custom" ? customUnit : unit;
 
                     if (existingItem) {
-                      const currentQty = parseFloat(existingItem.quantity.split(' ')[0]);
+                      const currentQty = stockNumber(existingItem.quantity);
                       const newQty = currentQty + qty;
                       const newStatus = updateStatusBasedOnQuantity(newQty, existingItem.thresholdLow, existingItem.thresholdVeryLow);
                       await updateDoc(itemDocRef, {
-                        quantity: `${newQty} ${existingItem.unit}`, status: newStatus,
+                        quantity: roundStock(newQty), unit: stockUnit(existingItem), status: newStatus,
                         updatedAt: Timestamp.now(),
                         actions: arrayUnion({ type: "add", quantity: qty, timestamp: Timestamp.now() }),
                         ...rotFields
@@ -954,7 +955,7 @@ function App() {
                       if (!locationValue) { notify("Please enter storage location for new item."); return; }
                       const newItem = {
                         name: itemNameValue, itemCategory: itemCategoryValue,
-                        quantity: `${qty} ${unitValue}`,
+                        quantity: roundStock(qty),
                         unit: unitValue,
                         status: updateStatusBasedOnQuantity(qty, 0, 0),
                         thresholdLow: 0, thresholdVeryLow: 0,
@@ -1108,7 +1109,7 @@ function App() {
                   const existingSnapshot = await getDocs(inventoryCollection);
                   const existingItem = existingSnapshot.docs.find(d => d.id === selectedAlertItem)?.data();
                   if (!existingItem) { notify("Item not found in inventory."); return; }
-                  const currentQty = parseFloat(existingItem.quantity.split(' ')[0]);
+                  const currentQty = stockNumber(existingItem.quantity);
                   const newStatus = updateStatusBasedOnQuantity(currentQty, parseFloat(alertLowThreshold), parseFloat(alertVeryLowThreshold));
                   await updateDoc(itemDocRef, {
                     thresholdLow: parseFloat(alertLowThreshold),
