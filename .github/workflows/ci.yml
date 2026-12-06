@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [whatsapp-functions, aggregator-functions]
+        dir: [whatsapp-functions, aggregator-functions, auth-functions]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -90,3 +90,24 @@ jobs:
           cache-dependency-path: ${{ matrix.dir }}/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm test
+
+  # Firestore rules and the auth functions against the local emulator.
+  firestore-emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+        working-directory: auth-functions
+      - run: npm ci --no-audit --no-fund
+        working-directory: rules-tests
+      - name: Rules and auth-function tests
+        run: >-
+          npx --yes firebase-tools@14 emulators:exec --only firestore --project demo-orderin
+          "cd rules-tests && npm test && cd ../auth-functions && npm test"

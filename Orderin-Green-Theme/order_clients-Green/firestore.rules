@@ -1,12 +1,68 @@
 rules_version = '2';
+// GENERATED from firestore.rules by scripts/sync-shared.js. Do not edit this copy.
+
+// ONE rules file for the whole Firebase project (orderin-7f8bc). Every app's
+// firestore.rules is a generated copy of this file (scripts/sync-shared.js),
+// so deploying from any app ships the same rules. Edit this file only.
+//
+// Who is who (Firebase Auth):
+//   admin  — OrderIn admin panel: custom claim admin == true
+//            (scripts/migrations/set-admin-claim.js).
+//   staff  — staff apps / POS after the server login (auth-functions
+//            staffSignIn): claims { staff: true, rid, role }. Green's payroll
+//            login (payrollSignIn) gives { payrollAccess: true, restaurantId }.
+//   diner  — customer apps after phone OTP: token.phone_number (E.164), which
+//            is also their customers/{phone} document ID.
+// Each restaurant's data is only reachable by its own staff and by admins.
+//
+// ⚠️ Deploy these LAST, after auth-functions is deployed and every app is
+// built with VITE_STAFF_AUTH=server / VITE_DINER_AUTH=otp /
+// VITE_ADMIN_AUTH=firebase. Older builds have no sign-in and will be locked
+// out. See AUTH_ROLLOUT.md.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // The Firebase project (orderin-7f8bc) is shared by every OrderIn app, so
-    // this file governs all of them when deployed. Most paths remain open as
-    // before, with Green attendance-specific restrictions below.
-    // Deploy rules from this app only — the other apps' firestore.rules files
-    // are still allow-all and would remove these protections.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    function isStaffOf(rid) {
+      return signedIn() && (
+        (request.auth.token.get('staff', false) == true && request.auth.token.get('rid', '') == rid)
+        || (request.auth.token.get('payrollAccess', false) == true && request.auth.token.get('restaurantId', '') == rid));
+    }
+
+    function canManage(rid) {
+      return isAdmin() || isStaffOf(rid);
+    }
+
+    function dinerPhone() {
+      return signedIn() ? request.auth.token.get('phone_number', null) : null;
+    }
+
+    function isDiner(phone) {
+      return dinerPhone() != null && dinerPhone() == phone;
+    }
+
+    function isAnyDiner() {
+      return dinerPhone() != null;
+    }
+
+    // Server-only paths: hashed credentials, old plain-text credentials
+    // (Green's PayrollAccess is still read there by the server), private data.
+    function isServerOnly(coll) {
+      return coll in ['secureCredentials', 'accessControl', 'private'];
+    }
+
+    // Collections with their own rules below.
+    function hasOwnRules(coll) {
+      return coll in ['menu', 'promotions', 'settings', 'customers', 'orders',
+        'dailyOrderCounters', 'serviceRequests'];
+    }
 
     function isLockedAttendance(rid, coll) {
       return rid == 'orderin_restaurant_6'
@@ -21,15 +77,104 @@ service cloud.firestore {
         && coll in ['payrollRuns', 'payrollConfig', 'staffPayrollProfiles'];
     }
 
-    match /{top}/{rest=**} {
-      allow read, write: if top != 'Restaurant';
+    // ------------------------------------------------------------ top level --
+    // Login rate-limit counters: written by auth-functions only.
+    match /authAttempts/{id} {
+      allow read, write: if false;
     }
+
+    // Swiggy / Zomato outlet links: written by the aggregator function or admins.
+    match /aggregatorOutlets/{id} {
+      allow read: if isAdmin() || isStaffOf(resource.data.restaurantId);
+      allow write: if isAdmin();
+    }
+
+    // ----------------------------------------------------------- restaurant --
+    // The restaurant document is public: diners read the name, hours and
+    // status before signing in.
     match /Restaurant/{rid} {
-      allow read, write: if true;
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if canManage(rid);
+    }
+
+    // Everything else a restaurant owns: its staff and admins only.
+    match /Restaurant/{rid}/{coll}/{rest=**} {
+      allow read, write: if canManage(rid)
+        && !isServerOnly(coll)
+        && !hasOwnRules(coll)
+        && !isLockedAttendance(rid, coll)
+        && !isPrivatePayrollCollection(rid, coll);
+    }
+
+    // Menu and offers: public to read.
+    match /Restaurant/{rid}/menu/{rest=**} {
+      allow read: if true;
+      allow write: if canManage(rid);
+    }
+    match /Restaurant/{rid}/promotions/{rest=**} {
+      allow read: if true;
+      allow write: if canManage(rid);
+    }
+
+    // Charges and taxes are public (diners see them on the bill). Staff set
+    // their own charges; only an admin sets the OrderIn platform fee.
+    match /Restaurant/{rid}/settings/{docId} {
+      allow read: if true;
+      allow create: if isAdmin() || (isStaffOf(rid) && !('platformFee' in request.resource.data));
+      allow update: if isAdmin()
+        || (isStaffOf(rid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['platformFee']));
+      allow delete: if isAdmin();
+    }
+
+    // A diner's own record (profile, past orders, review) is theirs alone.
+    match /Restaurant/{rid}/customers/{phone} {
+      allow read, write: if canManage(rid) || isDiner(phone);
+    }
+
+    // Orders as separate documents (see scripts/migrations/copy-orders-to-documents.js).
+    match /Restaurant/{rid}/orders/{orderId} {
+      allow read: if canManage(rid) || (resource != null && isDiner(resource.data.get('phone', null)));
+      allow create: if canManage(rid) || isDiner(request.resource.data.get('phone', null));
+      allow update, delete: if canManage(rid);
+    }
+
+    // Daily order-number counter: any signed-in diner may take the next number.
+    match /Restaurant/{rid}/dailyOrderCounters/{dateKey} {
+      allow read: if canManage(rid) || isAnyDiner();
+      allow create, update: if canManage(rid) || (isAnyDiner()
+        && request.resource.data.keys().hasOnly(['count', 'date', 'lastUpdated'])
+        && request.resource.data.count is int
+        && request.resource.data.count == (resource == null ? 0 : resource.data.get('count', 0)) + 1);
+      allow delete: if canManage(rid);
+    }
+
+    // Call waiter / ask for the bill: diners open requests, staff close them.
+    match /Restaurant/{rid}/serviceRequests/{id} {
+      allow read: if canManage(rid) || isAnyDiner();
+      allow create, update: if canManage(rid) || (isAnyDiner()
+        && request.resource.data.status == 'open'
+        && request.resource.data.phone == dinerPhone());
+      allow delete: if canManage(rid);
+    }
+
+    // ===================== Green (orderin_restaurant_6) ======================
+    // Green's staff portal, attendance phones and payroll screens work
+    // without Firebase sign-in today (browser PIN sessions), so the workforce
+    // collections they use stay open exactly as before. Closing them needs
+    // those flows moved to a server sign-in first (payroll: owner's OK).
+    function isGreenWorkforce(rid, coll) {
+      return rid == 'orderin_restaurant_6'
+        && coll in ['staff', 'staffRoster', 'staffRosterMeta', 'timeOffRequests', 'shiftSwapRequests',
+          'staffAuditLog', 'staffNotifications', 'staffPinAttempts', 'shiftTemplates'];
     }
     match /Restaurant/{rid}/{coll}/{rest=**} {
-      allow read, write: if !isLockedAttendance(rid, coll) && !isPrivatePayrollCollection(rid, coll);
+      allow read, write: if isGreenWorkforce(rid, coll);
     }
+
+    // Kept exactly as they were in Green's own rules: payroll and attendance
+    // are not to be changed here. Their open payroll paths are intentional
+    // (see the note below) until payroll gets its own review.
 
     // Browser-only PIN sessions cannot be verified by Firestore rules, so
     // these paths are client-accessible. Do not store sensitive payroll data

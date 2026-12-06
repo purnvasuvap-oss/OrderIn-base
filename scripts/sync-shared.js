@@ -55,9 +55,18 @@ const COPIES = [
     ['ServiceRequestButton.jsx', 'components/ServiceRequestButton.jsx'],
     ['serviceRequests.js', 'utils/serviceRequests.js'],
     ['dinerFeatures.test.jsx', 'utils/dinerFeatures.test.jsx'],
+    // Diner sign-in: OTP first, then password (VITE_DINER_AUTH=otp).
+    ['dinerAuth.jsx', 'utils/dinerAuth.jsx'],
+    ['dinerAuth.test.jsx', 'utils/dinerAuth.test.jsx'],
+    ['DinerPasswordSection.jsx', 'components/DinerAuth/DinerPasswordSection.jsx'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
+  })),
+  // Server-side staff sign-in (auth-functions), behind VITE_STAFF_AUTH=server.
+  ...['serverAuth.js', 'serverAuth.test.js'].map((name) => ({
+    source: `shared/auth/${name}`,
+    targets: [...STAFF_APPS, 'Orderin-Only-POS/pos-system'].map((app) => `${app}/src/utils/${name}`),
   })),
   {
     source: 'shared/staff/ServiceRequests.jsx',
@@ -70,6 +79,11 @@ const COPIES = [
   })),
 ];
 
+// Firestore rules: one file for the whole Firebase project, so every app's
+// copy must be identical (whichever app deploys, the same rules ship).
+const RULES_APPS = [...CUSTOMER_APPS, ...STAFF_APPS, 'orderin_admin', 'Orderin-Only-POS/pos-system'];
+COPIES.push({ source: 'firestore.rules', targets: RULES_APPS.map((app) => `${app}/firestore.rules`) });
+
 const banner = (source) => {
   const text = `GENERATED from ${source} by scripts/sync-shared.js. Do not edit this copy.`;
   return source.endsWith('.css') ? `/* ${text} */\n\n` : `// ${text}\n\n`;
@@ -77,7 +91,11 @@ const banner = (source) => {
 
 let stale = 0;
 for (const { source, targets } of COPIES) {
-  const body = banner(source) + fs.readFileSync(path.join(ROOT, source), 'utf8');
+  const text = fs.readFileSync(path.join(ROOT, source), 'utf8');
+  // rules_version must stay the first line of a rules file.
+  const body = source.endsWith('.rules')
+    ? text.replace(/^(rules_version[^\n]*\n)/, `$1${banner(source)}`)
+    : banner(source) + text;
   for (const target of targets) {
     const file = path.join(ROOT, target);
     const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;

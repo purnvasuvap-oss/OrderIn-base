@@ -3,6 +3,7 @@ import { getAnalytics } from "firebase/analytics";
 import { getFirestore, collection, getDocs, doc, getDoc, updateDoc, onSnapshot } from "firebase/firestore";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "firebase/auth";
 import { APP_RESTAURANT_ID } from "./config/appRestaurant";
+import { staffServerAuthEnabled, serverStaffSignIn, serverUnlockSection } from "./utils/serverAuth";
 
 // Values can be overridden per build with VITE_FIREBASE_* env vars (see .env.example).
 const firebaseConfig = {
@@ -65,6 +66,12 @@ export async function trySignInAnonymously() {
   }
 }
 export const verifyMainLogin = async (username, password) => {
+  // Server check (auth-functions): the password never reaches the browser.
+  if (staffServerAuthEnabled()) {
+    const res = await serverStaffSignIn({ app, auth, rid: APP_RESTAURANT_ID, username, password });
+    return res.ok;
+  }
+
   // Ensure inactive period is enforced (may flip status to 'Off' if expired),
   // then check restaurant status before attempting credential check.
   try {
@@ -206,6 +213,10 @@ export const checkAndExpireInactiveStatus = async () => {
 };
 
 export const verifySectionPasscode = async (sectionName, passcode) => {
+  if (staffServerAuthEnabled()) {
+    return serverUnlockSection({ app, rid: APP_RESTAURANT_ID, section: sectionName, passcode });
+  }
+
   const sectionRef = collection(db, "Restaurant", APP_RESTAURANT_ID, "accessControl", "roles", sectionName);
   const querySnapshot = await getDocs(sectionRef);
   for (const doc of querySnapshot.docs) {

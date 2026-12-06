@@ -249,19 +249,20 @@ describe("forgery attempts are blocked by the rules", () => {
   });
 });
 
-describe("everything else in the shared project stays open", () => {
+describe("outside attendance and payroll, the shared rules apply", () => {
   beforeEach(() => seed());
 
-  it("allows the same reads/writes as the previous allow-all rules", async () => {
-    await assertSucceeds(setDoc(doc(db, "Restaurant", RID), { name: "Green" }, { merge: true }));
-    await assertSucceeds(setDoc(doc(db, R("orders", "o1")), { total: 10 }));
-    await assertSucceeds(getDocs(collection(db, R("orders"))));
+  it("keeps Green's workforce screens open and closes the rest to signed-out browsers", async () => {
+    // Staff portal / attendance / payroll collections: open, as before.
     await assertSucceeds(setDoc(doc(db, R("staff", "s9")), { name: "New" }));
-    await assertSucceeds(setDoc(doc(db, R("settings", "general")), { anything: true }));
-    await assertSucceeds(setDoc(doc(db, "Restaurant", "orderin_restaurant_4", "attendance", "x"), { anything: true }));
-    await assertSucceeds(deleteDoc(doc(db, "Restaurant", "orderin_restaurant_4", "attendance", "x")));
-    await assertSucceeds(setDoc(doc(db, "customers", "c1", "pastOrders", "p1"), { a: 1 }));
     await assertSucceeds(getDocs(collection(db, R("attendance"))));
     await assertSucceeds(getDocs(collection(db, R("staffDevices"))));
+    // Everything else needs a staff or admin sign-in (root firestore.rules).
+    await assertSucceeds(getDoc(doc(db, "Restaurant", RID)));
+    await assertFails(setDoc(doc(db, "Restaurant", RID), { name: "Green" }, { merge: true }));
+    await assertFails(setDoc(doc(db, R("orders", "o1")), { total: 10 }));
+    await assertFails(getDocs(collection(db, R("orders"))));
+    await assertFails(setDoc(doc(db, R("settings", "general")), { anything: true }));
+    await assertFails(setDoc(doc(db, "Restaurant", "orderin_restaurant_4", "attendance", "x"), { anything: true }));
   });
 });

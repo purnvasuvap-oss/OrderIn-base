@@ -1,6 +1,13 @@
 import { collection, getDocs, doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
-import { db, RESTAURANT_ID, firebaseEnabled } from "./firebase";
+import { db, app, getPosAuth, RESTAURANT_ID, firebaseEnabled } from "./firebase";
 import { ROLES } from "./auth";
+import { staffServerAuthEnabled, serverStaffSignIn, callAuthFunction } from "../utils/serverAuth";
+
+// With VITE_STAFF_AUTH=server every function below goes through the
+// auth-functions callables instead: passwords are hashed on the server and
+// this browser never reads them. The plain-text code paths stay only until
+// that is switched on.
+const serverMode = () => firebaseEnabled && staffServerAuthEnabled();
 
 // Restaurant/{RESTAURANT_ID}/accessControl/roles/{roleLogin} — set up directly
 // in Firestore by the restaurant owner (mirrors the accessControl pattern the
@@ -34,6 +41,21 @@ const PREFERRED_DEMO_DOC_ID = {
 // unrelated local account sharing the same username.
 export async function verifyAccessLogin(username, password) {
   if (!firebaseEnabled) return null;
+  if (serverMode()) {
+    const res = await serverStaffSignIn({
+      app,
+      auth: getPosAuth(),
+      rid: RESTAURANT_ID,
+      username: username.trim(),
+      password,
+      roles: ROLE_COLLECTIONS.map((r) => r.collectionName),
+    });
+    // A refusal is definitive (the server won't say whether the username
+    // exists), so it never falls through to the device-local accounts.
+    if (!res.ok) return { valid: false, role: null, collectionName: null, docId: null, username };
+    const role = ROLE_COLLECTIONS.find((r) => r.collectionName === res.role)?.role;
+    return { role, collectionName: res.role, docId: res.docId, username: res.username || username, valid: Boolean(role) };
+  }
   const needle = username.trim().toLowerCase();
   for (const { collectionName, role } of ROLE_COLLECTIONS) {
     const col = collection(db, "Restaurant", RESTAURANT_ID, "accessControl", "roles", collectionName);
@@ -62,6 +84,10 @@ export async function verifyAccessLogin(username, password) {
 // starting password from empId — see syncEmployeeAccessLogin, which uses it
 // to decide whether correcting an employee's ID should re-sync the password.
 export async function updateAccessPassword(collectionName, docId, newPassword) {
+  if (serverMode()) {
+    await callAuthFunction(app, "staffSetLoginPassword", { rid: RESTAURANT_ID, role: collectionName, docId, newPassword });
+    return;
+  }
   const ref = doc(db, "Restaurant", RESTAURANT_ID, "accessControl", "roles", collectionName, docId);
   await setDoc(ref, { password: newPassword, passwordManuallySet: true }, { merge: true });
 }
@@ -83,6 +109,14 @@ export async function syncEmployeeAccessLogin(employee, before) {
   if (!firebaseEnabled) return "skipped";
   const newCollection = ROLE_COLLECTION_BY_ROLE[employee.role];
   if (!newCollection) return "skipped";
+  if (serverMode()) {
+    const res = await callAuthFunction(app, "staffSyncEmployeeLogin", {
+      rid: RESTAURANT_ID,
+      next: { role: newCollection, docId: employee.empId || null, username: employee.name },
+      before: before ? { role: ROLE_COLLECTION_BY_ROLE[before.role] || null, docId: before.empId || null } : null,
+    });
+    return res?.result || "skipped";
+  }
 
   const oldCollection = before ? ROLE_COLLECTION_BY_ROLE[before.role] : null;
   const oldDocId = before?.empId;
@@ -143,7 +177,8 @@ export async function syncEmployeeAccessLogin(employee, before) {
 // the whole "demo accounts" section from the Login page once staff are
 // using their real logins.
 export async function fetchDemoAccounts() {
-  if (!firebaseEnabled) return [];
+  // Server mode never sends passwords to the browser, so there are no demo buttons.
+  if (!firebaseEnabled || serverMode()) return [];
   const results = [];
   for (const { collectionName, role } of ROLE_COLLECTIONS) {
     try {
@@ -169,6 +204,10 @@ export async function removeEmployeeAccessLogin(employee) {
   const collectionName = ROLE_COLLECTION_BY_ROLE[employee.role];
   if (!collectionName) return;
   try {
+    if (serverMode()) {
+      await callAuthFunction(app, "staffRemoveEmployeeLogin", { rid: RESTAURANT_ID, role: collectionName, docId: employee.empId });
+      return;
+    }
     await deleteDoc(doc(db, "Restaurant", RESTAURANT_ID, "accessControl", "roles", collectionName, employee.empId));
   } catch (err) {
     console.warn("removeEmployeeAccessLogin failed:", err?.message || err);

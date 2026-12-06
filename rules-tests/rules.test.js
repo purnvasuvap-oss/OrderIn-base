@@ -1,0 +1,155 @@
+'use strict';
+/**
+ * Root firestore.rules: each restaurant's data is separate.
+ * Needs the Firestore emulator (skipped without FIRESTORE_EMULATOR_HOST).
+ */
+const test = require('node:test');
+const fs = require('fs');
+const path = require('path');
+
+const HOST = process.env.FIRESTORE_EMULATOR_HOST;
+const skip = !HOST && 'set FIRESTORE_EMULATOR_HOST to run';
+
+let env; let ok; let no;
+const R1 = 'orderin_restaurant_1';
+const R2 = 'orderin_restaurant_2';
+const GREEN = 'orderin_restaurant_6';
+const PHONE = '+919800000001';
+const OTHER_PHONE = '+919800000002';
+
+const as = ({ uid = 'u', ...claims }) => env.authenticatedContext(uid, claims).firestore();
+const staff = (rid, role = 'mainLogin') => as({ uid: `staff_${rid}`, staff: true, rid, role });
+const diner = (phone = PHONE) => as({ uid: `diner_${phone}`, phone_number: phone });
+const adminUser = () => as({ uid: 'admin1', admin: true });
+const anon = () => env.unauthenticatedContext().firestore();
+
+test.before(async () => {
+  if (skip) return;
+  const rut = require('@firebase/rules-unit-testing');
+  ok = rut.assertSucceeds;
+  no = rut.assertFails;
+  const [host, port] = HOST.split(':');
+  env = await rut.initializeTestEnvironment({
+    projectId: 'demo-orderin-rules',
+    firestore: { host, port: Number(port), rules: fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8') },
+  });
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const rid of [R1, R2]) {
+      await db.doc(`Restaurant/${rid}`).set({ name: rid, status: 'Active' });
+      await db.doc(`Restaurant/${rid}/menu/dosa`).set({ name: 'Dosa', price: 80 });
+      await db.doc(`Restaurant/${rid}/inventory/rice`).set({ quantity: 5, unit: 'kg' });
+      await db.doc(`Restaurant/${rid}/settings/billing`).set({ taxes: [], platformFee: { percent: 5 } });
+      await db.doc(`Restaurant/${rid}/customers/${PHONE}`).set({ phone: PHONE, pastOrders: [] });
+      await db.doc(`Restaurant/${rid}/secureCredentials/login__mainLogin__owner`).set({ hash: 'scrypt$x' });
+      await db.doc(`Restaurant/${rid}/accessControl/roles/mainLogin/owner`).set({ password: 'old' });
+      await db.doc(`Restaurant/${rid}/orders/o1`).set({ phone: PHONE, total: 100 });
+    }
+    await db.doc(`Restaurant/${GREEN}`).set({ name: 'Green' });
+    await db.doc(`Restaurant/${GREEN}/payrollConfig/settings`).set({ x: 1 });
+    await db.doc(`Restaurant/${GREEN}/attendance/2026-12-06_s1`).set({ staffId: 's1', dateKey: '2026-12-06' });
+    await db.doc('aggregatorOutlets/swiggy_1').set({ restaurantId: R1 });
+  });
+});
+
+test.after(async () => {
+  if (env) await env.cleanup();
+});
+
+test('anyone can read a restaurant, its menu and charges', { skip }, async () => {
+  await ok(anon().doc(`Restaurant/${R1}`).get());
+  await ok(anon().doc(`Restaurant/${R1}/menu/dosa`).get());
+  await ok(anon().collection(`Restaurant/${R1}/menu`).get());
+  await ok(anon().doc(`Restaurant/${R1}/settings/billing`).get());
+  await no(anon().doc(`Restaurant/${R1}/menu/dosa`).set({ price: 1 }));
+  await no(anon().doc(`Restaurant/${R1}`).update({ status: 'Active' }));
+});
+
+test('staff reach only their own restaurant', { skip }, async () => {
+  await ok(staff(R1).doc(`Restaurant/${R1}/inventory/rice`).get());
+  await ok(staff(R1).doc(`Restaurant/${R1}/inventory/rice`).update({ quantity: 4 }));
+  await ok(staff(R1).doc(`Restaurant/${R1}/menu/dosa`).update({ price: 90 }));
+  await ok(staff(R1).collection(`Restaurant/${R1}/customers`).get());
+  await ok(staff(R1).doc(`Restaurant/${R1}`).update({ acceptingOrders: true }));
+  await no(staff(R1).doc(`Restaurant/${R2}/inventory/rice`).get());
+  await no(staff(R1).doc(`Restaurant/${R2}/menu/dosa`).update({ price: 1 }));
+  await no(staff(R1).collection(`Restaurant/${R2}/customers`).get());
+  await no(staff(R1).doc(`Restaurant/${R2}`).update({ status: 'Off' }));
+  await no(staff(R1).doc('Restaurant/new_one').set({ name: 'x' }));
+  await no(anon().doc(`Restaurant/${R1}/inventory/rice`).get());
+});
+
+test('credentials are never readable by any browser', { skip }, async () => {
+  for (const db of [staff(R1), adminUser(), diner(), anon()]) {
+    await no(db.doc(`Restaurant/${R1}/secureCredentials/login__mainLogin__owner`).get());
+    await no(db.doc(`Restaurant/${R1}/accessControl/roles/mainLogin/owner`).get());
+    await no(db.collection(`Restaurant/${R1}/accessControl/roles/mainLogin`).get());
+    await no(db.doc(`Restaurant/${R1}/accessControl/roles/mainLogin/owner`).set({ password: 'x' }));
+    await no(db.doc('authAttempts/abc').get());
+  }
+});
+
+test('only an admin sets the platform fee', { skip }, async () => {
+  await ok(staff(R1).doc(`Restaurant/${R1}/settings/billing`).update({ taxes: [{ name: 'GST', percent: 5 }] }));
+  await no(staff(R1).doc(`Restaurant/${R1}/settings/billing`).update({ platformFee: { percent: 0 } }));
+  await no(staff(R1).doc(`Restaurant/${R1}/settings/other`).set({ platformFee: { percent: 0 } }));
+  await ok(adminUser().doc(`Restaurant/${R1}/settings/billing`).update({ platformFee: { percent: 4 } }));
+  await ok(adminUser().doc('Restaurant/new_one').set({ name: 'New' }));
+  await ok(adminUser().doc(`Restaurant/${R2}/inventory/rice`).get());
+});
+
+test('diners reach only their own record and orders', { skip }, async () => {
+  await ok(diner().doc(`Restaurant/${R1}/customers/${PHONE}`).get());
+  await ok(diner().doc(`Restaurant/${R1}/customers/${PHONE}`).update({ names: ['A'] }));
+  await no(diner().doc(`Restaurant/${R1}/customers/${OTHER_PHONE}`).get());
+  await no(diner(OTHER_PHONE).doc(`Restaurant/${R1}/customers/${PHONE}`).update({ pastOrders: [] }));
+  await no(anon().doc(`Restaurant/${R1}/customers/${PHONE}`).get());
+  await no(diner().doc(`Restaurant/${R1}/inventory/rice`).get());
+
+  await ok(diner().doc(`Restaurant/${R1}/orders/o1`).get());
+  await no(diner(OTHER_PHONE).doc(`Restaurant/${R1}/orders/o1`).get());
+  await ok(diner().doc(`Restaurant/${R1}/orders/o2`).set({ phone: PHONE, total: 50 }));
+  await no(diner().doc(`Restaurant/${R1}/orders/o3`).set({ phone: OTHER_PHONE, total: 50 }));
+  await no(diner().doc(`Restaurant/${R1}/orders/o1`).update({ paymentStatus: 'paid' }));
+  await ok(staff(R1).doc(`Restaurant/${R1}/orders/o1`).update({ paymentStatus: 'paid' }));
+});
+
+test('order numbers: a diner can only take the next one', { skip }, async () => {
+  const ref = (db) => db.doc(`Restaurant/${R1}/dailyOrderCounters/061226`);
+  await no(ref(anon()).set({ count: 1, date: '2026-12-06', lastUpdated: 'x' }));
+  await ok(ref(diner()).set({ count: 1, date: '2026-12-06', lastUpdated: 'x' }));
+  await ok(ref(diner()).set({ count: 2, date: '2026-12-06', lastUpdated: 'y' }));
+  await no(ref(diner()).set({ count: 9, date: '2026-12-06', lastUpdated: 'z' }));
+  await no(ref(diner()).set({ count: 3, date: '2026-12-06', lastUpdated: 'z', hack: true }));
+  await ok(ref(staff(R1)).set({ count: 0 }));
+});
+
+test('table requests: diners open, staff close', { skip }, async () => {
+  const ref = (db) => db.doc(`Restaurant/${R1}/serviceRequests/T4_waiter`);
+  const open = { table: '4', type: 'waiter', label: 'Call waiter', phone: PHONE, note: '', status: 'open' };
+  await no(ref(anon()).set(open));
+  await no(ref(diner()).set({ ...open, phone: OTHER_PHONE }));
+  await ok(ref(diner()).set(open));
+  await no(ref(diner()).update({ status: 'done' }));
+  await ok(ref(staff(R1)).update({ status: 'done' }));
+  await no(ref(staff(R2)).update({ status: 'open' }));
+});
+
+test('Green payroll login counts as Green staff; Green rules are unchanged', { skip }, async () => {
+  const payroll = as({ uid: 'payroll_x', payrollAccess: true, payrollRole: 'admin', restaurantId: GREEN });
+  await ok(payroll.doc(`Restaurant/${GREEN}/menu/x`).set({ name: 'x' }));
+  await no(payroll.doc(`Restaurant/${R1}/inventory/rice`).get());
+  // Payroll paths stay open exactly as before (payroll is not changed here).
+  await ok(anon().doc(`Restaurant/${GREEN}/payrollConfig/settings`).get());
+  // Attendance keeps its own checks: staff cannot write around them.
+  await no(staff(GREEN).doc(`Restaurant/${GREEN}/attendance/2026-12-06_s1`).update({ clockInAt: new Date() }));
+  await ok(anon().doc(`Restaurant/${GREEN}/attendance/2026-12-06_s1`).get());
+});
+
+test('aggregator outlets: staff read their own links only', { skip }, async () => {
+  await ok(staff(R1).doc('aggregatorOutlets/swiggy_1').get());
+  await no(staff(R2).doc('aggregatorOutlets/swiggy_1').get());
+  await no(staff(R1).doc('aggregatorOutlets/swiggy_1').update({ restaurantId: R2 }));
+  await ok(staff(R1).collection('aggregatorOutlets').where('restaurantId', '==', R1).get());
+});

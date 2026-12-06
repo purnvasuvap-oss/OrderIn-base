@@ -1,5 +1,6 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getFirestore, doc, getDoc, setDoc } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
 import { getMessaging, isSupported as isMessagingSupported } from "firebase/messaging";
 
 // Same Firebase project used by the other Orderin apps (order_clients-Maroon,
@@ -42,6 +43,11 @@ export const RESTAURANT_ID = import.meta.env.VITE_RESTAURANT_ID || "orderin_rest
 
 const app = getApps().length ? getApps()[0] : initializeApp(cfg);
 const db = getFirestore(app);
+export { app };
+
+// Firebase Auth, used only for the server-checked staff login
+// (VITE_STAFF_AUTH=server, see lib/accessControl.js).
+export const getPosAuth = () => getAuth(app);
 
 // Self-registers this restaurant in the shared top-level "Restaurant"
 // collection that orderin_admin's loadPrimaryRestaurants reads from, so it
