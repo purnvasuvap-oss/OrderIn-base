@@ -80,7 +80,7 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
       ...fee,
       value: Number(valueText),
       tax: rate > 0 || !Number.isFinite(rate)
-        ? { label: (fee.tax?.label || 'GST').trim(), rate, included: fee.tax?.included !== false }
+        ? { label: (fee.tax?.label || 'GST').trim(), rate, included: fee.tax?.included === true }
         : null,
     };
     const error = validatePlatformFee(next);
@@ -153,7 +153,7 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
           <input
             style={{ ...input, width: '7rem' }}
             value={fee.tax?.label ?? 'GST'}
-            onChange={(e) => setFee({ ...fee, tax: { label: e.target.value, rate: fee.tax?.rate ?? 0, included: fee.tax?.included !== false } })}
+            onChange={(e) => setFee({ ...fee, tax: { label: e.target.value, rate: fee.tax?.rate ?? 0, included: fee.tax?.included === true } })}
           />
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.8rem', color: '#94a3b8' }}>
@@ -164,11 +164,11 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
           The tax is
           <select
             style={input}
-            value={fee.tax?.included === false ? 'added' : 'included'}
+            value={fee.tax?.included === true ? 'included' : 'added'}
             onChange={(e) => setFee({ ...fee, tax: { label: fee.tax?.label ?? 'GST', rate: fee.tax?.rate ?? 0, included: e.target.value === 'included' } })}
           >
-            <option value="included">inside the fee (bill shows the split)</option>
             <option value="added">added on top (its own bill line)</option>
+            <option value="included">inside the fee (bill shows the split)</option>
           </select>
         </label>
         <button type="button" className="btn-primary" onClick={save} disabled={saving}>

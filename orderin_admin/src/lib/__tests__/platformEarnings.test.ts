@@ -17,3 +17,15 @@ describe('what OrderIn keeps from a GST-inclusive platform charge', () => {
     expect(platformEarnings({ paymentMethod: 'Card', paidTotal: 105.9, platformFee: 5.9, recordedFeeTax: 0.9 }).gst).toBe(0.9);
   });
 });
+
+describe('GST added on top (owner decision 2026-12-07)', () => {
+  it('₹100 food: diner pays ₹105.90; online OrderIn keeps ≈ ₹2.50', () => {
+    // The bill records platformFee 5.90 (charge + GST) and platformFeeTax 0.90.
+    const r = platformEarnings({ paymentMethod: 'Online', paidTotal: 105.9, platformFee: 5.9, recordedFeeTax: 0.9 });
+    expect(r.earnings).toBeCloseTo(2.501, 2);
+  });
+  it('₹3,000 food: diner pays ₹3,177; online ≈ ₹75.02, cash ₹150', () => {
+    expect(platformEarnings({ paymentMethod: 'Online', paidTotal: 3177, platformFee: 177, recordedFeeTax: 27 }).earnings).toBeCloseTo(75.02, 1);
+    expect(platformEarnings({ paymentMethod: 'Cash', paidTotal: 3177, platformFee: 177, recordedFeeTax: 27 }).earnings).toBe(150);
+  });
+});
