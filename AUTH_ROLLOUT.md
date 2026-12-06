@@ -80,6 +80,18 @@ Green's `PayrollAccess` passcode is left where it is, because the payroll sign-i
 
 ## 6. Deploy the rules (last)
 
+The rules must be the **last** step (TODO D6). They refuse anyone without a real Firebase sign-in, so deploy them only when all of these are true:
+
+- [ ] auth-functions is deployed, and its blocking functions are registered (step 2).
+- [ ] The admin signs in with Firebase (`VITE_ADMIN_AUTH=firebase`, `admin` claim set, step 3).
+- [ ] Every staff app and the POS are deployed with `VITE_STAFF_AUTH=server` (step 4).
+- [ ] Every customer app is deployed with `VITE_DINER_AUTH=otp` and `VITE_ORDER_API=server` (step 4).
+- [ ] Each of those was checked by hand: staff log in and open Finance, admin opens a restaurant, a diner logs in with an OTP and places an order.
+
+If one app is not ready, wait: once the rules are live, that app's users are locked out.
+
+Among other things, the rules make a diner's service requests (call waiter, ask for the bill) readable only by that diner and the restaurant's staff (TODO D6; tested in `rules-tests`).
+
 Deploy from any one app, because every copy is identical:
 
 ```sh

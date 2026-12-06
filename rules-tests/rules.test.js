@@ -236,6 +236,13 @@ test('table requests: diners open, staff close', { skip }, async () => {
   await no(ref(diner()).update({ status: 'done' }));
   await ok(ref(staff(R1)).update({ status: 'done' }));
   await no(ref(staff(R2)).update({ status: 'open' }));
+  // TODO D6: a diner reads only their own requests, never another number's.
+  await ok(ref(diner()).get());
+  await no(ref(as({ uid: 'other', phone_number: OTHER_PHONE })).get());
+  await no(anon().doc(`Restaurant/${R1}/serviceRequests/T4_waiter`).get());
+  await no(diner().collection(`Restaurant/${R1}/serviceRequests`).get());
+  await ok(diner().collection(`Restaurant/${R1}/serviceRequests`).where('phone', '==', PHONE).get());
+  await ok(staff(R1).collection(`Restaurant/${R1}/serviceRequests`).get());
 });
 
 test('Green payroll login counts as Green staff; Green rules are unchanged', { skip }, async () => {

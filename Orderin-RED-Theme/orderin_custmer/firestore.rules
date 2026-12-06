@@ -219,7 +219,10 @@ service cloud.firestore {
 
     // Call waiter / ask for the bill: diners open requests, staff close them.
     match /Restaurant/{rid}/serviceRequests/{id} {
-      allow read: if canManage(rid) || isAnyDiner();
+      // A diner reads only their own requests (TODO D6). A request that does
+      // not exist yet can be read too, so `set` on a new one works.
+      allow read: if canManage(rid)
+        || (isAnyDiner() && (resource == null || resource.data.get('phone', null) == dinerPhone()));
       allow create, update: if canManage(rid) || (isAnyDiner()
         && request.resource.data.status == 'open'
         && request.resource.data.phone == dinerPhone());
