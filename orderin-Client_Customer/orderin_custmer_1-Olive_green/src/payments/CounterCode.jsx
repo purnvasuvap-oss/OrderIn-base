@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { db } from "../firebaseConfig";
+import { app, db } from "../firebaseConfig";
+import { serverOrdersEnabled, confirmCounterCodeOnServer } from "../utils/serverOrders";
 import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import "./CounterCode.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -148,6 +149,23 @@ function CounterCode({ onBackClick }) {
       }
       const phoneNumber = user.phone;
 
+      if (serverOrdersEnabled()) {
+        // The server checks the code (the diner's phone never knows it) and marks the order paid.
+        try {
+          await confirmCounterCodeOnServer({ app, rid: APP_RESTAURANT_ID, orderId: orderIdToCheck, code: fullCode });
+        } catch (err) {
+          notify(err?.message || "Could not check the code. Please try again.");
+          setCounterCode(["", "", "", ""]);
+          return;
+        }
+        sessionStorage.removeItem('pendingOrderId');
+        sessionStorage.removeItem('pendingVerificationCode');
+        localStorage.removeItem('pendingVerificationCode');
+        markPaymentSuccessful(orderIdToCheck);
+        navigate(getPathWithTable('/payment-success'));
+        return;
+      }
+
       const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
       const customerSnap = await getDoc(customerRef);
       if (!customerSnap.exists()) {
@@ -195,7 +213,6 @@ function CounterCode({ onBackClick }) {
       const pendingFromSession = sessionStorage.getItem('pendingVerificationCode');
       const pendingFromLocal = localStorage.getItem('pendingVerificationCode');
       if (pendingFromSession || pendingFromLocal) {
-        console.log('CounterCode: pending verification code available (session/local):', pendingFromSession, pendingFromLocal);
       }
 
       const storedCode = extractVerificationCode(firestoreOrder).toString();
@@ -203,12 +220,10 @@ function CounterCode({ onBackClick }) {
       const enteredNorm = normalize(fullCode);
       const storedNorm = normalize(storedCode);
 
-      console.log('CounterCode: entered=', fullCode, 'normalized=', enteredNorm, 'stored=', storedCode, 'normalized=', storedNorm, 'orderId=', orderIdToCheck);
 
       // If we have a pending verification code in sessionStorage, prefer that as the expected value
       const pendingExpected = (pendingFromSession || pendingFromLocal || '').toString().trim().replace(/\D/g, '');
       if (pendingExpected) {
-        console.log('CounterCode: using pendingExpected from storage=', pendingExpected);
       }
 
       const expectedToCompare = pendingExpected || storedNorm;

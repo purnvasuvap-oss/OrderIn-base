@@ -8,6 +8,12 @@
  * Writes the order where the apps read it today (customers/{phone}.pastOrders)
  * and also as Restaurant/{rid}/orders/{orderId} (see
  * scripts/migrations/copy-orders-to-documents.js).
+ *
+ * Counter codes (Cash/Card): the code goes to Restaurant/{rid}/counterCodes/{orderId},
+ * which only staff can read, never into the diner's own records. The cashier
+ * reads it out after taking the money; the diner types it in and
+ * confirmCounterCode marks the order paid. The diner's phone never sees the
+ * right answer and never writes "paid" itself.
  */
 
 const crypto = require('crypto');
@@ -24,6 +30,8 @@ const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const TABLE_RE = /^[A-Za-z0-9 _-]{1,20}$/;
 const MAX_LINES = 60;
 const MAX_QTY = 99;
+const MAX_CODE_TRIES = 5;
+const CODE_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 /** DDMMYY in India time, as the apps' displayOrderIdGenerator uses. */
 function dateKeyIST(ms) {
@@ -35,6 +43,11 @@ function dateKeyIST(ms) {
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;
+
+/** Staff-only record of a Cash/Card counter code. expiresAt is for a TTL policy. */
+const codeRecord = (code, phone, t) => ({
+  code, phone, tries: 0, createdAtMs: t, expiresAt: new Date(t + CODE_LIFETIME_MS),
+});
 
 const billRecord = (bill) => ({
   lines: bill.lines,
@@ -166,7 +179,8 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
         createdAt,
         createdAtMs: t,
         paymentStatus: 'unpaid',
-        verificationCode,
+        verificationCode: null,
+        ...(verificationCode ? { counterCode: 'server' } : {}),
         OnlinePayMethod: '',
         placedBy: 'server',
         ...(confirmFirst ? { awaitingConfirmation: true } : {}),
@@ -175,6 +189,7 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
       tx.set(counterRef, { count: seq, date: iso, lastUpdated: createdAt }, { merge: true });
       tx.set(customerRef, { phone, pastOrders: [...pastOrders, saved], lastOrderAt: FieldValue.serverTimestamp() }, { merge: true });
       tx.set(rest.collection('orders').doc(id), { ...saved, phone, source: 'customer', copiedFrom: 'placeOrder' });
+      if (verificationCode) tx.set(rest.collection('counterCodes').doc(id), codeRecord(verificationCode, phone, t));
       return saved;
     });
     return { order };
@@ -217,19 +232,78 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
         platformFee: bill.platformFee,
         restaurantAmount: bill.restaurantAmount,
         bill: billRecord(bill),
-        verificationCode,
+        verificationCode: null,
+        counterCode: verificationCode ? 'server' : null,
         awaitingConfirmation: false,
       };
       const next = [...pastOrders];
       next[index] = updated;
       tx.set(customerRef, { pastOrders: next }, { merge: true });
       tx.set(rest.collection('orders').doc(id), { ...updated, phone }, { merge: true });
+      const codeRef = rest.collection('counterCodes').doc(id);
+      if (verificationCode) tx.set(codeRef, codeRecord(verificationCode, phone, now()));
+      else tx.delete(codeRef);
       return updated;
     });
     return { order };
   }
 
-  return { placeOrder, choosePayment };
+  /**
+   * The diner types the code the cashier read out. Right code: the order is
+   * marked paid (both copies) and the code is used up. Five wrong tries and
+   * the code is locked; staff can still mark the order paid themselves.
+   */
+  async function confirmCounterCode({ caller, rid, orderId, code }) {
+    const phone = caller?.phone_number;
+    if (!phone) throw new OrderError('unauthenticated', 'Please log in again.');
+    if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+    const id = String(orderId || '');
+    if (!id || id.includes('/') || id.length > 100) throw new OrderError('invalid-argument', 'Unknown order.');
+    const entered = String(code ?? '').replace(/\D/g, '');
+    if (entered.length !== 4) throw new OrderError('invalid-argument', 'Enter the 4-digit code from the counter.');
+
+    const rest = db.collection('Restaurant').doc(rid);
+    const codeRef = rest.collection('counterCodes').doc(id);
+    const customerRef = rest.collection('customers').doc(phone);
+    const t = now();
+
+    const outcome = await db.runTransaction(async (tx) => {
+      const [codeSnap, customerSnap] = await Promise.all([tx.get(codeRef), tx.get(customerRef)]);
+      const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
+      const index = pastOrders.findIndex((o) => String(o?.id) === id);
+      if (index < 0) return { error: 'not-found' };
+      if (String(pastOrders[index].paymentStatus || 'unpaid') === 'paid') return { order: pastOrders[index] };
+      if (!codeSnap.exists) return { error: 'no-code' };
+      const record = codeSnap.data();
+      if (record.phone !== phone) return { error: 'not-found' };
+      if (record.expiresAt?.toMillis?.() < t) return { error: 'expired' };
+      if ((record.tries || 0) >= MAX_CODE_TRIES) return { error: 'locked' };
+      if (!crypto.timingSafeEqual(Buffer.from(String(record.code).padStart(4, '0')), Buffer.from(entered))) {
+        tx.update(codeRef, { tries: (record.tries || 0) + 1 });
+        return { error: 'wrong', left: MAX_CODE_TRIES - (record.tries || 0) - 1 };
+      }
+      const paidAt = new Date(t).toISOString();
+      const order = { ...pastOrders[index], paymentStatus: 'paid', paidAt, paidVia: 'counter-code' };
+      const next = [...pastOrders];
+      next[index] = order;
+      tx.set(customerRef, { pastOrders: next }, { merge: true });
+      tx.set(rest.collection('orders').doc(id), { paymentStatus: 'paid', paidAt, paidVia: 'counter-code' }, { merge: true });
+      tx.delete(codeRef);
+      return { order };
+    });
+
+    switch (outcome.error) {
+      case undefined: return { order: outcome.order };
+      case 'not-found': throw new OrderError('not-found', 'We could not find that order.');
+      case 'no-code': throw new OrderError('failed-precondition', 'This order has no counter code. Please ask the staff.');
+      case 'expired': throw new OrderError('deadline-exceeded', 'This code has expired. Please ask the staff.');
+      case 'locked': throw new OrderError('resource-exhausted', 'Too many wrong tries. Please ask the staff to mark your order paid.');
+      default: throw new OrderError('permission-denied',
+        outcome.left > 0 ? `That code is not right. ${outcome.left} ${outcome.left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong tries. Please ask the staff to mark your order paid.');
+    }
+  }
+
+  return { placeOrder, choosePayment, confirmCounterCode };
 }
 
 module.exports = { createOrderService, OrderError, dateKeyIST, cleanRequest };

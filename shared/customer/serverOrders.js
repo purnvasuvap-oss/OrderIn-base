@@ -58,6 +58,12 @@ export async function choosePaymentOnServer({ app, rid, orderId, paymentMethod }
   return savedOrder(await fn({ rid, orderId, paymentMethod }));
 }
 
+/** Cash/Card: the server checks the code the cashier read out and marks the order paid. */
+export async function confirmCounterCodeOnServer({ app, rid, orderId, code }) {
+  const fn = orderFunction(app, "confirmCounterCode");
+  return savedOrder(await fn({ rid, orderId, code: String(code || "") }));
+}
+
 /** Keeps the same browser-side records the old flow kept (counter code, refresh recovery). */
 export function rememberServerOrder(order, phoneNumber, restaurantId) {
   try {

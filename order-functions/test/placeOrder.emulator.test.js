@@ -50,7 +50,9 @@ test('prices from the menu, bill from the engine, order saved in both places', {
   assert.equal(order.total, 220); // + 5% GST (10) + 5% platform fee (10)
   assert.equal(order.platformFee, 10);
   assert.equal(order.restaurantAmount, 210);
-  assert.equal(order.verificationCode, '0420');
+  assert.equal(order.verificationCode, null); // never in the diner's records
+  assert.equal(order.counterCode, 'server');
+  assert.equal((await db.doc(`Restaurant/${RID}/counterCodes/ORD-0612261`).get()).data().code, '0420');
   const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
   assert.equal(customer.pastOrders.at(-1).id, 'ORD-0612261');
   const doc = (await db.doc(`Restaurant/${RID}/orders/ORD-0612261`).get()).data();
@@ -62,6 +64,7 @@ test('order numbers count up', { skip }, async () => {
   const { order } = await service.placeOrder(req({ paymentMethod: 'Online' }));
   assert.equal(order.id, 'ORD-0612262');
   assert.equal(order.verificationCode, null);
+  assert.equal((await db.doc(`Restaurant/${RID}/counterCodes/ORD-0612262`).get()).exists, false);
 });
 
 test('cash in INR rounds to the rupee', { skip }, async () => {
@@ -91,7 +94,8 @@ test('Olive: order first, payment method after staff confirm', { skip }, async (
   assert.equal(paid.id, order.id);
   assert.equal(paid.paymentMethod, 'Cash');
   assert.equal(paid.total, 88); // worked out again on the server; the browser's "total: 1" is ignored
-  assert.equal(paid.verificationCode, '0420');
+  assert.equal(paid.verificationCode, null);
+  assert.equal((await db.doc(`Restaurant/${RID}/counterCodes/${order.id}`).get()).data().code, '0420');
   assert.equal(paid.awaitingConfirmation, false);
   const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
   assert.equal(customer.pastOrders.find((o) => o.id === order.id).paymentMethod, 'Cash');
@@ -112,4 +116,30 @@ test('choosePayment refusals', { skip }, async () => {
     await s.ref.update({ pastOrders: past });
   });
   await assert.rejects(pick(), { code: 'failed-precondition' });
+});
+
+test('counter code: wrong tries are counted, the right code marks the order paid', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: 'Cash', items: [{ id: 'dosa', quantity: 1 }] }));
+  const confirm = (code, over = {}) => service.confirmCounterCode({ caller: diner, rid: RID, orderId: order.id, code, ...over });
+  await assert.rejects(confirm('1234'), { code: 'permission-denied', message: /4 tries left/ });
+  await assert.rejects(confirm('12'), { code: 'invalid-argument' });
+  await assert.rejects(confirm('0420', { caller: { phone_number: '+919800000002' } }), { code: 'not-found' });
+  const { order: paid } = await confirm('0420');
+  assert.equal(paid.paymentStatus, 'paid');
+  assert.equal(paid.paidVia, 'counter-code');
+  const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
+  assert.equal(customer.pastOrders.find((o) => o.id === order.id).paymentStatus, 'paid');
+  assert.equal((await db.doc(`Restaurant/${RID}/orders/${order.id}`).get()).data().paymentStatus, 'paid');
+  assert.equal((await db.doc(`Restaurant/${RID}/counterCodes/${order.id}`).get()).exists, false);
+  // Asking again is harmless.
+  assert.equal((await confirm('0420')).order.paymentStatus, 'paid');
+});
+
+test('counter code locks after five wrong tries', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: 'Card', items: [{ id: 'dosa', quantity: 1 }] }));
+  const confirm = (code) => service.confirmCounterCode({ caller: diner, rid: RID, orderId: order.id, code });
+  for (let i = 0; i < 5; i += 1) await assert.rejects(confirm('9999'), { code: 'permission-denied' });
+  await assert.rejects(confirm('0420'), { code: 'resource-exhausted' });
+  const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
+  assert.equal(customer.pastOrders.find((o) => o.id === order.id).paymentStatus, 'unpaid');
 });

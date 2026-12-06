@@ -59,7 +59,7 @@ service cloud.firestore {
     // Collections with their own rules below.
     function hasOwnRules(coll) {
       return coll in ['menu', 'promotions', 'settings', 'customers', 'orders',
-        'dailyOrderCounters', 'serviceRequests', 'private'];
+        'dailyOrderCounters', 'serviceRequests', 'private', 'counterCodes'];
     }
 
     function isLockedAttendance(rid, coll) {
@@ -123,6 +123,13 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isStaffOf(rid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['platformFee']));
       allow delete: if isAdmin();
+    }
+
+    // Cash/Card counter codes: staff read them out to the diner. Only the
+    // server (order-functions) writes them; diners can never read them.
+    match /Restaurant/{rid}/counterCodes/{orderId} {
+      allow read: if canManage(rid);
+      allow write: if false;
     }
 
     // Bank details and anything else only OrderIn admins may see.

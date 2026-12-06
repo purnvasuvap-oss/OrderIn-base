@@ -42,3 +42,5 @@ const callable = (method) => functions
 exports.placeOrder = callable('placeOrder');
 // Olive: pick the payment method for an order staff have confirmed.
 exports.choosePayment = callable('choosePayment');
+// Cash/Card: the diner types the code the cashier read out; the server marks the order paid.
+exports.confirmCounterCode = callable('confirmCounterCode');

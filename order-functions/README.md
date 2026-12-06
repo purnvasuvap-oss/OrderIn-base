@@ -26,3 +26,13 @@ diner calls `choosePayment({ rid, orderId, paymentMethod })`: the server
 re-bills the saved, server-priced lines for that method, makes the counter
 code for Cash/Card, and updates both copies of the order. It refuses orders
 it did not price, orders already paid, and other diners' orders.
+
+## Counter codes (Cash/Card)
+
+The code is made on the server and saved only in
+`Restaurant/{id}/counterCodes/{orderId}` (staff can read it; no browser can
+write it). Orders carry `counterCode: 'server'` and `verificationCode: null`.
+`confirmCounterCode({ rid, orderId, code })` checks the code the diner typed
+(5 tries), marks the order paid in both copies and deletes the code.
+Staff apps show the code with `src/utils/counterCodes.js` when built with
+`VITE_ORDER_API=server`.

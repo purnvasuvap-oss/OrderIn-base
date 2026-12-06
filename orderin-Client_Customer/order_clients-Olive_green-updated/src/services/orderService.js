@@ -1,9 +1,10 @@
 import { db } from "../firebase";
-import { collection, getDocs, doc, updateDoc, getDoc, onSnapshot } from "firebase/firestore";
+import { collection, getDocs, doc, updateDoc, getDoc } from "firebase/firestore";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { deductInventoryForOrder } from "./inventoryDeductionService";
 import { isConsumingStatus } from "../utils/expiryOffers";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { counterCodeFor, onSnapshotWithCounterCodes } from "../utils/counterCodes";
 
 const RESTAURANT_ID = APP_RESTAURANT_ID;
 
@@ -174,7 +175,7 @@ const derivePaymentInfo = (order) => {
     (order.razorpayAmount !== undefined && order.razorpayAmount !== null) ? order.razorpayAmount :
     0
   ) || 0;
-  const verificationCode = order.verificationCode || order.code || order.txnRef || order.transactionId || "";
+  const verificationCode = order.verificationCode || counterCodeFor(order.id) || order.code || order.txnRef || order.transactionId || "";
 
   // Normalize payment type into a small set
   const methodLower = rawMethod.toLowerCase();
@@ -610,7 +611,7 @@ export const subscribeTodaysOrders = (onUpdate, dateFilterFn = isOrderFromToday)
       "customers"
     );
 
-    const unsubscribe = onSnapshot(
+    const unsubscribe = onSnapshotWithCounterCodes(
       customersRef,
       (customersSnapshot) => {
         console.log('subscribeTodaysOrders - customers snapshot received, docs:', customersSnapshot.size);
@@ -788,7 +789,7 @@ export const subscribeAllCustomerOrders = (onUpdate) => {
       "customers"
     );
 
-    const unsubscribe = onSnapshot(
+    const unsubscribe = onSnapshotWithCounterCodes(
       customersRef,
       (customersSnapshot) => {
         try {
@@ -1174,7 +1175,7 @@ export const subscribeTransitOrders = (onUpdate) => {
     console.log("=== SUBSCRIBING TO TRANSIT ORDERS (11:59 PM window) ===");
     const customersRef = collection(db, "Restaurant", RESTAURANT_ID, "customers");
     
-    const unsubscribe = onSnapshot(customersRef, (snapshot) => {
+    const unsubscribe = onSnapshotWithCounterCodes(customersRef, (snapshot) => {
       try {
         const transitOrders = [];
         

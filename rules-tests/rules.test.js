@@ -100,6 +100,17 @@ test('bank details: admins only', { skip }, async () => {
   }
 });
 
+test('counter codes: staff read them, no browser writes them, diners never see them', { skip }, async () => {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`Restaurant/${R1}/counterCodes/o1`).set({ code: '0420', phone: PHONE }));
+  await ok(staff(R1).doc(`Restaurant/${R1}/counterCodes/o1`).get());
+  await no(staff(R2).doc(`Restaurant/${R1}/counterCodes/o1`).get());
+  await no(staff(R1).doc(`Restaurant/${R1}/counterCodes/o1`).set({ code: '1111' }));
+  for (const db of [diner(), anon()]) {
+    await no(db.doc(`Restaurant/${R1}/counterCodes/o1`).get());
+    await no(db.doc(`Restaurant/${R1}/counterCodes/o2`).set({ code: '1111', phone: PHONE }));
+  }
+});
+
 test('only an admin sets the platform fee', { skip }, async () => {
   await ok(staff(R1).doc(`Restaurant/${R1}/settings/billing`).update({ taxes: [{ name: 'GST', percent: 5 }] }));
   await no(staff(R1).doc(`Restaurant/${R1}/settings/billing`).update({ platformFee: { percent: 0 } }));

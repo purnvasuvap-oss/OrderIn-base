@@ -8,7 +8,7 @@ vi.mock("firebase/functions", () => ({
   httpsCallableFromURL: vi.fn(),
 }));
 
-const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, rememberServerOrder } = await import("./serverOrders.js");
+const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, confirmCounterCodeOnServer, rememberServerOrder } = await import("./serverOrders.js");
 
 describe("server orders", () => {
   beforeEach(() => { calls.length = 0; sessionStorage.clear(); localStorage.clear(); });
@@ -41,6 +41,13 @@ describe("server orders", () => {
     const paid = await choosePaymentOnServer({ app: {}, rid: "r1", orderId: "ORD-0612262", paymentMethod: "Card" });
     expect(calls[1]).toEqual({ name: "choosePayment", data: { rid: "r1", orderId: "ORD-0612262", paymentMethod: "Card" } });
     expect(paid.verificationCode).toBe("1111");
+  });
+
+  it("asks the server to check the counter code", async () => {
+    reply = { order: { id: "ORD-0612263", paymentStatus: "paid" } };
+    const order = await confirmCounterCodeOnServer({ app: {}, rid: "r1", orderId: "ORD-0612263", code: 1234 });
+    expect(calls[0]).toEqual({ name: "confirmCounterCode", data: { rid: "r1", orderId: "ORD-0612263", code: "1234" } });
+    expect(order.paymentStatus).toBe("paid");
   });
 
   it("fails loudly when nothing was saved", async () => {
