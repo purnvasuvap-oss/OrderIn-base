@@ -54,7 +54,7 @@ const Notification = ({ onClose }) => {
       setLoadingFeedbacks(true);
       try {
         console.log('🔍 Fetching feedbacks from Firestore...');
-        const customersRef = collection(db, 'Restaurant', 'orderin_restaurant_4', 'customers');
+        const customersRef = collection(db, 'Restaurant', 'orderin_restuarant_6', 'customers');
         const snapshot = await getDocs(customersRef);
 
         console.log('📊 Total customer documents:', snapshot.docs.length);
