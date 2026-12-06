@@ -111,6 +111,13 @@ test('counter codes: staff read them, no browser writes them, diners never see t
   }
 });
 
+test('used Razorpay payments: server only', { skip }, async () => {
+  for (const db of [adminUser(), staff(R1), diner(), anon()]) {
+    await no(db.doc(`Restaurant/${R1}/razorpayPayments/pay_1`).get());
+    await no(db.doc(`Restaurant/${R1}/razorpayPayments/pay_1`).set({ orderId: 'o1' }));
+  }
+});
+
 test('only an admin sets the platform fee', { skip }, async () => {
   await ok(staff(R1).doc(`Restaurant/${R1}/settings/billing`).update({ taxes: [{ name: 'GST', percent: 5 }] }));
   await no(staff(R1).doc(`Restaurant/${R1}/settings/billing`).update({ platformFee: { percent: 0 } }));

@@ -36,3 +36,13 @@ write it). Orders carry `counterCode: 'server'` and `verificationCode: null`.
 (5 tries), marks the order paid in both copies and deletes the code.
 Staff apps show the code with `src/utils/counterCodes.js` when built with
 `VITE_ORDER_API=server`.
+
+## Online payments (Razorpay)
+
+`confirmOnlinePayment({ rid, orderId, phone, razorpay_order_id,
+razorpay_payment_id, razorpay_signature })`, called by the admin /pay page.
+No sign-in: the proof is Razorpay's signature (HMAC with the key secret) and
+the payment as Razorpay reports it, which must belong to that Razorpay order,
+be captured or authorized, and be for exactly the order's total. Each payment
+can pay one order only (`razorpayPayments/{paymentId}`, server-only).
+Needs the `RAZORPAY_KEY_SECRET` secret and `RAZORPAY_KEY_ID` in `.env`.

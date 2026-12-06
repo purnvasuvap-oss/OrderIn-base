@@ -1,7 +1,8 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CreditCard, Package, ArrowLeft, AlertCircle, RotateCcw } from 'lucide-react';
 import { useAppStore } from '../store';
-import { db } from '../config/firebase';
+import { app, db } from '../config/firebase';
+import { serverPaymentsEnabled, confirmOnlinePaymentOnServer } from '../lib/onlinePayment';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { resolveParentOrigin } from '../config/payParentOrigins';
@@ -410,7 +411,20 @@ export const PaymentHubPage = () => {
 
             let verifyData: VerifyPaymentData | null = null;
             
-            if (response.razorpay_signature && response.razorpay_order_id) {
+            if (serverPaymentsEnabled()) {
+              // The server checks the payment with Razorpay and marks the order paid.
+              // If it can't, this throws and the diner sees the error (no success message).
+              addDebugLog('Confirming payment on the server...');
+              verifyData = await confirmOnlinePaymentOnServer(app, {
+                rid: finalRestaurantId,
+                orderId: finalOrderId,
+                phone: finalCustomerPhone,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              });
+              addDebugLog('✓ Payment confirmed and order marked paid by the server');
+            } else if (response.razorpay_signature && response.razorpay_order_id) {
                addDebugLog('Verifying payment signature...');
                // Step 3: Verify Payment Signature on Backend if we used order_id
                try {
@@ -452,7 +466,9 @@ export const PaymentHubPage = () => {
             const settlementFields = mapVerifySettlementFields(verifyData);
 
             // Step 4: Update Firebase with Payment Details (if we have valid data)
-            if (finalRestaurantId && finalCustomerPhone && finalOrderId) {
+            if (serverPaymentsEnabled()) {
+              // Already done by the server above.
+            } else if (finalRestaurantId && finalCustomerPhone && finalOrderId) {
               addDebugLog('Updating Firebase with payment details...');
 
               const customerDocPath = `Restaurant/${finalRestaurantId}/customers/${finalCustomerPhone}`;

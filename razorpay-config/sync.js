@@ -4,6 +4,7 @@
  * the places each app reads them from. Every file it writes is gitignored.
  *
  *   <staff app>/functions/.env           RAZORPAY_KEY_ID (Firebase loads it at deploy)
+ *   order-functions/.env                 RAZORPAY_KEY_ID (server check of online payments)
  *   <staff app>/functions/.secret.local  RAZORPAY_KEY_SECRET, only if set (emulator only)
  *   orderin_admin/.env.local             VITE_RAZORPAY_KEY_ID (Razorpay checkout page)
  *
@@ -101,8 +102,7 @@ const mode = keyId.startsWith('rzp_live_') ? 'LIVE' : 'TEST';
 const masked = `${keyId.slice(0, 9)}…${keyId.slice(-4)}`;
 
 const targets = [];
-for (const app of STAFF_APPS) {
-  const fnDir = path.join(ROOT, app, 'functions');
+for (const fnDir of [...STAFF_APPS.map((app) => path.join(ROOT, app, 'functions')), path.join(ROOT, 'order-functions')]) {
   if (!fs.existsSync(fnDir)) continue;
   targets.push({ file: path.join(fnDir, '.env'), values: { RAZORPAY_KEY_ID: keyId } });
   if (env.RAZORPAY_KEY_SECRET) {

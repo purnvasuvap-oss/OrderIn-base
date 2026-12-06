@@ -6,6 +6,7 @@ import { resolveImageUrl } from '../utils/storageResolver';
 import { createOrderTimestamp } from '../utils/orderDateTime';
 import { calculateBilling } from '../utils/billing';
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { serverOrdersEnabled } from "../utils/serverOrders";
 
 const CartContext = createContext();
 
@@ -457,7 +458,13 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
       }
     };
 
-    updateOrderInFirestore();
+    if (serverOrdersEnabled()) {
+      // The server already marked it paid (counter code or verified Razorpay payment).
+      sessionStorage.removeItem('pendingOrderForFirestore');
+      localStorage.removeItem('pendingOrderForFirestore');
+    } else {
+      updateOrderInFirestore();
+    }
   };
 
   return (

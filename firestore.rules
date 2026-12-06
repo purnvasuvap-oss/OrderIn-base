@@ -53,7 +53,7 @@ service cloud.firestore {
     // Server-only paths: hashed credentials, old plain-text credentials
     // (Green's PayrollAccess is still read there by the server).
     function isServerOnly(coll) {
-      return coll in ['secureCredentials', 'accessControl'];
+      return coll in ['secureCredentials', 'accessControl', 'razorpayPayments'];
     }
 
     // Collections with their own rules below.

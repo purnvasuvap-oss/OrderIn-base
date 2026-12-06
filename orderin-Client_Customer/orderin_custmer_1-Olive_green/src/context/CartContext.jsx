@@ -8,6 +8,7 @@ import { calculateBilling } from '../utils/billing';
 import { parsePriceValue, sumOptionPrices, buildCartKey } from '../utils/pricing';
 import { menuStore } from '../menu/menuStore';
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { serverOrdersEnabled } from "../utils/serverOrders";
 
 // Menu products list, preferring the reactive menuStore (populated the same
 // moment Menu.jsx sets window.__menu_products__, but not dependent on the
@@ -510,7 +511,13 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
       }
     };
 
-    updateOrderInFirestore();
+    if (serverOrdersEnabled()) {
+      // The server already marked it paid (counter code or verified Razorpay payment).
+      sessionStorage.removeItem('pendingOrderForFirestore');
+      localStorage.removeItem('pendingOrderForFirestore');
+    } else {
+      updateOrderInFirestore();
+    }
   };
 
   return (
