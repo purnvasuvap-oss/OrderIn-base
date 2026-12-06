@@ -12,7 +12,7 @@
  * Cost bounds: callables only (no schedules, no triggers), 10 instances max.
  */
 
-const functions = require('firebase-functions');
+const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { createAuthService, AuthError } = require('./src/service');
 const { withAppCheck } = require('./src/appCheckFunctions');

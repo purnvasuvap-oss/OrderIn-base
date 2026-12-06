@@ -14,7 +14,7 @@
  * from Restaurant/{rid}/private/payments, and add each verified payment to
  * razorpaySettlementQueue, which the daily sync below works through.
  */
-const functions = require('firebase-functions');
+const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const axios = require('axios');
