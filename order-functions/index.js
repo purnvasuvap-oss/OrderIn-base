@@ -14,6 +14,7 @@ const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const { createOrderService, OrderError } = require('./src/placeOrder');
 const { createPlatformDuesService } = require('./src/platformDues');
+const { createRateLimiter } = require('./src/rateLimit');
 // App Check on every callable (TODO C1); not on the webhook (Razorpay's servers) or the trigger.
 const { withAppCheck } = require('./src/appCheckFunctions');
 const { createOnlinePaymentService, razorpayClient } = require('./src/onlinePayment');
@@ -30,7 +31,9 @@ let service = null;
 const getService = async () => {
   if (!service) {
     const engine = await import('./src/billingEngine.mjs');
-    service = createOrderService({ db: admin.firestore(), FieldValue: admin.firestore.FieldValue, engine });
+    const db = admin.firestore();
+    // Diner order limits per phone and table (TODO C5).
+    service = createOrderService({ db, FieldValue: admin.firestore.FieldValue, engine, limiter: createRateLimiter({ db }) });
   }
   return service;
 };

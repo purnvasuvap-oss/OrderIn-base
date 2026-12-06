@@ -88,6 +88,8 @@ test('credentials are never readable by any browser', { skip }, async () => {
     await no(db.collection(`Restaurant/${R1}/accessControl/roles/mainLogin`).get());
     await no(db.doc(`Restaurant/${R1}/accessControl/roles/mainLogin/owner`).set({ password: 'x' }));
     await no(db.doc('authAttempts/abc').get());
+    await no(db.doc('rateLimits/abc').get());
+    await no(db.doc('rateLimits/abc').set({ count: 0 }));
   }
 });
 

@@ -54,8 +54,21 @@ const AUTH_MESSAGES = {
   "auth/credential-already-in-use": "This password login is already linked to another account.",
 };
 
+// Refusals from the server's sign-in checks (auth-functions beforeSignIn,
+// TODO C5) arrive as auth/internal-error with the reason in the message.
+const BLOCKED_MESSAGES = {
+  RESOURCE_EXHAUSTED: "Too many sign-ins for this number. Please try again later.",
+  PERMISSION_DENIED: "This sign-in is not allowed. Log in with an OTP instead.",
+};
+const blockedMessage = (err) => {
+  const text = String(err?.message || "");
+  if (!text.includes("BLOCKING_FUNCTION_ERROR_RESPONSE")) return null;
+  const status = Object.keys(BLOCKED_MESSAGES).find((k) => text.includes(k));
+  return status ? BLOCKED_MESSAGES[status] : null;
+};
+
 export const authMessage = (err) =>
-  AUTH_MESSAGES[err?.code] || "Something went wrong. Please try again.";
+  AUTH_MESSAGES[err?.code] || blockedMessage(err) || "Something went wrong. Please try again.";
 
 /** Sets or changes the password of the signed-in diner. */
 export async function saveDinerPassword(user, password) {

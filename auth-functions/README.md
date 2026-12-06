@@ -34,3 +34,9 @@ npm ci
 npm test                                   # unit tests; emulator tests are skipped
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm test   # with a running Firestore emulator
 ```
+
+## beforeSignIn (Auth blocking function)
+
+Caps phone (SMS) sign-ins per number and per IP (TODO C5;
+`src/dinerGuard.js`). It needs Identity Platform turned on first; see
+Docs/SECURITY_SETUP.md, "Sign-in and order limits".

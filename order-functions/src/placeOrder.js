@@ -24,6 +24,15 @@
 const crypto = require('crypto');
 const { currentPrice, resolveOptions, isUnavailable } = require('./pricing');
 const { OrderError } = require('./errors');
+const { RateLimitError, limitFromEnv, waitText } = require('./rateLimit');
+
+// Diner order limits (TODO C5), per 10 minutes. From the functions' .env;
+// 0 turns a limit off. Staff and POS orders are never limited.
+const ORDER_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const orderLimits = (env = process.env) => ({
+  perPhone: limitFromEnv(env, 'ORDERS_PER_PHONE_10MIN', 8),
+  perTable: limitFromEnv(env, 'ORDERS_PER_TABLE_10MIN', 15),
+});
 const dues = require('./platformDues');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
@@ -108,8 +117,13 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, meth
  * @param deps.FieldValue  admin.firestore.FieldValue
  * @param deps.engine      the billing engine module (billingEngine.mjs)
  * @param deps.now         () => ms
+ * @param deps.limiter     rateLimit.js limiter for diner orders (TODO C5); null = no limits
+ * @param deps.limits      orderLimits()
  */
-function createOrderService({ db, FieldValue, engine, now = () => Date.now(), randomCode = () => String(crypto.randomInt(0, 10000)).padStart(4, '0') }) {
+function createOrderService({
+  db, FieldValue, engine, now = () => Date.now(), randomCode = () => String(crypto.randomInt(0, 10000)).padStart(4, '0'),
+  limiter = null, limits = orderLimits(),
+}) {
   async function placeOrder({ caller, ...request }) {
     const phone = caller?.phone_number;
     if (!phone) throw new OrderError('unauthenticated', 'Please log in again to place your order.');
@@ -132,9 +146,24 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     return createServerOrder({ request: { ...request, confirmFirst: false }, phone, source: 'staff', customerName, staff: caller, allowNoMethod: true });
   }
 
+  /** Caps diner orders per phone and per table (TODO C5). Staff orders are not limited. */
+  async function limitDinerOrders(rid, table, phone) {
+    if (!limiter) return;
+    try {
+      await limiter.take([
+        { key: `order|phone|${phone}`, limit: limits.perPhone, windowMs: ORDER_LIMIT_WINDOW_MS },
+        { key: `order|table|${rid}|${table}`, limit: limits.perTable, windowMs: ORDER_LIMIT_WINDOW_MS },
+      ]);
+    } catch (err) {
+      if (!(err instanceof RateLimitError)) throw err;
+      throw new OrderError('resource-exhausted', `Too many orders in a short time. Please try again in ${waitText(err.retryAfterMs)}, or ask the staff.`);
+    }
+  }
+
   async function createServerOrder({ request, phone, source, customerName = '', staff = null, allowNoMethod = false }) {
     const { rid, table, lines } = cleanRequest({ ...request, confirmFirst: request.confirmFirst === true || allowNoMethod }, engine.PAYMENT_METHODS);
     const confirmFirst = source === 'customer' && request.confirmFirst === true;
+    if (source === 'customer') await limitDinerOrders(rid, table, phone);
     const method = engine.PAYMENT_METHODS.includes(request.paymentMethod) ? request.paymentMethod : null;
     const t = now();
 

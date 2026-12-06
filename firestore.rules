@@ -81,6 +81,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Abuse-limit counters (phone sign-ins, orders): written by the functions only.
+    match /rateLimits/{id} {
+      allow read, write: if false;
+    }
+
     // Each Razorpay payment pays one order only: written by order-functions.
     match /paymentsUsed/{paymentId} {
       allow read, write: if false;

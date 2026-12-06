@@ -96,6 +96,9 @@ const COPIES = [
   ...['auth-functions', 'order-functions'].flatMap((dir) => [
     { source: 'shared/build/appCheckFunctions.js', targets: [`${dir}/src/appCheckFunctions.js`] },
     { source: 'shared/build/appCheckFunctions.test.js', targets: [`${dir}/test/appCheckFunctions.test.js`] },
+    // Abuse limits: phone sign-ins, orders (TODO C5).
+    { source: 'shared/build/rateLimit.js', targets: [`${dir}/src/rateLimit.js`] },
+    { source: 'shared/build/rateLimit.emulator.test.js', targets: [`${dir}/test/rateLimit.emulator.test.js`] },
   ]),
   // Firebase project and restaurant from env only; no built-in defaults (TODO B2).
   {

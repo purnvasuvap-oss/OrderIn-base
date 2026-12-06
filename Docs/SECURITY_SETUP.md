@@ -65,6 +65,7 @@ by itself once they expire:
 | Collection | Field | What it holds |
 | --- | --- | --- |
 | `authAttempts` | `expiresAt` | Login and passcode lockout counters (a day after the last lockout ends) |
+| `rateLimits` | `expiresAt` | Sign-in and order limit counters (an hour after their window) |
 | `counterCodes` | `expiresAt` | Cash or card counter codes |
 | `attendanceKioskCodes` | `deleteAt` | Attendance kiosk codes |
 | `attendanceKioskSessions` | `deleteAt` | Attendance kiosk sessions |
@@ -79,10 +80,48 @@ firebase deploy --only firestore:indexes --project <project>
 - If the CLI lists indexes that are "not in the file" and asks whether to
   delete them, answer **No**. They were made in the console and are still
   used. Never add `--force` to this command.
-- Check it worked: Firebase console → Firestore → Time-to-live. All four
+- Check it worked: Firebase console → Firestore → Time-to-live. All five
   rows should say "Serving". Turning one on can take a few minutes to hours.
 - Firestore deletes expired documents some time within about a day of the
   expiry, not at the exact moment. The code never relies on that: every
   check compares the expiry time itself.
 - TTL deletes are billed as ordinary document deletes. At this volume that
   is well inside the free daily allowance.
+
+## Sign-in and order limits (TODO C5)
+
+These are in code and switch on when the functions are deployed. Each limit
+can be changed, or turned off with `0`, in the `.env` of that functions
+codebase.
+
+| Limit | Default | `.env` name | Where |
+| --- | --- | --- | --- |
+| Phone (SMS) sign-ins per number per hour | 5 | `PHONE_SIGNIN_PER_HOUR` | auth-functions `beforeSignIn` |
+| Phone sign-ins per number per day | 10 | `PHONE_SIGNIN_PER_DAY` | auth-functions `beforeSignIn` |
+| Phone sign-ins per IP per hour | 20 | `PHONE_SIGNIN_PER_IP_HOUR` | auth-functions `beforeSignIn` |
+| Diner orders per phone per 10 minutes | 8 | `ORDERS_PER_PHONE_10MIN` | order-functions `placeOrder` |
+| Diner orders per table per 10 minutes | 15 | `ORDERS_PER_TABLE_10MIN` | order-functions `placeOrder` |
+
+- Staff and POS orders are never limited.
+- Counters are in `rateLimits` (no browser can read or write them). The TTL
+  rule deletes old ones (see "Auto-delete" above).
+- A refused phone sign-in is logged as `phone_signin_limited` (see
+  Docs/MONITORING.md for how to alert on log lines).
+
+`beforeSignIn` is an Auth **blocking function**. It needs:
+
+1. Firebase console → Authentication → Settings → **Upgrade to Firebase
+   Authentication with Identity Platform**. Phone sign-in already bills per
+   SMS. The upgrade adds no cost at this size: the free tier covers 50,000
+   monthly active users.
+2. Deploy auth-functions. The CLI registers `beforeSignIn` with Auth by
+   itself. Check: Authentication → Settings → Blocking functions → "Before
+   sign in" shows `beforeSignIn`.
+
+If `beforeSignIn` fails or is too slow, Auth refuses the sign-in. To switch
+it off in an emergency, set "Before sign in" to "None" on that settings
+page. No deploy is needed.
+
+`beforeSignIn` runs after the diner has typed the SMS code, so it limits
+how often one number or one address can sign in. It cannot stop a text
+being sent. The console settings under "SMS abuse" stop that.

@@ -17,6 +17,8 @@ const admin = require('firebase-admin');
 const { createAuthService, AuthError } = require('./src/service');
 const { withAppCheck } = require('./src/appCheckFunctions');
 const { clientIp } = require('./src/clientIp');
+const { createRateLimiter } = require('./src/rateLimit');
+const { createDinerGuard, BlockedError } = require('./src/dinerGuard');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -54,3 +56,27 @@ exports.staffRemoveEmployeeLogin = callable((d) => service.removeEmployeeLogin({
 exports.adminListCredentials = callable((d) => service.adminListCredentials({ ...strip(d), caller: d.caller }));
 exports.adminSetCredential = callable((d) => service.adminSetCredential({ ...strip(d), caller: d.caller }));
 exports.adminDeleteCredential = callable((d) => service.adminDeleteCredential({ ...strip(d), caller: d.caller }));
+
+// ------------------------------------------------ Auth blocking (TODO C5) --
+// Runs inside Firebase Auth before a sign-in completes. Needs Identity
+// Platform (Docs/SECURITY_SETUP.md, "SMS abuse"). An error here refuses
+// the sign-in, so keep it fast and simple.
+const dinerGuard = createDinerGuard({
+  limiter: createRateLimiter({ db: admin.firestore() }),
+  logger: functions.logger,
+});
+const blocking = (fn) => async (user, context) => {
+  try {
+    return await fn(user, context);
+  } catch (err) {
+    if (err instanceof BlockedError) throw new functions.auth.HttpsError(err.code, err.message);
+    functions.logger.error('auth blocking check failed', { message: err?.message });
+    throw new functions.auth.HttpsError('internal', 'Could not sign you in. Please try again.');
+  }
+};
+
+exports.beforeSignIn = functions
+  .region(REGION)
+  .runWith({ maxInstances: 10, timeoutSeconds: 7, memory: '256MB' })
+  .auth.user()
+  .beforeSignIn(blocking(dinerGuard.beforeSignIn));

@@ -199,3 +199,24 @@ test('real offers switched off: the server charges the normal price', { skip }, 
   assert.equal(off.order.items[0].price, 60);
   await r.collection('settings').doc('discounts').delete();
 });
+
+test('diner orders are limited per phone and per table; staff orders are not (TODO C5)', { skip }, async () => {
+  const engine = await import('../src/billingEngine.mjs');
+  const { createOrderService } = require('../src/placeOrder');
+  const { createRateLimiter } = require('../src/rateLimit');
+  let clock = Date.parse('2026-12-06T08:00:00Z');
+  const limited = createOrderService({
+    db, FieldValue: admin.firestore.FieldValue, engine, now: () => clock, randomCode: () => '0420',
+    limiter: createRateLimiter({ db, now: () => clock }), limits: { perPhone: 2, perTable: 3 },
+  });
+  const other = { phone_number: '+919800000002' };
+  await limited.placeOrder(req({ tableNo: '9' }));
+  await limited.placeOrder(req({ tableNo: '9' }));
+  await assert.rejects(limited.placeOrder(req({ tableNo: '9' })), (e) => e.code === 'resource-exhausted' && /Too many orders/.test(e.message));
+  await limited.placeOrder(req({ tableNo: '9', caller: other })); // third order at table 9
+  await assert.rejects(limited.placeOrder(req({ tableNo: '9', caller: { phone_number: '+919800000003' } })), (e) => e.code === 'resource-exhausted');
+  await limited.placeStaffOrder({ caller: { staff: true, rid: RID }, rid: RID, tableNo: '9', phone: '+919800000004', customerName: 'Walk-in', items: [{ id: 'dosa', quantity: 1 }] });
+  clock += 10 * 60 * 1000;
+  await limited.placeOrder(req({ tableNo: '9' }));
+  await db.recursiveDelete(db.collection('rateLimits'));
+});

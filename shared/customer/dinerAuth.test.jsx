@@ -17,13 +17,19 @@ vi.mock("firebase/auth", () => ({
   onAuthStateChanged: () => () => {},
 }));
 
-import { DinerAuthDialog, normalizePhone, passwordLoginEmail, hasPassword, requireDinerSession } from "./dinerAuth";
+import { DinerAuthDialog, normalizePhone, passwordLoginEmail, hasPassword, requireDinerSession, authMessage } from "./dinerAuth";
 
 const PHONE = "+919876543210";
 
 describe("diner sign-in", () => {
   beforeEach(() => Object.values(fb).forEach((f) => f.mockClear()));
   afterEach(cleanup);
+
+  it("shows a readable message when the server's sign-in check refuses (TODO C5)", () => {
+    const blocked = { code: "auth/internal-error", message: 'Firebase: {"error":{"message":"BLOCKING_FUNCTION_ERROR_RESPONSE : ((HTTP Cloud Function returned an error: {\\"error\\":{\\"status\\":\\"RESOURCE_EXHAUSTED\\"}}))"}} (auth/internal-error).' };
+    expect(authMessage(blocked)).toBe("Too many sign-ins for this number. Please try again later.");
+    expect(authMessage({ code: "auth/internal-error", message: "other" })).toBe("Something went wrong. Please try again.");
+  });
 
   it("normalises phone numbers and derives the password login name", () => {
     expect(normalizePhone(" +91 98765-43210 ")).toBe(PHONE);
