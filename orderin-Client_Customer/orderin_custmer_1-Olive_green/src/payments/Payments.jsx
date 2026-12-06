@@ -50,6 +50,10 @@ function Payments({ onBackClick }) {
   }, []);
 
   const [isSaving, setIsSaving] = useState(false);
+  // setIsSaving(true) doesn't take effect until the next render, so two fast
+  // taps before that render would both get through and each create an order.
+  // This ref is checked and set synchronously.
+  const isSavingRef = React.useRef(false);
   const [resolvedImages, setResolvedImages] = useState({});
 
   useEffect(() => {
@@ -150,6 +154,8 @@ function Payments({ onBackClick }) {
       return;
     }
 
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
     setIsSaving(true);
     let phoneNumber = null;
     
@@ -240,6 +246,7 @@ function Payments({ onBackClick }) {
 
       // Navigate to the appropriate payment flow
       setIsSaving(false);
+      isSavingRef.current = false;
       setTimeout(() => {
         if (selectedPayment === 'Online') {
           navigate(getPathWithTable('/online-payment'));
@@ -251,6 +258,7 @@ function Payments({ onBackClick }) {
       
     } catch (err) {
       setIsSaving(false);
+      isSavingRef.current = false;
       console.error("Error processing payment method selection:", err);
       alert("Error processing payment: " + err.message);
     }
@@ -349,8 +357,8 @@ function Payments({ onBackClick }) {
             </button>
           </div>
 </div>
-        <button className="place-order-btn" onClick={handlePlaceOrder}>
-          Place Order
+        <button className="place-order-btn" onClick={handlePlaceOrder} disabled={isSaving}>
+          {isSaving ? "Placing Order…" : "Place Order"}
         </button>
       </div>
       </div>
