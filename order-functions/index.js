@@ -18,6 +18,7 @@ const { createOnlinePaymentService, razorpayClient } = require('./src/onlinePaym
 // Same Secret Manager secret the staff apps' Razorpay functions use.
 // RAZORPAY_KEY_ID comes from order-functions/.env (node razorpay-config/sync.js).
 const RAZORPAY_KEY_SECRET = defineSecret('RAZORPAY_KEY_SECRET');
+const RAZORPAY_WEBHOOK_SECRET = defineSecret('RAZORPAY_WEBHOOK_SECRET');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -62,8 +63,9 @@ const getPayments = () => {
   if (!payments) {
     const keySecret = () => String(process.env.RAZORPAY_KEY_SECRET || '').trim();
     const keyId = () => String(process.env.RAZORPAY_KEY_ID || '').trim();
+    const webhookSecret = () => String(process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
     payments = createOnlinePaymentService({
-      db: admin.firestore(), keySecret, keyId, razorpay: razorpayClient({ keyId, keySecret }),
+      db: admin.firestore(), keySecret, keyId, webhookSecret, razorpay: razorpayClient({ keyId, keySecret }),
     });
   }
   return payments;
@@ -100,3 +102,26 @@ const adminPaymentCallable = (method) => functions
   });
 exports.getRouteAccount = adminPaymentCallable('getRouteAccount');
 exports.setRouteAccount = adminPaymentCallable('setRouteAccount');
+
+// Razorpay webhook (Dashboard -> Webhooks: this function's URL, events
+// payment.captured and order.paid, secret = RAZORPAY_WEBHOOK_SECRET). Marks
+// orders paid with the same checks as confirmOnlinePayment, even when the
+// diner closed the pay page. Server to server: no CORS.
+exports.razorpayWebhook = functions
+  .region(REGION)
+  .runWith({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB', secrets: [RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET] })
+  .https.onRequest(async (req, res) => {
+    if (req.method !== 'POST') { res.status(405).send('Method not allowed'); return; }
+    try {
+      const { status, result } = await getPayments().handleWebhook({
+        rawBody: req.rawBody ? req.rawBody.toString('utf8') : '',
+        signature: req.get('X-Razorpay-Signature'),
+        eventId: req.get('X-Razorpay-Event-Id'),
+      });
+      if (status !== 200) functions.logger.warn('razorpayWebhook refused', { status, result });
+      res.status(status).json({ result });
+    } catch (err) {
+      functions.logger.error('razorpayWebhook failed', { message: err?.message });
+      res.status(500).json({ result: 'error' }); // Razorpay retries
+    }
+  });

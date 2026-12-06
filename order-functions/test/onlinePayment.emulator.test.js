@@ -27,7 +27,7 @@ test.before(async () => {
   const { createOnlinePaymentService } = require('../src/onlinePayment');
   let n = 0;
   service = createOnlinePaymentService({
-    db, keySecret: () => SECRET, keyId: () => 'rzp_test_public',
+    db, keySecret: () => SECRET, keyId: () => 'rzp_test_public', webhookSecret: () => 'whsec-test',
     razorpay: {
       createOrder: async (body) => { created.push(body); n += 1; return { id: `order_AAAAAA${n}${n}` }; },
       fetchPayment: async () => payment,
@@ -52,7 +52,8 @@ test.after(async () => {
   if (skip) return;
   await db.recursiveDelete(db.collection('Restaurant').doc(RID));
   await db.recursiveDelete(db.collection('Restaurant').doc(NO_ACC));
-  await Promise.all(['pay_BBBBBBBB', 'pay_DDDDDDDD'].map((p) => db.collection('paymentsUsed').doc(p).delete()));
+  await db.recursiveDelete(db.collection('webhookEvents'));
+  await Promise.all(['pay_BBBBBBBB', 'pay_DDDDDDDD', 'pay_WWWWWWWW'].map((p) => db.collection('paymentsUsed').doc(p).delete()));
 });
 
 test('the Razorpay order is made from the server bill, with the Route split', { skip }, async () => {
@@ -168,4 +169,41 @@ test('money for an order cancelled meanwhile is recorded and flagged for refund,
   assert.equal((await db.doc('paymentsUsed/pay_DDDDDDDD').get()).data().needsRefund, true);
   // Asking again changes nothing.
   await assert.rejects(service.confirmOnlinePayment(proof), { message: /refunded/ });
+});
+
+test('webhook: marks the order paid when the diner closed the page; signed, once per event', { skip }, async () => {
+  const r = db.collection('Restaurant').doc(RID).collection('orders');
+  await r.doc('ORD-W').set(serverOrder('ORD-W', 150));
+  const made = await service.createPaymentOrder({ rid: RID, orderId: 'ORD-W' });
+  payment = { id: 'pay_WWWWWWWW', order_id: made.razorpayOrderId, status: 'captured', amount: 15000, currency: 'INR',
+    method: 'card', notes: { rid: RID, orderId: 'ORD-W' } };
+  const body = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: payment } } });
+  const whSign = (b) => crypto.createHmac('sha256', 'whsec-test').update(b).digest('hex');
+
+  assert.equal((await service.handleWebhook({ rawBody: body, signature: 'f'.repeat(64), eventId: 'evt_1' })).status, 400);
+  assert.equal((await r.doc('ORD-W').get()).data().paymentStatus, 'unpaid');
+
+  const ok = await service.handleWebhook({ rawBody: body, signature: whSign(body), eventId: 'evt_1' });
+  assert.deepEqual(ok, { status: 200, result: 'paid' });
+  const saved = (await r.doc('ORD-W').get()).data();
+  assert.equal(saved.paymentStatus, 'paid');
+  assert.equal(saved.OnlinePayMethod, 'Card');
+  assert.equal((await db.doc('razorpaySettlementQueue/pay_WWWWWWWW').get()).data().orderId, 'ORD-W');
+  // The same event again is skipped; the pay page confirming too is fine.
+  assert.equal((await service.handleWebhook({ rawBody: body, signature: whSign(body), eventId: 'evt_1' })).result, 'already handled');
+  const proof = { rid: RID, orderId: 'ORD-W', razorpay_order_id: made.razorpayOrderId, razorpay_payment_id: 'pay_WWWWWWWW',
+    razorpay_signature: sign(made.razorpayOrderId, 'pay_WWWWWWWW') };
+  assert.equal((await service.confirmOnlinePayment(proof)).order.paymentStatus, 'paid');
+
+  // A tampered amount in a correctly signed event still has to match what Razorpay reports.
+  await r.doc('ORD-X').set(serverOrder('ORD-X', 999));
+  const madeX = await service.createPaymentOrder({ rid: RID, orderId: 'ORD-X' });
+  payment = { ...payment, id: 'pay_XXXXXXXX', order_id: madeX.razorpayOrderId, amount: 100, notes: { rid: RID, orderId: 'ORD-X' } };
+  const bodyX = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: payment } } });
+  const res = await service.handleWebhook({ rawBody: bodyX, signature: whSign(bodyX), eventId: 'evt_2' });
+  assert.match(res.result, /permission-denied/);
+  assert.equal((await r.doc('ORD-X').get()).data().paymentStatus, 'unpaid');
+  // Other events are ignored.
+  const other = JSON.stringify({ event: 'refund.created', payload: {} });
+  assert.equal((await service.handleWebhook({ rawBody: other, signature: whSign(other), eventId: 'evt_3' })).result, 'ignored refund.created');
 });

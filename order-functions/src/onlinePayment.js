@@ -67,7 +67,7 @@ const amountDue = (order) => {
  * @param deps.razorpay   { createOrder(body), fetchPayment(id) }
  * @param deps.now        () => ms
  */
-function createOnlinePaymentService({ db, keySecret, keyId = () => '', razorpay, now = () => Date.now() }) {
+function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSecret = () => '', razorpay, now = () => Date.now() }) {
   const orderRef = (rid, id) => db.collection('Restaurant').doc(rid).collection('orders').doc(id);
 
   async function createPaymentOrder(request) {
@@ -141,7 +141,16 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', razorpay,
     if (!secret) throw new OrderError('failed-precondition', 'Online payments are not set up on the server.');
     const expected = crypto.createHmac('sha256', secret).update(`${rzpOrderId}|${paymentId}`).digest('hex');
     if (!sameText(expected, signature)) throw new OrderError('permission-denied', 'The payment could not be verified.');
+    return settlePayment({ rid, id, rzpOrderId, paymentId });
+  }
 
+  /**
+   * The checks and writes shared by the pay page (confirmOnlinePayment) and
+   * Razorpay's webhook: the payment is fetched from Razorpay and must match
+   * the Razorpay order the server created for this order, its amount,
+   * currency and notes, and be captured.
+   */
+  async function settlePayment({ rid, id, rzpOrderId, paymentId }) {
     const orderSnap = await orderRef(rid, id).get();
     if (!orderSnap.exists || orderSnap.data().placedBy !== 'server') throw new OrderError('not-found', 'We could not find that order.');
     const stored = orderSnap.data();
@@ -284,7 +293,49 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', razorpay,
     return { rid, routeAccountId, name };
   }
 
-  return { createPaymentOrder, confirmOnlinePayment, getRouteAccount, setRouteAccount };
+  /**
+   * Razorpay webhook (payment.captured / order.paid): marks the order paid
+   * even when the diner closed the page. The body must carry Razorpay's
+   * X-Razorpay-Signature (HMAC-SHA256 of the raw body with the webhook
+   * secret). Each event is handled once (webhookEvents/{eventId}).
+   * Returns { status, result } for the HTTP reply.
+   */
+  async function handleWebhook({ rawBody, signature, eventId }) {
+    const secret = webhookSecret();
+    if (!secret) return { status: 503, result: 'webhook secret not set' };
+    const expected = crypto.createHmac('sha256', secret).update(rawBody || '').digest('hex');
+    if (!sameText(expected, String(signature || ''))) return { status: 400, result: 'bad signature' };
+
+    let event;
+    try { event = JSON.parse(String(rawBody)); } catch { return { status: 400, result: 'bad body' }; }
+    const kind = String(event?.event || '');
+    if (!['payment.captured', 'order.paid'].includes(kind)) return { status: 200, result: `ignored ${kind}` };
+
+    const eventRef = eventId ? db.collection('webhookEvents').doc(String(eventId).slice(0, 100)) : null;
+    if (eventRef && (await eventRef.get()).exists) return { status: 200, result: 'already handled' };
+
+    const p = event?.payload?.payment?.entity || {};
+    const notes = p.notes || {};
+    const paymentId = String(p.id || '');
+    const rzpOrderId = String(p.order_id || event?.payload?.order?.entity?.id || '');
+    let result;
+    if (!RZP_ID_RE.test(paymentId) || !RZP_ID_RE.test(rzpOrderId) || !notes.rid || !notes.orderId) {
+      result = 'not an OrderIn payment';
+    } else {
+      try {
+        const { rid, id } = checkIds(notes.rid, notes.orderId);
+        await settlePayment({ rid, id, rzpOrderId, paymentId });
+        result = 'paid';
+      } catch (err) {
+        // Nothing Razorpay can fix by retrying: record it and say OK.
+        result = `${err.code || 'error'}: ${err.message}`;
+      }
+    }
+    if (eventRef) await eventRef.set({ event: kind, paymentId, rzpOrderId, result, at: new Date(now()).toISOString() });
+    return { status: 200, result };
+  }
+
+  return { createPaymentOrder, confirmOnlinePayment, getRouteAccount, setRouteAccount, handleWebhook };
 }
 
 /** Razorpay's REST API with the platform key (Node 22 fetch). */
