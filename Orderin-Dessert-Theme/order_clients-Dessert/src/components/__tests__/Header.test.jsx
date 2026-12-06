@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { getDoc } from 'firebase/firestore';
 import Header from '../Header';
+import { resetRestaurantNameCache } from '../../hooks/useRestaurantName';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -24,19 +26,33 @@ const renderHeader = () =>
   );
 
 describe('Header', () => {
+  beforeEach(() => {
+    resetRestaurantNameCache();
+    getDoc.mockResolvedValue({ exists: () => true, data: () => ({ Restaurant_name: 'Test Bistro' }) });
+  });
+
+  it('shows no placeholder name when the restaurant doc has none', async () => {
+    getDoc.mockResolvedValue({ exists: () => false, data: () => ({}) });
+    renderHeader();
+    await waitFor(() => expect(getDoc).toHaveBeenCalled());
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.queryByText(/XYZ/)).not.toBeInTheDocument();
+  });
+
   afterEach(() => {
     localStorage.clear();
     sessionStorage.clear();
   });
 
-  it('matches the snapshot', () => {
+  it('matches the snapshot', async () => {
     const { asFragment } = renderHeader();
+    await screen.findByRole('heading', { name: 'Test Bistro' });
     expect(asFragment()).toMatchSnapshot();
   });
 
-  it('renders the restaurant name and two icon buttons', () => {
+  it('renders the restaurant name from Firestore and two icon buttons', async () => {
     renderHeader();
-    expect(screen.getByRole('heading', { name: 'XYZ Restaurant' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Test Bistro' })).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 

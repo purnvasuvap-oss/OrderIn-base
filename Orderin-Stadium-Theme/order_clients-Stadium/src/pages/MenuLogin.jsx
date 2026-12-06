@@ -3,8 +3,10 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { verifySectionPasscode, getAuthInfo } from "../firebase";
 import routes from "../routes";
+import useRestaurantName from "../hooks/useRestaurantName";
 
 export default function MenuLogin() {
+  const restaurantName = useRestaurantName();
   const [pin, setPin] = useState("");
   const [authInfo, setAuthInfo] = useState({ isAnonymousSignedIn: false, lastAuthError: null });
   const navigate = useNavigate();
@@ -70,7 +72,7 @@ export default function MenuLogin() {
         <div className="login-auth-panel">
           <header className="sub-login-header">
             <p className="login-eyebrow">Restaurant Portal</p>
-            <h2 className="sub-restaurant-name">XYZ Restaurant</h2>
+            {restaurantName && <h2 className="sub-restaurant-name">{restaurantName}</h2>}
             <p className="sub-welcome-text">Welcome back</p>
           </header>
 

@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Header from '../Header';
+import { resetRestaurantNameCache } from '../../hooks/useRestaurantName';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -32,6 +33,7 @@ const renderHeader = (path = '/dashboard') =>
 
 describe('Header', () => {
   beforeEach(() => {
+    resetRestaurantNameCache();
     mockGetDoc.mockResolvedValue({ exists: () => false, data: () => ({}) });
   });
 
@@ -83,9 +85,16 @@ describe('Header', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
   });
 
-  it('falls back to "Restaurant" when the profile has no name', async () => {
+  it('shows no placeholder name when the profile has no name', async () => {
     renderHeader();
-    expect(await screen.findByRole('heading', { name: 'Restaurant' })).toBeInTheDocument();
+    await waitFor(() => expect(mockGetDoc).toHaveBeenCalled());
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('reads the current Restaurant_name field', async () => {
+    mockGetDoc.mockResolvedValue({ exists: () => true, data: () => ({ Restaurant_name: 'Maroon Bistro' }) });
+    renderHeader();
+    expect(await screen.findByRole('heading', { name: 'Maroon Bistro' })).toBeInTheDocument();
   });
 
   it.each(['/dashboard', '/orders', '/table-management', '/finance'])(

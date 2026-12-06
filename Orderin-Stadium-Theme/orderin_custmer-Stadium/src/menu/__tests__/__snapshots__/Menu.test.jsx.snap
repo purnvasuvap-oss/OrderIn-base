@@ -83,11 +83,6 @@ exports[`Menu > matches the snapshot 1`] = `
         >
           Welcome to the Rooftop Lounge
         </p>
-        <h1
-          class="hero-title"
-        >
-          Our Restaurant
-        </h1>
       </div>
     </div>
     <div

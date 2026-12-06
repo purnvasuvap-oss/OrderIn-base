@@ -3,8 +3,10 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { verifySectionPasscode } from "../firebase";
 import routes from "../routes";
+import useRestaurantName from "../hooks/useRestaurantName";
 
 export default function InventoryLogin() {
+  const restaurantName = useRestaurantName();
   const [pin, setPin] = useState("");
   const navigate = useNavigate();
 
@@ -57,8 +59,8 @@ export default function InventoryLogin() {
       {/* Right content */}
       <main className="sub-login-right">
         <header className="sub-login-header">
-          <h2 className="sub-restaurant-name">XYZ Restaurant</h2>
-          <p className="sub-welcome-text">Welcome XYZ Restaurant</p>
+          {restaurantName && <h2 className="sub-restaurant-name">{restaurantName}</h2>}
+          <p className="sub-welcome-text">{restaurantName ? `Welcome to ${restaurantName}` : "Welcome"}</p>
         </header>
 
         <section className="sub-login-card" aria-label="login form">

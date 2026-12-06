@@ -83,11 +83,6 @@ exports[`Login > matches the snapshot 1`] = `
           >
             Restaurant Portal
           </p>
-          <h2
-            class="sub-restaurant-name"
-          >
-            XYZ Restaurant
-          </h2>
           <p
             class="sub-welcome-text"
           >

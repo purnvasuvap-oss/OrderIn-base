@@ -17,7 +17,6 @@ import {
   parsePriceValue,
   calculateOrderTotals,
   getCustomizationGroups,
-  getDefaultsForCategory,
   buildSelectedOptions,
   normalizeGroupOptions,
 } from "../utils/pricing";
@@ -404,7 +403,7 @@ function Cart({ onBackClick }) {
                 const quantity = Number(item.quantity) || 0;
                 const itemTotal = itemPrice * quantity;
                 const cartKey = item.cartKey || item.name;
-                const customizationGroups = getCustomizationGroups(item, getDefaultsForCategory);
+                const customizationGroups = getCustomizationGroups(item);
                 const isEditingOptions = editingOptionsKey === cartKey;
 
                 return (

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { collection, getDocs, doc, getDoc } from "firebase/firestore";
 import { db, subscribeAcceptingOrders } from "../firebaseConfig";
+import { pickRestaurantName } from "../hooks/useRestaurantProfile";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { menuStore } from "./menuStore";
 import "./Menu.css";
@@ -96,15 +97,6 @@ const getGreeting = () => {
   return "Late night cravings";
 };
 
-// Deterministic fallback rating (3.8 - 4.8) so cards never look unfinished
-// while real `rating` data is still being populated in Firestore.
-const hashToRating = (id) => {
-  const str = String(id || "item");
-  let h = 0;
-  for (let i = 0; i < str.length; i += 1) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return Math.round((3.8 + (h % 11) / 10) * 10) / 10;
-};
-
 const readCart = () => {
   try {
     return JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
@@ -134,7 +126,7 @@ function Menu({ setIsLoading }) {
   const [adImageSrc, setAdImageSrc] = useState("");
   const adObjectUrlRef = useRef(null);
   const [fetchedProducts, setFetchedProducts] = useState([]);
-  const [restaurantName, setRestaurantName] = useState("Our Restaurant");
+  const [restaurantName, setRestaurantName] = useState("");
   const [activeOrder, setActiveOrder] = useState(null);
   const [isListening, setIsListening] = useState(false);
   const [pulseId, setPulseId] = useState(null);
@@ -159,8 +151,9 @@ function Menu({ setIsLoading }) {
     (async () => {
       try {
         const snap = await getDoc(doc(db, "Restaurant", "orderin_restaurant_4"));
-        if (alive && snap.exists() && snap.data().name) {
-          setRestaurantName(snap.data().name);
+        const name = snap.exists() ? pickRestaurantName(snap.data()) : "";
+          if (alive && name) {
+            setRestaurantName(name);
         }
       } catch (e) {
         /* keep default name */
@@ -463,7 +456,7 @@ function Menu({ setIsLoading }) {
       <div className="hero-bar">
         <div className="hero-greeting">
           <p className="hero-eyebrow">{getGreeting()}</p>
-          <h1 className="hero-title">{restaurantName}</h1>
+          {restaurantName && <h1 className="hero-title">{restaurantName}</h1>}
         </div>
         <div className="hero-meta">
           {tableNumber && <span className="table-chip">Table {tableNumber}</span>}
@@ -590,7 +583,6 @@ function Menu({ setIsLoading }) {
                     const diet = getDietType(item);
                     const bestseller = isBestseller(item);
                     const spiceLevel = getSpiceLevel(item);
-                    const rating = typeof item.rating === "number" ? item.rating : hashToRating(item.id);
                     const { value, symbol } = parsePrice(item.price);
                     const priceDisplay = getPriceDisplay(item);
                     const onPromo = priceDisplay.original != null;

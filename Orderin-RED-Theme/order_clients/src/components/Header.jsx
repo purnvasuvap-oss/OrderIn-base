@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 // using image icons instead of lucide icons
 import "./Header.css";
 import Notification from "./Notification";
+import useRestaurantName from "../hooks/useRestaurantName";
 
 export default function Header() {
+  const restaurantName = useRestaurantName();
   const navigate = useNavigate();
   const [showNotification, setShowNotification] = useState(false);
 
@@ -39,7 +41,7 @@ export default function Header() {
         </div>
 
         <div className="header-center">
-          <h1 className="restaurant-name">XYZ Restaurant</h1>
+          {restaurantName && <h1 className="restaurant-name">{restaurantName}</h1>}
         </div>
 
         <div className="header-right">

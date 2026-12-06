@@ -67,15 +67,10 @@ exports[`Login > matches the snapshot 1`] = `
       <header
         class="login-header"
       >
-        <h2
-          class="restaurant-name"
-        >
-          XYZ Restaurant
-        </h2>
         <p
           class="welcome-text"
         >
-          Welcome XYZ Restaurant
+          Welcome
         </p>
       </header>
       <section

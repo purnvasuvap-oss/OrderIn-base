@@ -271,7 +271,7 @@ function Cart({ onBackClick }) {
                 const itemPrice = parsePrice(item.price);
                 const quantity = Number(item.quantity) || 0;
                 const itemTotal = itemPrice * quantity;
-                const rating = item.rating || 4.7;
+                const rating = Number(item.rating) > 0 ? Number(item.rating) : null;
 
                 return (
                   <article key={item.id || item.name || index} className="cart-item">
@@ -292,7 +292,7 @@ function Cart({ onBackClick }) {
                         <div className="cart-item-copy">
                           <div className="item-title-row">
                             <h3 className="cart-item-name">{item.name}</h3>
-                            <span className="rating-pill">⭐ {rating.toFixed(1)}</span>
+                            {rating !== null && <span className="rating-pill">⭐ {rating.toFixed(1)}</span>}
                           </div>
                           <div className="price-row">
                             <p className="cart-item-price">{formatPrice(itemPrice)}</p>

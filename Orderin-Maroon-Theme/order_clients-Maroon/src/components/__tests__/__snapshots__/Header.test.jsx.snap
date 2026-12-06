@@ -22,11 +22,6 @@ exports[`Header > matches the snapshot 1`] = `
       >
         Restaurant console
       </span>
-      <h1
-        class="restaurant-name"
-      >
-        Restaurant
-      </h1>
     </div>
     <div
       class="header-right"

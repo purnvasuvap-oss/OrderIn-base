@@ -12,8 +12,10 @@ import "./Login.css";
 import routes from "../routes";
 import { authenticateStaffPin, permissionsForRole } from "../services/staffService";
 import { signOutPayrollUser } from "../services/payrollAuthService";
+import useRestaurantName from "../hooks/useRestaurantName";
 
 export default function StaffPortalLogin() {
+  const restaurantName = useRestaurantName();
   const [pin, setPin] = useState("");
   const [attempts, setAttempts] = useState(0);
   const [locked, setLocked] = useState(false);
@@ -97,7 +99,7 @@ export default function StaffPortalLogin() {
         <div className="login-auth-panel">
           <header className="sub-login-header">
             <p className="login-eyebrow">Restaurant Portal</p>
-            <h2 className="sub-restaurant-name">XYZ Restaurant</h2>
+            {restaurantName && <h2 className="sub-restaurant-name">{restaurantName}</h2>}
             <p className="sub-welcome-text">Welcome back</p>
           </header>
 
