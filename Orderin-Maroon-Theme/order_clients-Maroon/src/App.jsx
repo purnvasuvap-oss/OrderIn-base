@@ -6,28 +6,31 @@ import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import SectionProtectedRoute from "./components/SectionProtectedRoute.jsx";
 import Login from "./pages/Login.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
-import Orders from "./pages/Orders.jsx";
-import OnlineOrdersPage from "./pages/OnlineOrdersPage.jsx";
-import OnlineOrdersSettings from "./pages/OnlineOrdersSettings.jsx";
 import MenuLogin from "./pages/MenuLogin.jsx";
-import MenuPage from "./pages/MenuPage.jsx";
-import Promotions from "./pages/Promotions.jsx";
 import FinanceLogin from "./pages/FinanceLogin.jsx";
 
 import InventoryLogin from "./pages/InventoryLogin.jsx";
-import Inventory from "./pages/Inventory.jsx";
-import Finance from "./pages/Finance.jsx";
-import NotificationPage from "./pages/NotificationPage.jsx";
-import TableManagement from "./pages/TableManagement.jsx";
 import StaffLogin from "./pages/StaffLogin.jsx";
-import StaffManagement from "./pages/StaffManagement.jsx";
 import { NotificationProvider } from "./contexts/NotificationContext.jsx";
+
+// Pages load on first visit, so the login screen does not download the whole app.
+const Dashboard = React.lazy(() => import("./pages/Dashboard.jsx"));
+const Orders = React.lazy(() => import("./pages/Orders.jsx"));
+const OnlineOrdersPage = React.lazy(() => import("./pages/OnlineOrdersPage.jsx"));
+const OnlineOrdersSettings = React.lazy(() => import("./pages/OnlineOrdersSettings.jsx"));
+const MenuPage = React.lazy(() => import("./pages/MenuPage.jsx"));
+const Promotions = React.lazy(() => import("./pages/Promotions.jsx"));
+const Inventory = React.lazy(() => import("./pages/Inventory.jsx"));
+const Finance = React.lazy(() => import("./pages/Finance.jsx"));
+const NotificationPage = React.lazy(() => import("./pages/NotificationPage.jsx"));
+const TableManagement = React.lazy(() => import("./pages/TableManagement.jsx"));
+const StaffManagement = React.lazy(() => import("./pages/StaffManagement.jsx"));
 
 function App() {
   return (
     <NotificationProvider>
       <Router>
+      <React.Suspense fallback={<div className="route-loading" role="status" aria-live="polite">Loading…</div>}>
       <Routes>
         {/* Public login route (no header) */}
         <Route path={routes.login} element={<Login />} />
@@ -221,6 +224,7 @@ function App() {
         {/* Redirect unknown paths */}
         <Route path="*" element={<Navigate to={routes.login} replace />} />
       </Routes>
+      </React.Suspense>
       </Router>
     </NotificationProvider>
   );

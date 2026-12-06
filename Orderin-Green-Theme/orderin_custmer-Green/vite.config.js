@@ -12,7 +12,10 @@ export default defineConfig(({ mode }) => ({
   // synced tree avoids the race entirely.
   cacheDir: path.join(os.tmpdir(), 'vite-cache', 'orderin_custmer-Maroon-poscloud'),
   esbuild: {
-    drop: mode === 'production' ? ['console', 'debugger'] : [],
+    // Production builds drop debug logging but keep console.warn/error so real
+    // problems still show up in the browser console.
+    pure: mode === 'production' ? ['console.log', 'console.info', 'console.debug', 'console.trace'] : [],
+    drop: mode === 'production' ? ['debugger'] : [],
     loader: 'jsx',
     include: /src\/.*\.(js|jsx)$/,
   },
