@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, DollarSign, CreditCard, Settings, LogOut, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, DollarSign, CreditCard, Settings, LogOut, ChevronRight, Percent } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { auth } from '../config/firebase';
@@ -14,6 +14,7 @@ export const Sidebar = () => {
     { icon: Building2, label: 'Restaurants', href: '/restaurants' },
     { icon: FileText, label: 'Ledger', href: '/ledger' },
     { icon: DollarSign, label: 'Settlements', href: '/settlements' },
+    { icon: Percent, label: 'Platform charges', href: '/platform-charges' },
     { icon: CreditCard, label: 'Payment Hub', href: '/pay' },
     { icon: Settings, label: 'Settings', href: '/settings' },
   ];

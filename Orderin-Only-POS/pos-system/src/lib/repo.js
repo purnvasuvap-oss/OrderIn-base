@@ -3,6 +3,7 @@ import { enqueueSync } from "./sync";
 import { emit, EVENTS } from "./bus";
 import { reserveNextInvoiceSeq } from "./counters";
 import { syncEmployeeAccessLogin, removeEmployeeAccessLogin } from "./accessControl";
+import { platformFeeFor } from "./platformFee";
 
 async function persist(store, value, { sync = true } = {}) {
   await putOne(store, value);
@@ -192,8 +193,13 @@ export function computeOrderTotals(items, orderDiscount = 0) {
     const lineTaxable = Math.max(0, lineSubtotal - (it.discount || 0) - orderDiscount * share);
     return s + (lineTaxable * (it.tax || 0)) / 100;
   }, 0);
-  const total = +(taxable + tax).toFixed(2);
-  return { subtotal: +subtotal.toFixed(2), discount: +discount.toFixed(2), tax: +tax.toFixed(2), total };
+  // OrderIn's platform charge: every order pays it (TODO B4).
+  const pf = platformFeeFor(taxable);
+  const total = +(taxable + tax + pf.amount).toFixed(2);
+  return {
+    subtotal: +subtotal.toFixed(2), discount: +discount.toFixed(2), tax: +tax.toFixed(2),
+    platformFee: pf.amount, platformFeeTax: pf.feeTax, platformFeeLabel: pf.label, total,
+  };
 }
 
 export async function listOrders() {
@@ -212,6 +218,8 @@ export async function createOrder({ items, orderType, tableNo, discount = 0, pay
   const { invoiceNo, orderNo } = await nextInvoiceNumber();
   const order = {
     id: genId("ord"),
+    // The server records the platform charge owed on paid POS orders.
+    source: "pos",
     orderNo,
     invoiceNo,
     orderType,

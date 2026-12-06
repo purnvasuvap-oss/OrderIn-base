@@ -88,6 +88,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Platform charge the restaurant owes on cash/card/staff/POS orders, and
+    // its settlements (TODO B4). Written by order-functions only; admins read
+    // them through its callables (platformLedger, platformDuesStatement).
+    match /platformDues/{lineId} {
+      allow read, write: if false;
+    }
+    match /platformSettlements/{settlementId} {
+      allow read, write: if false;
+    }
+
+    // Old restaurant IDs after the rename (scripts/migrations/rename-restaurant-ids.js).
+    match /restaurantAliases/{rid} {
+      allow read, write: if false;
+    }
+
     // Swiggy / Zomato outlet links: written by the aggregator function or admins.
     match /aggregatorOutlets/{id} {
       allow read: if isAdmin() || isStaffOf(resource.data.restaurantId);
@@ -166,9 +181,25 @@ service cloud.firestore {
 
     // Orders as documents: the server's record of every order. Diners read
     // their own; only the server, staff and admins write.
+    // On orders the server placed (placedBy 'server'), the money and payment
+    // fields are the server's: staff change them only through order-functions
+    // (markOrderPaid), so "paid" and the platform charge cannot be set from a
+    // browser (TODO B4). Staff still move the order along (status etc.).
+    // Orders staff write themselves (the POS) are theirs as before.
+    function serverMoneyFields() {
+      return ['placedBy', 'source', 'paymentStatus', 'paidAt', 'paidVia', 'paymentMethod', 'total', 'subtotal',
+        'taxes', 'bill', 'platformFee', 'platformFeeCollected', 'platformFeeMonth', 'restaurantAmount',
+        'razorpayOrderId', 'razorpayPaymentId', 'razorpayAmountMinor', 'razorpayAmount', 'needsRefund',
+        'duplicatePayment', 'duesDeducted', 'duesDeductedIds', 'restaurantTransfer', 'phone'];
+    }
     match /Restaurant/{rid}/orders/{orderId} {
       allow read: if canManage(rid) || (resource != null && isDiner(resource.data.get('phone', null)));
-      allow create, update, delete: if canManage(rid);
+      allow create: if isAdmin() || (isStaffOf(rid) && request.resource.data.get('placedBy', null) != 'server');
+      allow update: if isAdmin() || (isStaffOf(rid) && (
+        resource.data.get('placedBy', null) == 'server'
+          ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverMoneyFields())
+          : request.resource.data.get('placedBy', null) != 'server'));
+      allow delete: if isAdmin() || (isStaffOf(rid) && resource.data.get('placedBy', null) != 'server');
     }
 
     // Daily order-number counter: any signed-in diner may take the next number.

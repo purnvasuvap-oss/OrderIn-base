@@ -19,6 +19,7 @@
     "/[A-Za-z0-9+/]{40,}={0,2}/"
   ],
   "words": [
+    "igst",
     "appspot",
     "eggless",
     "mypass",

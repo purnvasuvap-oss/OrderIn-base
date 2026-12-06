@@ -54,6 +54,8 @@ export interface Transaction {
   razorpayFee: number;
   gst: number;
   netPlatformEarnings: number;
+  /** Cash/card: the platform charge the restaurant owes OrderIn (not received yet). */
+  platformFeeOwed?: number;
   status: TransactionStatus;
   createdAt: Date;
   referenceId: string;

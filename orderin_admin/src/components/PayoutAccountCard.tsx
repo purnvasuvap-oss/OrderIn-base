@@ -12,6 +12,7 @@ import { getRouteAccount, setRouteAccount, validateRouteAccountId } from '../lib
 export function PayoutAccountCard({ restaurantId }: { restaurantId: string }) {
   const [accountId, setAccountId] = useState('');
   const [name, setName] = useState('');
+  const [deduct, setDeduct] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -19,7 +20,7 @@ export function PayoutAccountCard({ restaurantId }: { restaurantId: string }) {
   useEffect(() => {
     let live = true;
     getRouteAccount(app, restaurantId)
-      .then((a) => { if (live) { setAccountId(a.routeAccountId || ''); setName(a.name || ''); } })
+      .then((a) => { if (live) { setAccountId(a.routeAccountId || ''); setName(a.name || ''); setDeduct(a.deductDuesFromTransfers === true); } })
       .catch((err: Error) => { if (live) setMessage({ tone: 'error', text: `Couldn't load the payout account: ${err.message}` }); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
@@ -31,7 +32,7 @@ export function PayoutAccountCard({ restaurantId }: { restaurantId: string }) {
     setSaving(true);
     setMessage(null);
     try {
-      await setRouteAccount(app, { rid: restaurantId, routeAccountId: accountId.trim(), name: name.trim() });
+      await setRouteAccount(app, { rid: restaurantId, routeAccountId: accountId.trim(), name: name.trim(), deductDuesFromTransfers: deduct });
       setMessage({ tone: 'ok', text: accountId.trim() ? 'Saved. Online payments now go to this account.' : 'Removed. Online payment is off for this restaurant.' });
     } catch (err) {
       setMessage({ tone: 'error', text: `Couldn't save: ${(err as Error).message}` });
@@ -66,6 +67,13 @@ export function PayoutAccountCard({ restaurantId }: { restaurantId: string }) {
           {saving ? 'Saving…' : 'Save account'}
         </button>
       </div>
+      <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', marginTop: '0.75rem', fontSize: '0.85rem', color: '#cbd5e1' }}>
+        <input type="checkbox" checked={deduct} onChange={(e) => setDeduct(e.target.checked)} />
+        <span>
+          Keep back unpaid platform charges from online payouts (off by default). Charges this restaurant owes on cash and
+          card orders are taken from its share of later online payments, never down to zero, and shown on each order.
+        </span>
+      </label>
       {message && (
         <p role={message.tone === 'error' ? 'alert' : 'status'} style={{ marginTop: '0.5rem', color: message.tone === 'error' ? '#f87171' : '#34d399' }}>
           {message.text}

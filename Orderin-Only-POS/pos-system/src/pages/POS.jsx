@@ -173,6 +173,7 @@ export default function POS() {
           <div className="pos-summary-row"><span>Subtotal</span><span>₹{totals.subtotal.toFixed(2)}</span></div>
           <div className="pos-summary-row"><span>Discount</span><span>-₹{totals.discount.toFixed(2)}</span></div>
           <div className="pos-summary-row"><span>Tax</span><span>₹{totals.tax.toFixed(2)}</span></div>
+          {totals.platformFee > 0 && <div className="pos-summary-row"><span>{totals.platformFeeLabel}</span><span>₹{totals.platformFee.toFixed(2)}</span></div>}
           <div className="pos-summary-row pos-summary-total"><span>Total</span><span>₹{totals.total.toFixed(2)}</span></div>
           <button className="btn btn-primary" style={{ width: "100%", height: 46, marginTop: 10 }} disabled={!cart.length} onClick={() => setPayOpen(true)}>
             Charge ₹{totals.total.toFixed(2)}

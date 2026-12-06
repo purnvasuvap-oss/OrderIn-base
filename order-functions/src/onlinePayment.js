@@ -25,7 +25,8 @@
  */
 
 const crypto = require('crypto');
-const { OrderError } = require('./placeOrder');
+const { OrderError } = require('./errors');
+const dues = require('./platformDues');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const RZP_ID_RE = /^(order|pay)_[A-Za-z0-9]{6,40}$/;
@@ -100,31 +101,57 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     const transferAmount = Math.round(Number(order.restaurantAmount ?? order.bill?.restaurantAmount) * 100);
     if (!(transferAmount > 0) || transferAmount > amount) throw new OrderError('failed-precondition', 'This order cannot be paid online.');
 
-    const created = await razorpay.createOrder({
-      amount,
-      currency,
-      receipt: `oi_${rid.slice(-8)}_${id.slice(-16)}_${now().toString(36).slice(-6)}`.slice(0, 40),
-      partial_payment: false,
-      notes: { rid, orderId: id },
-      transfers: [{
-        account,
-        amount: transferAmount,
+    // Optional (admin switch, off by default): keep back platform charges the
+    // restaurant still owes from cash/card orders. Never reduces the payout to
+    // zero; whole dues lines only, reserved so no other payment takes them.
+    const deduct = paySnap.exists && paySnap.data().deductDuesFromTransfers === true;
+    const held = deduct
+      ? await dues.reserveDues(db, { rid, orderId: id, maxMinor: transferAmount - dues.MIN_TRANSFER_MINOR, t: now() })
+      : { ids: [], minor: 0 };
+
+    let created;
+    try {
+      created = await razorpay.createOrder({
+        amount,
         currency,
+        receipt: `oi_${rid.slice(-8)}_${id.slice(-16)}_${now().toString(36).slice(-6)}`.slice(0, 40),
+        partial_payment: false,
         notes: { rid, orderId: id },
-        linked_account_notes: ['rid', 'orderId'],
-        on_hold: false,
-      }],
-    });
-    if (!created?.id || !RZP_ID_RE.test(created.id)) throw new OrderError('unavailable', 'Could not start the payment. Please try again.');
+        transfers: [{
+          account,
+          amount: transferAmount - held.minor,
+          currency,
+          notes: { rid, orderId: id },
+          linked_account_notes: ['rid', 'orderId'],
+          on_hold: false,
+        }],
+      });
+    } catch (err) {
+      await dues.releaseDues(db, { rid, orderId: id, ids: held.ids });
+      throw err;
+    }
+    if (!created?.id || !RZP_ID_RE.test(created.id)) {
+      await dues.releaseDues(db, { rid, orderId: id, ids: held.ids });
+      throw new OrderError('unavailable', 'Could not start the payment. Please try again.');
+    }
 
     // Two taps at once: keep whichever Razorpay order was saved first.
     const saved = await db.runTransaction(async (tx) => {
       const snap = await tx.get(orderRef(rid, id));
       const cur = snap.data() || {};
       if (cur.razorpayOrderId && cur.razorpayAmountMinor === amount) return cur.razorpayOrderId;
-      tx.set(orderRef(rid, id), { razorpayOrderId: created.id, razorpayAmountMinor: amount, razorpayCurrency: currency }, { merge: true });
+      tx.set(orderRef(rid, id), {
+        razorpayOrderId: created.id,
+        razorpayAmountMinor: amount,
+        razorpayCurrency: currency,
+        // Shown on the order: what went to the restaurant and what was kept back.
+        restaurantTransfer: (transferAmount - held.minor) / 100,
+        duesDeducted: held.minor / 100,
+        duesDeductedIds: held.ids,
+      }, { merge: true });
       return created.id;
     });
+    if (saved !== created.id) await dues.releaseDues(db, { rid, orderId: id, ids: held.ids });
     return reply(saved);
   }
 
@@ -164,7 +191,10 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
       && payment.id === paymentId
       && payment.order_id === rzpOrderId
       && Number(payment.amount) === stored.razorpayAmountMinor
-      && Number(payment.amount) === amountDue(stored)
+      // Once staff marked it paid at the counter the bill may have changed
+      // (cash rounding); the payment is then checked against the Razorpay
+      // order only, so it can be recorded for a refund.
+      && (stored.paymentStatus === 'paid' || Number(payment.amount) === amountDue(stored))
       && String(payment.currency || '').toUpperCase() === String(stored.razorpayCurrency || 'INR').toUpperCase()
       && String(notes.rid || '') === rid
       && String(notes.orderId || '') === id;
@@ -178,11 +208,24 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     const outcome = await db.runTransaction(async (tx) => {
       const [snap, usedSnap, customerSnap] = await Promise.all([tx.get(orderRef(rid, id)), tx.get(usedRef), tx.get(customerRef)]);
       const current = snap.data() || {};
+      const settleHeldDues = await dues.readReservedDues(tx, db, { rid, orderId: id, ids: current.duesDeductedIds });
       if (usedSnap.exists && (usedSnap.data().rid !== rid || usedSnap.data().orderId !== id)) return { error: 'reused' };
-      if (current.paymentStatus === 'paid') {
-        return current.razorpayPaymentId === paymentId ? { order: current } : { error: 'already-paid' };
-      }
       const paidAt = new Date(t).toISOString();
+      if (current.paymentStatus === 'paid') {
+        if (current.razorpayPaymentId === paymentId || (usedSnap.exists && usedSnap.data().orderId === id)) {
+          return current.razorpayPaymentId === paymentId ? { order: current } : { error: 'paid-twice' };
+        }
+        // Paid at the counter (staff marked it) and then online as well:
+        // record the online payment and flag it for a refund.
+        tx.set(orderRef(rid, id), {
+          needsRefund: true,
+          duplicatePayment: {
+            razorpayPaymentId: paymentId, razorpayOrderId: rzpOrderId, amount: Number(payment.amount) / 100, at: paidAt, reason: 'paid_twice',
+          },
+        }, { merge: true });
+        tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt, needsRefund: true });
+        return { error: 'paid-twice' };
+      }
       if (String(current.status || '') === 'Cancelled') {
         // The money arrived for an order that was cancelled meanwhile. Record
         // the payment and flag it for a refund; never mark it paid.
@@ -216,6 +259,8 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         razorpayStatus: payment.status,
         razorpayAmount: Number(payment.amount) / 100,
         razorpayCurrency: payment.currency || null,
+        // OrderIn's share went through Route with the payment (TODO B4).
+        ...dues.collectedFields(current, t),
       };
       tx.set(orderRef(rid, id), fields, { merge: true });
       const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
@@ -244,6 +289,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         createdAt: new Date(t),
         updatedAt: new Date(t),
       }, { merge: true });
+      settleHeldDues({ paymentId, at: t });
       return { order: { ...current, ...fields } };
     });
 
@@ -252,7 +298,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         const { phone: _p, source: _s, copiedFrom: _c, ...order } = outcome.order;
         return { order };
       }
-      case 'already-paid': throw new OrderError('failed-precondition', 'This order is already paid.');
+      case 'paid-twice': throw new OrderError('failed-precondition', 'This order was already paid. Your online payment is recorded and will be refunded.');
       case 'cancelled': throw new OrderError('failed-precondition', 'This order was cancelled before the payment arrived. Your payment is recorded and will be refunded.');
       default: throw new OrderError('permission-denied', 'This payment was already used for another order.');
     }
@@ -273,7 +319,13 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     const { rid } = checkIds(request?.rid, '_');
     const snap = await payoutRef(rid).get();
     const d = snap.exists ? snap.data() : {};
-    return { rid, routeAccountId: String(d.routeAccountId || ''), name: String(d.name || ''), updatedAt: d.updatedAt || null };
+    return {
+      rid,
+      routeAccountId: String(d.routeAccountId || ''),
+      name: String(d.name || ''),
+      deductDuesFromTransfers: d.deductDuesFromTransfers === true,
+      updatedAt: d.updatedAt || null,
+    };
   }
 
   async function setRouteAccount(request) {
@@ -284,13 +336,15 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     if (routeAccountId && !ACC_RE.test(routeAccountId)) {
       throw new OrderError('invalid-argument', 'A Razorpay linked account ID looks like acc_XXXXXXXXXXXXXX.');
     }
+    const deductDuesFromTransfers = request?.deductDuesFromTransfers === true;
     await payoutRef(rid).set({
       routeAccountId,
       name,
+      deductDuesFromTransfers,
       updatedAt: new Date(now()).toISOString(),
       updatedBy: String(request.caller.email || request.caller.uid || 'admin'),
     }, { merge: true });
-    return { rid, routeAccountId, name };
+    return { rid, routeAccountId, name, deductDuesFromTransfers };
   }
 
   /**

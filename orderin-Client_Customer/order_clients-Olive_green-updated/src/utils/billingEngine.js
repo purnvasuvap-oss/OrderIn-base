@@ -48,9 +48,10 @@ export const DEFAULT_BILLING_CONFIG = Object.freeze({
   // Restaurant-wide extra charges:
   // [{ id, label, type: 'flat' | 'percent', value, taxable, enabled, appliesTo: 'all' | ['Online', ...] }]
   charges: [],
-  // OrderIn's fee. Applies to every payment method, but not to orders that
-  // staff place themselves (source 'staff').
-  platformFee: { enabled: true, label: DEFAULT_FEE_LABEL, mode: 'percent', value: 5, appliesTo: PAYMENT_METHODS },
+  // OrderIn's fee. Applies to every order and every payment method, including
+  // orders staff and the POS place (owner decision, TODO B4). An admin can
+  // turn it off for staff/POS orders with staffOrders: false.
+  platformFee: { enabled: true, label: DEFAULT_FEE_LABEL, mode: 'percent', value: 5, appliesTo: PAYMENT_METHODS, staffOrders: true },
   // Optional tax on the platform fee, shown on the bill, e.g. India GST:
   //   platformFee.tax = { label: 'GST', rate: 18, included: true }
   // included: true  -> the fee already contains the tax; the bill shows how much.
@@ -106,6 +107,7 @@ export const normalizeBillingConfig = (raw = {}) => {
       mode: platform.mode === 'flat' ? 'flat' : 'percent',
       value: num(platform.value),
       appliesTo: platform.appliesTo || PAYMENT_METHODS,
+      staffOrders: platform.staffOrders !== false,
       tax: platform.tax && num(platform.tax.rate) > 0
         ? { label: String(platform.tax.label || 'Tax').trim() || 'Tax', rate: num(platform.tax.rate), included: platform.tax.included !== false }
         : null,
@@ -131,7 +133,7 @@ const qtyOf = (item) => {
  * @param items   cart/order items: { price | effectivePrice, quantity, selectedOptions?, extraCharges? }
  *                or a plain number (items subtotal) for older callers.
  * @param config  restaurant billing config (normalized or raw)
- * @param opts    { paymentMethod?: 'Online'|'Cash'|'Card', source?: 'customer'|'staff', discount?: number }
+ * @param opts    { paymentMethod?: 'Online'|'Cash'|'Card', source?: 'customer'|'staff'|'pos', discount?: number }
  */
 export const computeBill = (items, config, opts = {}) => {
   const cfg = normalizeBillingConfig(config);
@@ -189,11 +191,13 @@ export const computeBill = (items, config, opts = {}) => {
     taxMinor += minor;
   }
 
-  // 5. Platform fee (never on orders staff place themselves)
+  // 5. Platform fee: every order, every method; staff and POS orders too
+  //    unless an admin set staffOrders: false.
   const pf = cfg.platformFee;
   let platformMinor = 0;
   let platformTaxMinor = 0;
-  if (pf.enabled && opts.source !== 'staff' && applies(pf.appliesTo, method) && itemsNet > 0) {
+  const staffPlaced = opts.source === 'staff' || opts.source === 'pos';
+  if (pf.enabled && (!staffPlaced || pf.staffOrders) && applies(pf.appliesTo, method) && itemsNet > 0) {
     const feeMinor = pf.mode === 'flat' ? toMinor(pf.value, unit) : pct(itemsNet, pf.value);
     if (feeMinor > 0) {
       platformMinor = feeMinor;

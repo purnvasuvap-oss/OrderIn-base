@@ -429,7 +429,11 @@ const buildTransactionsFromCustomers = (
           platformFee,
           razorpayFee,
           gst,
-          netPlatformEarnings: earnings,
+          // Only online payments reach OrderIn (through Route). On cash and
+          // card the restaurant has the money: the charge is owed, not earned
+          // (TODO B4; settled on the Platform charges page).
+          netPlatformEarnings: paymentMethod === 'Online' ? earnings : 0,
+          platformFeeOwed: paymentMethod === 'Online' ? 0 : platformFee,
           status: normalizedStatus,
           createdAt: toDateFromUnknown(createdAtSource),
           referenceId: sourceOrderId,

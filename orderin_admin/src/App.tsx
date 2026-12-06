@@ -18,6 +18,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { RestaurantsPage } from './pages/RestaurantsPage';
 import { RestaurantDetailsPage } from './pages/RestaurantDetailsPage';
 import { LedgerPage } from './pages/LedgerPage';
+import { PlatformChargesPage } from './pages/PlatformChargesPage';
 import { SettlementsPage } from './pages/SettlementsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PaymentHubPage } from './pages/PaymentHubPage';
@@ -103,6 +104,7 @@ function AppContent() {
         <Route path="/restaurants" element={<RequireAuth><RestaurantsPage /></RequireAuth>} />
         <Route path="/restaurants/:restaurantId" element={<RequireAuth><RestaurantDetailsPage /></RequireAuth>} />
         <Route path="/ledger" element={<RequireAuth><LedgerPage /></RequireAuth>} />
+        <Route path="/platform-charges" element={<RequireAuth><PlatformChargesPage /></RequireAuth>} />
         <Route path="/settlements" element={<RequireAuth><SettlementsPage /></RequireAuth>} />
         <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
         {/* /pay and /pay/status are the customer-facing Razorpay hand-off pages — no admin gate. */}

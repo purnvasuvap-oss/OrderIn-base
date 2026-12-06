@@ -11,6 +11,8 @@ export interface PlatformFeeSettings {
   mode: Mode;
   value: number;
   appliesTo: string[];
+  /** Also on orders staff and the POS place (default on: every order pays it). */
+  staffOrders?: boolean;
   // Optional tax on the fee (e.g. GST 18% in India, VAT elsewhere). Off when rate is 0.
   tax?: { label: string; rate: number; included: boolean } | null;
 }
@@ -21,6 +23,7 @@ export const DEFAULT_PLATFORM_FEE: PlatformFeeSettings = {
   mode: 'percent',
   value: 5,
   appliesTo: [...METHODS],
+  staffOrders: true,
 };
 
 /** Returns an error message, or null when the settings can be saved. */
@@ -148,6 +151,10 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
             </label>
           ))}
         </fieldset>
+        <label style={{ display: 'flex', gap: '0.3rem', alignItems: 'center', color: '#e2e8f0' }}>
+          <input type="checkbox" checked={fee.staffOrders !== false} onChange={(e) => setFee({ ...fee, staffOrders: e.target.checked })} />
+          Also on staff and POS orders
+        </label>
         <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.8rem', color: '#94a3b8' }}>
           Tax on the fee (name)
           <input

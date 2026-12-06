@@ -121,6 +121,15 @@ const COPIES = [
     source: 'shared/staff/ServiceRequests.jsx',
     targets: STAFF_APPS.map((app) => `${app}/src/components/ServiceRequests/ServiceRequests.jsx`),
   },
+  // Staff calls to order-functions; "Mark paid" on the Orders page (TODO B4).
+  {
+    source: 'shared/staff/orderFunctions.js',
+    targets: STAFF_APPS.map((app) => `${app}/src/utils/orderFunctions.js`),
+  },
+  ...['MarkPaidButton.jsx', 'MarkPaidButton.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/MarkPaidButton/${name}`),
+  })),
   // Staff Finance page: per-restaurant discount switches (TODO B1).
   ...['DiscountSettings.jsx', 'DiscountSettings.test.jsx'].map((name) => ({
     source: `shared/staff/${name}`,

@@ -13,6 +13,7 @@ const functions = require('firebase-functions');
 const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const { createOrderService, OrderError } = require('./src/placeOrder');
+const { createPlatformDuesService } = require('./src/platformDues');
 const { createOnlinePaymentService, razorpayClient } = require('./src/onlinePayment');
 
 // Same Secret Manager secret the staff apps' Razorpay functions use.
@@ -53,6 +54,27 @@ exports.choosePayment = callable('choosePayment');
 exports.confirmCounterCode = callable('confirmCounterCode');
 // The diner backs out before paying: their unpaid orders are cancelled on the server.
 exports.cancelUnpaidOrders = callable('cancelUnpaidOrders');
+// Staff (auth-functions sign-in, claims staff + rid): a counter order priced
+// on the server, and marking a Cash/Card order paid. Writes platformDues.
+exports.placeStaffOrder = callable('placeStaffOrder');
+exports.markOrderPaid = callable('markOrderPaid');
+
+// POS orders (source 'pos', synced by the POS app): when one is paid, record
+// the platform charge the restaurant owes (platformDues), once per order.
+exports.posOrderDues = functions
+  .region(REGION)
+  .runWith({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB' })
+  .firestore.document('Restaurant/{rid}/orders/{orderId}')
+  .onWrite(async (change, context) => {
+    const after = change.after.exists ? change.after.data() : null;
+    if (!after || after.source !== 'pos') return;
+    try {
+      await (await getService()).recordPosDues({ rid: context.params.rid, orderId: context.params.orderId, after });
+    } catch (err) {
+      functions.logger.error('posOrderDues failed', { rid: context.params.rid, orderId: context.params.orderId, message: err?.message });
+      throw err; // retried if the function is deployed with retries on
+    }
+  });
 
 // Online: the /pay page sends only {rid, orderId}. The server creates the
 // Razorpay order for the order's own total (Route split to the restaurant's
@@ -102,6 +124,30 @@ const adminPaymentCallable = (method) => functions
   });
 exports.getRouteAccount = adminPaymentCallable('getRouteAccount');
 exports.setRouteAccount = adminPaymentCallable('setRouteAccount');
+
+// Admins only: the platform charge ledger (collected online vs owed by
+// restaurants), monthly statements, and "Mark settled" (TODO B4).
+let platformDues = null;
+const getPlatformDues = () => {
+  if (!platformDues) platformDues = createPlatformDuesService({ db: admin.firestore() });
+  return platformDues;
+};
+const adminDuesCallable = (method) => functions
+  .region(REGION)
+  .runWith({ maxInstances: 5, timeoutSeconds: 60, memory: '256MB' })
+  .https.onCall(async (data, context) => {
+    try {
+      const { caller: _ignored, ...request } = data || {};
+      return await getPlatformDues()[method]({ ...request, caller: context.auth?.token || null });
+    } catch (err) {
+      if (err instanceof OrderError) throw new functions.https.HttpsError(err.code, err.message);
+      functions.logger.error(`${method} failed`, { message: err?.message });
+      throw new functions.https.HttpsError('internal', 'Could not load the platform charges. Please try again.');
+    }
+  });
+exports.platformLedger = adminDuesCallable('platformLedger');
+exports.platformDuesStatement = adminDuesCallable('platformDuesStatement');
+exports.settlePlatformDues = adminDuesCallable('settlePlatformDues');
 
 // Razorpay webhook (Dashboard -> Webhooks: this function's URL, events
 // payment.captured and order.paid, secret = RAZORPAY_WEBHOOK_SECRET). Marks

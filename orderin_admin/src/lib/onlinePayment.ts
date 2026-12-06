@@ -47,6 +47,8 @@ export interface RouteAccount {
   rid: string;
   routeAccountId: string;
   name: string;
+  /** Optional (off by default): online payouts keep back platform charges still owed. */
+  deductDuesFromTransfers?: boolean;
   updatedAt?: string | null;
 }
 

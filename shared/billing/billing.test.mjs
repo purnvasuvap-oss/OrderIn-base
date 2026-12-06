@@ -35,10 +35,34 @@ test('cash in other currencies keeps cents', () => {
   assert.equal(b.total, 314.48);
 });
 
-test('orders staff place themselves carry no platform fee', () => {
-  const b = computeBill(items, {}, { paymentMethod: 'Cash', source: 'staff' });
-  assert.equal(b.platformFee, 0);
-  assert.equal(b.total, 300); // 299.50 rounded for cash
+test('staff and POS orders carry the platform fee too, on every method (TODO B4)', () => {
+  for (const source of ['staff', 'pos']) {
+    for (const paymentMethod of ['Online', 'Cash', 'Card', null]) {
+      const b = computeBill(items, {}, { paymentMethod, source });
+      assert.ok(b.platformFee > 0, `${source} ${paymentMethod}`);
+      assert.equal(b.platformFee, computeBill(items, {}, { paymentMethod }).platformFee);
+    }
+  }
+});
+
+test('an admin can switch the fee off for staff and POS orders only', () => {
+  const cfg = { platformFee: { staffOrders: false } };
+  assert.equal(computeBill(items, cfg, { paymentMethod: 'Cash', source: 'staff' }).platformFee, 0);
+  assert.equal(computeBill(items, cfg, { paymentMethod: 'Cash', source: 'staff' }).total, 300); // 299.50 rounded for cash
+  assert.equal(computeBill(items, cfg, { paymentMethod: 'Card', source: 'pos' }).platformFee, 0);
+  assert.ok(computeBill(items, cfg, { paymentMethod: 'Cash', source: 'customer' }).platformFee > 0);
+});
+
+test('fee with GST on top on every method: online 105.90, card 105.90, cash 106', () => {
+  const cfg = { platformFee: { tax: { label: 'GST', rate: 18, included: false } } };
+  const one = [{ name: 'Thali', price: 100, quantity: 1 }];
+  assert.equal(computeBill(one, cfg, { paymentMethod: 'Online' }).total, 105.9);
+  assert.equal(computeBill(one, cfg, { paymentMethod: 'Card', source: 'staff' }).total, 105.9);
+  const cash = computeBill(one, cfg, { paymentMethod: 'Cash', source: 'pos' });
+  assert.equal(cash.total, 106);
+  assert.equal(cash.platformFee, 5.9);
+  assert.equal(cash.platformFeeTax, 0.9);
+  assert.ok(!cash.lines.some((l) => l.code === 'platform_fee' && /GST/.test(l.label)), 'the fee line is never called GST');
 });
 
 test('restaurant charges, per-dish charges and CGST/SGST', () => {

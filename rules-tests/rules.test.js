@@ -169,6 +169,41 @@ test('diners change only their profile: never totals, past orders or "paid"', { 
   await ok(staff(R1).doc(`Restaurant/${R1}/customers/${PHONE}`).update({ pastOrders: [] }));
 });
 
+test('platform dues, settlements and rename aliases: server only (TODO B4)', { skip }, async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`platformDues/${R1}_o1`).set({ rid: R1, amount: 5.9, status: 'owed' });
+    await ctx.firestore().doc('platformSettlements/s1').set({ rid: R1, amount: 5.9 });
+    await ctx.firestore().doc('restaurantAliases/orderin_restaurant_6').set({ previousIds: ['x'] });
+  });
+  for (const db of [adminUser(), staff(R1), diner(), anon()]) {
+    await no(db.doc(`platformDues/${R1}_o1`).get());
+    await no(db.doc(`platformDues/${R1}_o1`).update({ status: 'settled' }));
+    await no(db.doc(`platformDues/${R1}_o2`).set({ rid: R1, amount: 0 }));
+    await no(db.doc('platformSettlements/s1').get());
+    await no(db.doc('platformSettlements/s2').set({ rid: R1, amount: 100 }));
+    await no(db.doc('restaurantAliases/orderin_restaurant_6').get());
+  }
+});
+
+test('server-placed orders: staff move them along but never mark them paid (TODO B4)', { skip }, async () => {
+  const path = `Restaurant/${R1}/orders/ORD-SRV`;
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(path).set({
+    placedBy: 'server', paymentStatus: 'unpaid', total: 105.9, platformFee: 5.9, status: 'Pending', phone: '+919800000001',
+  }));
+  await ok(staff(R1).doc(path).update({ status: 'Preparing' }));
+  await no(staff(R1).doc(path).update({ paymentStatus: 'paid' }));
+  await no(staff(R1).doc(path).update({ platformFee: 0 }));
+  await no(staff(R1).doc(path).update({ total: 1 }));
+  await no(staff(R1).doc(path).update({ placedBy: 'staff' }));
+  await no(staff(R1).doc(path).delete());
+  await no(staff(R1).doc(`Restaurant/${R1}/orders/FAKE`).set({ placedBy: 'server', paymentStatus: 'paid' }));
+  await no(staff(R2).doc(path).update({ status: 'Served' }));
+  await ok(adminUser().doc(path).update({ paymentStatus: 'refunded' }));
+  // The POS writes its own orders, paid at the till, as before.
+  await ok(staff(R1).doc(`Restaurant/${R1}/orders/pos_1`).set({ source: 'pos', paymentStatus: 'paid', total: 200 }));
+  await ok(staff(R1).doc(`Restaurant/${R1}/orders/pos_1`).update({ status: 'completed' }));
+});
+
 test('Razorpay payout accounts and used payments: server only', { skip }, async () => {
   await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`Restaurant/${R1}/private/payments`).set({ routeAccountId: 'acc_X' }));
   for (const db of [adminUser(), staff(R1), diner(), anon()]) {

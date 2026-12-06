@@ -276,12 +276,15 @@ export const RestaurantDetailsPage = () => {
     
     // Net Platform Earnings = platform fee - razorpay fee - GST
     const platformEarningsAfterFees = transactions.reduce((sum: number, t) => sum + t.netPlatformEarnings, 0);
+    // Cash/card platform charges the restaurant still has to pay (see Platform charges).
+    const platformFeeOwed = transactions.reduce((sum: number, t) => sum + (t.platformFeeOwed ?? 0), 0);
 
     return { 
       totalOrders, 
       totalRevenue, 
       platformEarningsBeforeGst,
       platformEarningsAfterFees,
+      platformFeeOwed,
       gstPayable, 
       razorpayFees, 
       restaurantShare 
@@ -423,10 +426,16 @@ export const RestaurantDetailsPage = () => {
             color="emerald"
           />
           <StatCard
-            label="Platform Earnings"
+            label="Platform earnings (online, received)"
             value={`₹${formatValue(stats.platformEarningsAfterFees)}`}
             icon={<DollarSign size={24} />}
             color="pink"
+          />
+          <StatCard
+            label="Platform charges owed (cash/card)"
+            value={`₹${formatValue(stats.platformFeeOwed)}`}
+            icon={<DollarSign size={24} />}
+            color="orange"
           />
           <StatCard
             label="Razorpay Fees"

@@ -26,6 +26,10 @@ export default function useRestaurantBilling(restaurantId = RESTAURANT_ID) {
   return config;
 }
 
-/** Bill for an order staff place themselves: restaurant charges and taxes, never a platform fee. */
+/**
+ * Bill for an order staff place themselves: restaurant charges, taxes and the
+ * platform charge (every order pays it, TODO B4, unless an admin turned it off
+ * for staff orders).
+ */
 export const staffBill = (items, config, paymentMethod = null) =>
   computeBill(items, config, { source: 'staff', paymentMethod });

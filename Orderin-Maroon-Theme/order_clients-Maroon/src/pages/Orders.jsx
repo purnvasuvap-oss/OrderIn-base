@@ -27,6 +27,7 @@ import AggregatorInbox from "../components/AggregatorInbox/AggregatorInbox";
 import { subscribeAggregatorOrders, advanceAggregatorOrder } from "../services/aggregatorService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { printKot } from "../utils/kot";
+import MarkPaidButton from "../components/MarkPaidButton/MarkPaidButton";
 import useRestaurantName from "../hooks/useRestaurantName";
 import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
 
@@ -586,6 +587,7 @@ function Orders() {
                       <button className="items-list-btn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>
                         Print KOT
                       </button>
+                      <MarkPaidButton order={o} />
                     </div>
                   </div>
 
@@ -665,6 +667,7 @@ function Orders() {
                             <span className="ocard-price">{money(Number(o.totalCost) || 0)}</span>
                             <button className="ocard-listbtn" onClick={() => setItemsListOrder(o)}>Items</button>
                             <button className="ocard-listbtn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>KOT</button>
+                            <MarkPaidButton order={o} className="ocard-listbtn" />
                           </div>
                           <div className="ocard-action">
                             {delivered ? (

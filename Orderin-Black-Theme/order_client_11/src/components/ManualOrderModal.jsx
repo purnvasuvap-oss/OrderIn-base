@@ -4,7 +4,8 @@ import {
   getDoc,
   setDoc,
 } from "firebase/firestore";
-import { db } from "../firebase";
+import { app, db } from "../firebase";
+import { placeStaffOrderOnServer, staffServerOrdersEnabled } from "../utils/orderFunctions";
 import useRestaurantBilling, { staffBill } from "./BillingSettings/useRestaurantBilling";
 import "../pages/Orders.css";
 import { sanitizePhoneInput, isValidPhoneNumber } from "../utils/phoneValidation";
@@ -123,6 +124,20 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
       isSubmittingRef.current = true;
       setIsSubmitting(true);
 
+      if (staffServerOrdersEnabled()) {
+        // Priced on the server with the platform charge (TODO B4); staff
+        // mark it paid later with "Mark paid".
+        await placeStaffOrderOnServer({ app, rid: APP_RESTAURANT_ID, customerName, phone: phoneNumber, tableNo: tableNumber, items: selectedItems });
+        onOrderCreated();
+        onClose();
+        setCustomerName("");
+        setPhoneNumber("");
+        setTableNumber("");
+        setMenuSearch("");
+        setSelectedItems([]);
+        return;
+      }
+
       // Store manual order in customers collection (same as regular orders)
       const customerRef = doc(
         db,
@@ -168,8 +183,8 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
         totalCost: totalCost,
         amount: totalCost,
         source: "staff",
-        platformFee: 0,
-        restaurantAmount: totalCost,
+        platformFee: bill.platformFee,
+        restaurantAmount: bill.restaurantAmount,
         bill: { lines: bill.lines, currency: bill.currency },
       };
 

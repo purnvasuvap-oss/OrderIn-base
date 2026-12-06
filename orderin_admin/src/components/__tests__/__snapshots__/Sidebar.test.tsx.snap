@@ -237,6 +237,52 @@ exports[`Sidebar > matches the snapshot 1`] = `
       </a>
       <a
         data-discover="true"
+        href="/platform-charges"
+        style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.75rem; transition: all 0.2s ease; text-decoration: none; background: transparent; color: rgb(148, 163, 184);"
+      >
+        <div
+          style="display: flex; align-items: center; gap: 0.75rem;"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-percent"
+            fill="none"
+            height="20"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            style="transition: transform 0.2s ease;"
+            viewBox="0 0 24 24"
+            width="20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <line
+              x1="19"
+              x2="5"
+              y1="5"
+              y2="19"
+            />
+            <circle
+              cx="6.5"
+              cy="6.5"
+              r="2.5"
+            />
+            <circle
+              cx="17.5"
+              cy="17.5"
+              r="2.5"
+            />
+          </svg>
+          <span
+            style="font-weight: 600; font-size: 0.875rem;"
+          >
+            Platform charges
+          </span>
+        </div>
+      </a>
+      <a
+        data-discover="true"
         href="/pay"
         style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.75rem; transition: all 0.2s ease; text-decoration: none; background: transparent; color: rgb(148, 163, 184);"
       >

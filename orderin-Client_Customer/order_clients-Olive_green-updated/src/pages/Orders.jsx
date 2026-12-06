@@ -30,7 +30,8 @@ import {
   updateDoc,
   setDoc,
 } from "firebase/firestore";
-import { db } from "../firebase";
+import { app, db } from "../firebase";
+import { placeStaffOrderOnServer, staffServerOrdersEnabled } from "../utils/orderFunctions";
 import useRestaurantBilling, { staffBill } from "../components/BillingSettings/useRestaurantBilling";
 import OrderItemListModal from "../components/OrderItemListModal/OrderItemListModal";
 import AllOrdersOverlay from "../components/AllOrdersOverlay/AllOrdersOverlay";
@@ -39,6 +40,7 @@ import AggregatorInbox from "../components/AggregatorInbox/AggregatorInbox";
 import { subscribeAggregatorOrders, advanceAggregatorOrder } from "../services/aggregatorService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { printKot } from "../utils/kot";
+import MarkPaidButton from "../components/MarkPaidButton/MarkPaidButton";
 import useRestaurantName from "../hooks/useRestaurantName";
 import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
 
@@ -118,6 +120,20 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated }) {
 
       setIsSubmitting(true);
 
+      if (staffServerOrdersEnabled()) {
+        // Priced on the server with the platform charge (TODO B4); staff
+        // mark it paid later with "Mark paid".
+        await placeStaffOrderOnServer({ app, rid: APP_RESTAURANT_ID, customerName, phone: phoneNumber, tableNo: tableNumber, items: selectedItems });
+        onOrderCreated();
+        onClose();
+        setCustomerName("");
+        setPhoneNumber("");
+        setTableNumber("");
+        setMenuSearch("");
+        setSelectedItems([]);
+        return;
+      }
+
       // Store manual order in customers collection (same as regular orders)
       const customerRef = doc(
         db,
@@ -166,8 +182,8 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated }) {
         totalCost: totalCost,
         amount: totalCost,
         source: "staff",
-        platformFee: 0,
-        restaurantAmount: totalCost,
+        platformFee: bill.platformFee,
+        restaurantAmount: bill.restaurantAmount,
         bill: { lines: bill.lines, currency: bill.currency },
       };
 
@@ -927,6 +943,7 @@ function Orders() {
                       <button className="items-list-btn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>
                         Print KOT
                       </button>
+                      <MarkPaidButton order={o} />
                     </div>
                   </div>
 
@@ -1012,6 +1029,7 @@ function Orders() {
                             <span className="ocard-price">{money(Number(o.totalCost) || 0)}</span>
                             <button className="ocard-listbtn" onClick={() => setItemsListOrder(o)}>Items</button>
                             <button className="ocard-listbtn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>KOT</button>
+                            <MarkPaidButton order={o} className="ocard-listbtn" />
                           </div>
                           <div className="ocard-action">
                             {delivered ? (

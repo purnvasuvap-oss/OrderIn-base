@@ -14,17 +14,17 @@
  * reads it out after taking the money; the diner types it in and
  * confirmCounterCode marks the order paid. The diner's phone never sees the
  * right answer and never writes "paid" itself.
+ *
+ * Staff (TODO B4): placeStaffOrder prices a counter ("manual") order the same
+ * way, and markOrderPaid is how staff mark a Cash/Card order paid. Whenever a
+ * Cash/Card order becomes paid, the platform charge the restaurant collected
+ * is written to platformDues (see platformDues.js), once per order.
  */
 
 const crypto = require('crypto');
 const { currentPrice, resolveOptions, isUnavailable } = require('./pricing');
-
-class OrderError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-  }
-}
+const { OrderError } = require('./errors');
+const dues = require('./platformDues');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const TABLE_RE = /^[A-Za-z0-9 _-]{1,20}$/;
@@ -113,8 +113,28 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
   async function placeOrder({ caller, ...request }) {
     const phone = caller?.phone_number;
     if (!phone) throw new OrderError('unauthenticated', 'Please log in again to place your order.');
-    const { rid, table, lines } = cleanRequest(request, engine.PAYMENT_METHODS);
-    const confirmFirst = request.confirmFirst === true;
+    return createServerOrder({ request, phone, source: 'customer' });
+  }
+
+  /**
+   * Staff take an order at the counter ("Manual order"). Priced on the server
+   * exactly like a diner's order, and the platform charge applies too (unless
+   * an admin turned it off for staff orders). No counter code: staff mark it
+   * paid themselves with markOrderPaid.
+   */
+  async function placeStaffOrder({ caller, ...request }) {
+    const rid = String(request.rid || '');
+    requireStaff(caller, rid);
+    const phone = String(request.phone ?? '').replace(/[^\d+]/g, '');
+    if (!/^\+?\d{6,15}$/.test(phone)) throw new OrderError('invalid-argument', 'Enter the customer\'s phone number.');
+    const customerName = String(request.customerName ?? '').trim().slice(0, 80);
+    if (!customerName) throw new OrderError('invalid-argument', 'Enter the customer\'s name.');
+    return createServerOrder({ request: { ...request, confirmFirst: false }, phone, source: 'staff', customerName, staff: caller, allowNoMethod: true });
+  }
+
+  async function createServerOrder({ request, phone, source, customerName = '', staff = null, allowNoMethod = false }) {
+    const { rid, table, lines } = cleanRequest({ ...request, confirmFirst: request.confirmFirst === true || allowNoMethod }, engine.PAYMENT_METHODS);
+    const confirmFirst = source === 'customer' && request.confirmFirst === true;
     const method = engine.PAYMENT_METHODS.includes(request.paymentMethod) ? request.paymentMethod : null;
     const t = now();
 
@@ -154,9 +174,10 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     });
 
     const config = engine.normalizeBillingConfig(billingSnap.exists ? billingSnap.data() : engine.DEFAULT_BILLING_CONFIG);
-    const bill = engine.computeBill(priced, config, { paymentMethod: method, source: 'customer' });
+    const bill = engine.computeBill(priced, config, { paymentMethod: method, source });
     const taxes = round2(bill.total - bill.itemsSubtotal);
-    const verificationCode = method === 'Cash' || method === 'Card' ? randomCode() : null;
+    // Diners confirm Cash/Card with a counter code; staff mark their own orders paid.
+    const verificationCode = source === 'customer' && (method === 'Cash' || method === 'Card') ? randomCode() : null;
     const { key: dateKey, iso } = dateKeyIST(t);
     const createdAt = new Date(t).toISOString();
 
@@ -188,11 +209,22 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
         OnlinePayMethod: '',
         placedBy: 'server',
         ...(confirmFirst ? { awaitingConfirmation: true } : {}),
+        ...(source === 'staff' ? {
+          isManualOrder: true,
+          username: customerName,
+          phoneNumber: phone,
+          placedByStaff: String(staff?.username || staff?.uid || 'staff'),
+        } : {}),
       };
       const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
       tx.set(counterRef, { count: seq, date: iso, lastUpdated: createdAt }, { merge: true });
-      tx.set(customerRef, { phone, pastOrders: [...pastOrders, saved], lastOrderAt: FieldValue.serverTimestamp() }, { merge: true });
-      tx.set(rest.collection('orders').doc(id), { ...saved, phone, source: 'customer', copiedFrom: 'placeOrder' });
+      tx.set(customerRef, {
+        phone,
+        pastOrders: [...pastOrders, saved],
+        lastOrderAt: FieldValue.serverTimestamp(),
+        ...(customerName ? { username: customerName, names: FieldValue.arrayUnion(customerName) } : {}),
+      }, { merge: true });
+      tx.set(rest.collection('orders').doc(id), { ...saved, phone, source, copiedFrom: 'placeOrder' });
       if (verificationCode) tx.set(rest.collection('counterCodes').doc(id), codeRecord(verificationCode, phone, t));
       return saved;
     });
@@ -227,6 +259,13 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     tx.set(found.customerRef, { pastOrders: next }, { merge: true });
     return { ...base, ...fields };
   }
+
+  /** This restaurant's signed-in staff (auth-functions claims) or an OrderIn admin. */
+  const requireStaff = (caller, rid) => {
+    if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+    const ok = caller && (caller.admin === true || (caller.staff === true && caller.rid === rid));
+    if (!ok) throw new OrderError('permission-denied', 'Please log in as this restaurant\'s staff.');
+  };
 
   const checkIds = (caller, rid, orderId) => {
     const phone = caller?.phone_number;
@@ -292,8 +331,9 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     const codeRef = rest.collection('counterCodes').doc(id);
     const t = now();
 
+    const owedRef = dues.duesRef(db, rid, id);
     const outcome = await db.runTransaction(async (tx) => {
-      const codeSnap = await tx.get(codeRef);
+      const [codeSnap, owedSnap] = await Promise.all([tx.get(codeRef), tx.get(owedRef)]);
       const found = await readServerOrder(tx, rest, phone, id);
       if (!found || found.notServer) return { error: 'not-found' };
       if (String(found.order.paymentStatus || 'unpaid') === 'paid') { const { phone: _p, source: _s, copiedFrom: _c, ...paid } = found.order; return { order: paid }; }
@@ -310,6 +350,10 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
       }
       const order = writeBoth(tx, found, { paymentStatus: 'paid', paidAt: new Date(t).toISOString(), paidVia: 'counter-code' });
       tx.delete(codeRef);
+      // The restaurant took the money: it owes OrderIn the platform charge.
+      dues.writeDuesOnce(tx, owedRef, owedSnap, dues.duesRecord({
+        rid, orderId: id, order, method: found.order.paymentMethod, source: found.order.source || 'customer', at: t,
+      }));
       return { order };
     });
 
@@ -368,7 +412,124 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     return { cancelled: cancelled.done, kept: cancelled.kept };
   }
 
-  return { placeOrder, choosePayment, confirmCounterCode, cancelUnpaidOrders };
+  /**
+   * Staff mark a Cash or Card order paid (the diner paid at the counter, or
+   * it is a staff order). Only through this callable, never a browser write.
+   * If the order was billed for another method, it is billed again for the
+   * one used (cash rounds to the rupee). The platform charge the restaurant
+   * collected goes to platformDues, once.
+   */
+  async function markOrderPaid({ caller, rid, orderId, paymentMethod }) {
+    const r = String(rid || '');
+    requireStaff(caller, r);
+    const id = String(orderId || '');
+    if (!id || id.includes('/') || id.length > 100) throw new OrderError('invalid-argument', 'Unknown order.');
+    if (paymentMethod !== 'Cash' && paymentMethod !== 'Card') throw new OrderError('invalid-argument', 'Choose Cash or Card.');
+
+    const rest = db.collection('Restaurant').doc(r);
+    const orderRef = rest.collection('orders').doc(id);
+    const owedRef = dues.duesRef(db, r, id);
+    const billingSnap = await rest.collection('settings').doc('billing').get();
+    const config = engine.normalizeBillingConfig(billingSnap.exists ? billingSnap.data() : engine.DEFAULT_BILLING_CONFIG);
+    const t = now();
+
+    const outcome = await db.runTransaction(async (tx) => {
+      const orderSnap = await tx.get(orderRef);
+      if (!orderSnap.exists || orderSnap.data().placedBy !== 'server') return { error: 'not-found' };
+      const order = orderSnap.data();
+      const customerRef = order.phone ? rest.collection('customers').doc(String(order.phone)) : null;
+      const [customerSnap, owedSnap] = await Promise.all([customerRef ? tx.get(customerRef) : null, tx.get(owedRef)]);
+      const state = String(order.paymentStatus || 'unpaid');
+      if (state === 'paid') return { order };
+      if (state !== 'unpaid') return { error: 'not-unpaid' };
+      if (String(order.status || '') === 'Cancelled') return { error: 'cancelled' };
+
+      const rebill = order.paymentMethod !== paymentMethod;
+      const bill = rebill ? engine.computeBill(order.items || [], config, { paymentMethod, source: order.source === 'staff' ? 'staff' : 'customer' }) : null;
+      const fields = {
+        paymentMethod,
+        paymentStatus: 'paid',
+        paidAt: new Date(t).toISOString(),
+        paidVia: 'staff',
+        markedPaidBy: String(caller.username || caller.uid || 'staff'),
+        verificationCode: null,
+        counterCode: null,
+        awaitingConfirmation: false,
+        ...(bill ? {
+          subtotal: bill.itemsSubtotal,
+          taxes: round2(bill.total - bill.itemsSubtotal),
+          total: bill.total,
+          platformFee: bill.platformFee,
+          restaurantAmount: bill.restaurantAmount,
+          bill: billRecord(bill),
+        } : {}),
+      };
+      tx.set(orderRef, fields, { merge: true });
+      if (customerSnap?.exists && Array.isArray(customerSnap.data().pastOrders)) {
+        const list = customerSnap.data().pastOrders;
+        const i = list.findIndex((o) => String(o?.id) === id);
+        if (i >= 0) {
+          const next = [...list];
+          next[i] = { ...list[i], ...fields };
+          tx.set(customerRef, { pastOrders: next }, { merge: true });
+        }
+      }
+      tx.delete(rest.collection('counterCodes').doc(id));
+      const updated = { ...order, ...fields };
+      dues.writeDuesOnce(tx, owedRef, owedSnap, dues.duesRecord({ rid: r, orderId: id, order: updated, method: paymentMethod, source: order.source || 'customer', at: t }));
+      return { order: updated };
+    });
+
+    switch (outcome.error) {
+      case undefined: {
+        const { phone: _p, copiedFrom: _c, ...order } = outcome.order;
+        return { order };
+      }
+      case 'not-found': throw new OrderError('not-found', 'We could not find that order.');
+      case 'cancelled': throw new OrderError('failed-precondition', 'This order was cancelled.');
+      default: throw new OrderError('failed-precondition', 'This order cannot be marked paid (a refund is due on it).');
+    }
+  }
+
+  /**
+   * POS orders (written by the POS app with source 'pos'): when one is paid,
+   * the server works out the platform charge from the restaurant's settings
+   * (not from what the POS saved) and records it in platformDues, once.
+   * Called by the posOrderDues Firestore trigger.
+   */
+  async function recordPosDues({ rid, orderId, after }) {
+    if (!after || after.source !== 'pos') return { written: false, reason: 'not-pos' };
+    if (String(after.paymentStatus || '').toLowerCase() !== 'paid') return { written: false, reason: 'not-paid' };
+    const rest = db.collection('Restaurant').doc(rid);
+    const billingSnap = await rest.collection('settings').doc('billing').get();
+    const config = engine.normalizeBillingConfig(billingSnap.exists ? billingSnap.data() : engine.DEFAULT_BILLING_CONFIG);
+    const raw = String(after.payments?.[0]?.method || after.paymentMethod || '').trim().toLowerCase();
+    const method = raw === 'cash' ? 'Cash' : raw === 'card' ? 'Card' : (raw ? raw.toUpperCase() : 'POS');
+    const items = (Array.isArray(after.items) ? after.items : []).map((it) => ({
+      name: String(it?.name || ''), price: Number(it?.price) || 0, quantity: Number(it?.qty ?? it?.quantity) || 0,
+    }));
+    const bill = engine.computeBill(items, config, {
+      paymentMethod: method === 'Cash' || method === 'Card' ? method : null,
+      source: 'pos',
+      discount: Number(after.discount) || 0,
+    });
+    const t = now();
+    const ref = dues.duesRef(db, rid, orderId);
+    const written = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      return dues.writeDuesOnce(tx, ref, snap, dues.duesRecord({
+        rid,
+        orderId,
+        order: { platformFee: bill.platformFee, platformFeeTax: bill.platformFeeTax, total: Number(after.total) || bill.total, bill: { currency: bill.currency } },
+        method,
+        source: 'pos',
+        at: t,
+      }));
+    });
+    return { written };
+  }
+
+  return { placeOrder, placeStaffOrder, choosePayment, confirmCounterCode, markOrderPaid, cancelUnpaidOrders, recordPosDues };
 }
 
 module.exports = { createOrderService, OrderError, dateKeyIST, cleanRequest };

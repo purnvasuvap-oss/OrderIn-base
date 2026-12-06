@@ -29,6 +29,7 @@ import { printKitchenTicket } from "../utils/printKitchenTicket";
 import { Printer } from "lucide-react";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { printKot } from "../utils/kot";
+import MarkPaidButton from "../components/MarkPaidButton/MarkPaidButton";
 import useRestaurantName from "../hooks/useRestaurantName";
 import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
 
@@ -595,6 +596,7 @@ function Orders() {
                       <button className="items-list-btn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>
                         Print KOT
                       </button>
+                      <MarkPaidButton order={o} />
                       <button
                         className="items-list-btn"
                         onClick={() => printKitchenTicket(o)}
@@ -684,6 +686,7 @@ function Orders() {
                             <div className="ocard-bot-actions">
                               <button className="ocard-listbtn" onClick={() => setItemsListOrder(o)}>Items</button>
                               <button className="ocard-listbtn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>KOT</button>
+                            <MarkPaidButton order={o} className="ocard-listbtn" />
                               <button
                                 className="ocard-listbtn"
                                 onClick={() => printKitchenTicket(o)}
