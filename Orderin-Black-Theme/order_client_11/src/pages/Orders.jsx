@@ -22,6 +22,8 @@ import ManualOrderModal from "../components/ManualOrderModal";
 import AggregatorInbox from "../components/AggregatorInbox/AggregatorInbox";
 import { subscribeAggregatorOrders, advanceAggregatorOrder } from "../services/aggregatorService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { printKot } from "../utils/kot";
+import useRestaurantName from "../hooks/useRestaurantName";
 
 /**
  * Status control — two behaviours, unified into one component (ported
@@ -141,6 +143,7 @@ const money = (n) =>
   "₹" + (Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function Orders() {
+  const restaurantName = useRestaurantName();
   const navigate = useNavigate();
   const location = useLocation();
   const [customerOrders, setOrders] = useState([]);
@@ -574,6 +577,9 @@ function Orders() {
                       <button className="items-list-btn" onClick={() => setItemsListOrder(o)}>
                         Items List
                       </button>
+                      <button className="items-list-btn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>
+                        Print KOT
+                      </button>
                     </div>
                   </div>
 
@@ -652,6 +658,7 @@ function Orders() {
                           <div className="ocard-bot">
                             <span className="ocard-price">{money(Number(o.totalCost) || 0)}</span>
                             <button className="ocard-listbtn" onClick={() => setItemsListOrder(o)}>Items</button>
+                            <button className="ocard-listbtn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>KOT</button>
                           </div>
                           <div className="ocard-action">
                             {delivered ? (

@@ -547,6 +547,12 @@ exports[`Orders > matches the snapshot with orders loaded 1`] = `
                 Items List
               </button>
               <button
+                aria-label="Print kitchen ticket for order ORD-1"
+                class="items-list-btn"
+              >
+                Print KOT
+              </button>
+              <button
                 class="items-list-btn"
                 title="Print kitchen ticket"
               >
@@ -713,6 +719,12 @@ exports[`Orders > matches the snapshot with orders loaded 1`] = `
                 class="items-list-btn"
               >
                 Items List
+              </button>
+              <button
+                aria-label="Print kitchen ticket for order ORD-2"
+                class="items-list-btn"
+              >
+                Print KOT
               </button>
               <button
                 class="items-list-btn"
