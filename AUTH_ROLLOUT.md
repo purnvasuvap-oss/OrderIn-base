@@ -52,7 +52,7 @@ Set these in each app's `.env.production` (see its `.env.example`), then build a
 | 7 staff apps, POS | `VITE_STAFF_AUTH=server` |
 | 7 customer apps | `VITE_DINER_AUTH=otp` |
 | Admin | `VITE_ADMIN_AUTH=firebase` |
-| 6 customer apps (all except Olive), optional | `VITE_ORDER_API=server` (needs `order-functions` deployed the same way as step 2, after its billing OK) |
+| All 7 customer apps, optional | `VITE_ORDER_API=server` (needs `order-functions` deployed the same way as step 2, after its billing OK) |
 
 If the functions are not at `https://asia-south1-orderin-7f8bc.cloudfunctions.net`, also set `VITE_AUTH_FUNCTIONS_BASE_URL`.
 
@@ -88,5 +88,4 @@ To undo: redeploy the previous rules from git history (`git show <old-commit>:Or
 - **Green's staff portal, attendance phones and payroll** work without Firebase sign-in today, so `staff`, `staffRoster`, payroll and attendance collections for restaurant 6 stay open, exactly as before. Closing them means moving those screens to a server sign-in, and payroll changes need the owner's OK. Green's `staff` documents can still hold old plain-text PINs until each person's next payroll sign-in hashes them.
 - **Bank details**: moved out of the public restaurant document into `Restaurant/{id}/private/bank`, which only admins can read. After deploying the admin panel, run `scripts/migrations/move-bank-details.js`: a dry run first, then `--apply`. The payment page now gets only a yes/no "bank details set" flag, never the numbers.
 - **Diners still write their own order and payment status** into their customer record. With `VITE_ORDER_API=server`, the price, bill and order number come from the server (`order-functions`). Marking an order "paid" is still done by the browser; moving that to the server comes next.
-- **Olive** creates the order before the diner picks a payment method (staff confirm it first), so it keeps the in-browser order flow. It needs a second server step ("choose payment") to use `placeOrder`.
 - **The WhatsApp "change phone number" flow** writes to the new number's record, so the rules block it until it moves to a function. WhatsApp is on hold.

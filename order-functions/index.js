@@ -25,16 +25,20 @@ const getService = async () => {
   return service;
 };
 
-exports.placeOrder = functions
+const callable = (method) => functions
   .region(REGION)
   .runWith({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB' })
   .https.onCall(async (data, context) => {
     try {
       const { caller: _ignored, ...request } = data || {};
-      return await (await getService()).placeOrder({ ...request, caller: context.auth?.token || null });
+      return await (await getService())[method]({ ...request, caller: context.auth?.token || null });
     } catch (err) {
       if (err instanceof OrderError) throw new functions.https.HttpsError(err.code, err.message);
-      functions.logger.error('placeOrder failed', { message: err?.message });
-      throw new functions.https.HttpsError('internal', 'Could not place the order. Please try again.');
+      functions.logger.error(`${method} failed`, { message: err?.message });
+      throw new functions.https.HttpsError('internal', 'Could not save the order. Please try again.');
     }
   });
+
+exports.placeOrder = callable('placeOrder');
+// Olive: pick the payment method for an order staff have confirmed.
+exports.choosePayment = callable('choosePayment');

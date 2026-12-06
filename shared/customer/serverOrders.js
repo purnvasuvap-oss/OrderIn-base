@@ -24,15 +24,38 @@ export const cartToOrderItems = (cartItems) =>
     })),
   }));
 
-/** Places the order on the server and returns the saved order. */
-export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, tableNo }) {
+const orderFunction = (app, name) => {
   const fns = getFunctions(app, "asia-south1");
   const base = String(import.meta.env?.VITE_ORDER_FUNCTIONS_BASE_URL || "").replace(/\/+$/, "");
-  const fn = base ? httpsCallableFromURL(fns, `${base}/placeOrder`) : httpsCallable(fns, "placeOrder");
-  const res = await fn({ rid, items: cartToOrderItems(cartItems), paymentMethod, tableNo: String(tableNo || "1") });
+  return base ? httpsCallableFromURL(fns, `${base}/${name}`) : httpsCallable(fns, name);
+};
+
+const savedOrder = (res) => {
   const order = res?.data?.order;
   if (!order?.id) throw new Error("The order was not saved. Please try again.");
   return order;
+};
+
+/**
+ * Places the order on the server and returns the saved order.
+ * confirmFirst (Olive): no payment method yet; staff confirm the order first,
+ * then the diner picks how to pay with choosePaymentOnServer.
+ */
+export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, tableNo, confirmFirst = false }) {
+  const fn = orderFunction(app, "placeOrder");
+  return savedOrder(await fn({
+    rid,
+    items: cartToOrderItems(cartItems),
+    paymentMethod: paymentMethod || "",
+    tableNo: String(tableNo || "1"),
+    ...(confirmFirst ? { confirmFirst: true } : {}),
+  }));
+}
+
+/** Olive: sets the payment method of a confirmed order; the server redoes the bill. */
+export async function choosePaymentOnServer({ app, rid, orderId, paymentMethod }) {
+  const fn = orderFunction(app, "choosePayment");
+  return savedOrder(await fn({ rid, orderId, paymentMethod }));
 }
 
 /** Keeps the same browser-side records the old flow kept (counter code, refresh recovery). */

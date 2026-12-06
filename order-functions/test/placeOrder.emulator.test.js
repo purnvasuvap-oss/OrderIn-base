@@ -79,3 +79,37 @@ test('refusals', { skip }, async () => {
   await assert.rejects(service.placeOrder(req()), { code: 'failed-precondition' });
   await db.doc(`Restaurant/${RID}`).update({ acceptingOrders: true });
 });
+
+test('Olive: order first, payment method after staff confirm', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: '', confirmFirst: true, items: [{ id: 'dosa', quantity: 1 }] }));
+  assert.equal(order.awaitingConfirmation, true);
+  assert.equal(order.paymentMethod, '');
+  assert.equal(order.verificationCode, null);
+  assert.equal(order.items[0].effectivePrice, 80);
+
+  const { order: paid } = await service.choosePayment({ caller: diner, rid: RID, orderId: order.id, paymentMethod: 'Cash', total: 1 });
+  assert.equal(paid.id, order.id);
+  assert.equal(paid.paymentMethod, 'Cash');
+  assert.equal(paid.total, 88); // worked out again on the server; the browser's "total: 1" is ignored
+  assert.equal(paid.verificationCode, '0420');
+  assert.equal(paid.awaitingConfirmation, false);
+  const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
+  assert.equal(customer.pastOrders.find((o) => o.id === order.id).paymentMethod, 'Cash');
+  const doc = (await db.doc(`Restaurant/${RID}/orders/${order.id}`).get()).data();
+  assert.equal(doc.total, 88);
+});
+
+test('choosePayment refusals', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: '', confirmFirst: true }));
+  const pick = (over = {}) => service.choosePayment({ caller: diner, rid: RID, orderId: order.id, paymentMethod: 'Card', ...over });
+  await assert.rejects(pick({ caller: null }), { code: 'unauthenticated' });
+  await assert.rejects(pick({ paymentMethod: 'Gold' }), { code: 'invalid-argument' });
+  await assert.rejects(pick({ orderId: 'ORD-nope' }), { code: 'not-found' });
+  await assert.rejects(pick({ caller: { phone_number: '+919800000002' } }), { code: 'not-found' }); // someone else's order
+  await assert.rejects(service.placeOrder(req({ paymentMethod: '' })), { code: 'invalid-argument' }); // only with confirmFirst
+  await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get().then(async (s) => {
+    const past = s.data().pastOrders.map((o) => (o.id === order.id ? { ...o, paymentStatus: 'paid' } : o));
+    await s.ref.update({ pastOrders: past });
+  });
+  await assert.rejects(pick(), { code: 'failed-precondition' });
+});

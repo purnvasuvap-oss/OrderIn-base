@@ -36,9 +36,38 @@ function dateKeyIST(ms) {
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
-function cleanRequest({ rid, items, paymentMethod, tableNo }, methods) {
+const billRecord = (bill) => ({
+  lines: bill.lines,
+  currency: bill.currency,
+  paymentMethod: bill.paymentMethod,
+  platformFee: bill.platformFee,
+  restaurantAmount: bill.restaurantAmount,
+  total: bill.total,
+});
+
+/** An order line as saved: what staff screens read, plus what re-billing needs. */
+const itemForOrder = ({ id, name, price, quantity, instructions, selectedOptions, extraCharges }) => ({
+  id,
+  name,
+  price,
+  effectivePrice: price,
+  quantity,
+  instructions,
+  ...(selectedOptions.length
+    ? {
+      selectedOptions,
+      // The shape the Olive staff app reads.
+      customizations: selectedOptions.map((o) => ({ label: o.group, option: o.label, price: o.price })),
+    }
+    : {}),
+  ...(extraCharges.length ? { extraCharges } : {}),
+});
+
+function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, methods) {
   if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
-  if (!methods.includes(paymentMethod)) throw new OrderError('invalid-argument', 'Choose a payment method.');
+  // confirmFirst (Olive): staff confirm the order before the diner picks how to pay.
+  const noMethodYet = confirmFirst === true && (paymentMethod == null || paymentMethod === '');
+  if (!noMethodYet && !methods.includes(paymentMethod)) throw new OrderError('invalid-argument', 'Choose a payment method.');
   const table = String(tableNo ?? '1').trim() || '1';
   if (!TABLE_RE.test(table)) throw new OrderError('invalid-argument', 'Unknown table.');
   if (!Array.isArray(items) || items.length === 0) throw new OrderError('invalid-argument', 'Your cart is empty.');
@@ -71,7 +100,8 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     const phone = caller?.phone_number;
     if (!phone) throw new OrderError('unauthenticated', 'Please log in again to place your order.');
     const { rid, table, lines } = cleanRequest(request, engine.PAYMENT_METHODS);
-    const method = request.paymentMethod;
+    const confirmFirst = request.confirmFirst === true;
+    const method = engine.PAYMENT_METHODS.includes(request.paymentMethod) ? request.paymentMethod : null;
     const t = now();
 
     const rest = db.collection('Restaurant').doc(rid);
@@ -122,23 +152,14 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
       const id = `ORD-${dateKey}${seq}`;
       const saved = {
         id,
-        items: priced.map(({ name, price, quantity, instructions, selectedOptions }) => ({
-          name, price, quantity, instructions, ...(selectedOptions.length ? { selectedOptions } : {}),
-        })),
+        items: priced.map(itemForOrder),
         subtotal: bill.itemsSubtotal,
         taxes,
         total: bill.total,
         platformFee: bill.platformFee,
         restaurantAmount: bill.restaurantAmount,
-        bill: {
-          lines: bill.lines,
-          currency: bill.currency,
-          paymentMethod: bill.paymentMethod,
-          platformFee: bill.platformFee,
-          restaurantAmount: bill.restaurantAmount,
-          total: bill.total,
-        },
-        paymentMethod: method,
+        bill: billRecord(bill),
+        paymentMethod: method || '',
         status: 'Pending',
         tableNo: table,
         time: createdAt,
@@ -148,6 +169,7 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
         verificationCode,
         OnlinePayMethod: '',
         placedBy: 'server',
+        ...(confirmFirst ? { awaitingConfirmation: true } : {}),
       };
       const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
       tx.set(counterRef, { count: seq, date: iso, lastUpdated: createdAt }, { merge: true });
@@ -158,7 +180,56 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     return { order };
   }
 
-  return { placeOrder };
+  /**
+   * Olive's second step: the diner picks how to pay for an order staff have
+   * confirmed. The bill is worked out again from the saved (server-priced)
+   * lines for that payment method; nothing the browser says about money is used.
+   */
+  async function choosePayment({ caller, rid, orderId, paymentMethod }) {
+    const phone = caller?.phone_number;
+    if (!phone) throw new OrderError('unauthenticated', 'Please log in again.');
+    if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+    if (!engine.PAYMENT_METHODS.includes(paymentMethod)) throw new OrderError('invalid-argument', 'Choose a payment method.');
+    const id = String(orderId || '');
+    if (!id || id.includes('/') || id.length > 100) throw new OrderError('invalid-argument', 'Unknown order.');
+
+    const rest = db.collection('Restaurant').doc(rid);
+    const customerRef = rest.collection('customers').doc(phone);
+    const billingSnap = await rest.collection('settings').doc('billing').get();
+    const config = engine.normalizeBillingConfig(billingSnap.exists ? billingSnap.data() : engine.DEFAULT_BILLING_CONFIG);
+    const verificationCode = paymentMethod === 'Cash' || paymentMethod === 'Card' ? randomCode() : null;
+
+    const order = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(customerRef);
+      const pastOrders = snap.exists && Array.isArray(snap.data().pastOrders) ? snap.data().pastOrders : [];
+      const index = pastOrders.findIndex((o) => String(o?.id) === id);
+      if (index < 0) throw new OrderError('not-found', 'We could not find that order.');
+      const current = pastOrders[index];
+      if (current.placedBy !== 'server') throw new OrderError('failed-precondition', 'This order was not priced by the server.');
+      if (String(current.paymentStatus || 'unpaid') !== 'unpaid') throw new OrderError('failed-precondition', 'This order is already paid.');
+      const bill = engine.computeBill(current.items || [], config, { paymentMethod, source: 'customer' });
+      const updated = {
+        ...current,
+        paymentMethod,
+        subtotal: bill.itemsSubtotal,
+        taxes: round2(bill.total - bill.itemsSubtotal),
+        total: bill.total,
+        platformFee: bill.platformFee,
+        restaurantAmount: bill.restaurantAmount,
+        bill: billRecord(bill),
+        verificationCode,
+        awaitingConfirmation: false,
+      };
+      const next = [...pastOrders];
+      next[index] = updated;
+      tx.set(customerRef, { pastOrders: next }, { merge: true });
+      tx.set(rest.collection('orders').doc(id), { ...updated, phone }, { merge: true });
+      return updated;
+    });
+    return { order };
+  }
+
+  return { placeOrder, choosePayment };
 }
 
 module.exports = { createOrderService, OrderError, dateKeyIST, cleanRequest };

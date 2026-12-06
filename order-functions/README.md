@@ -16,3 +16,13 @@ The diner must be signed in with their phone (`VITE_DINER_AUTH=otp`). The custom
 npm ci && npm test                                  # unit tests
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 npm test     # plus emulator tests
 ```
+
+## Olive (staff confirm first)
+
+Olive sends the order before the diner picks how to pay. With
+`confirmFirst: true` and no payment method, `placeOrder` saves it with
+`awaitingConfirmation: true` and no counter code. After staff confirm, the
+diner calls `choosePayment({ rid, orderId, paymentMethod })`: the server
+re-bills the saved, server-priced lines for that method, makes the counter
+code for Cash/Card, and updates both copies of the order. It refuses orders
+it did not price, orders already paid, and other diners' orders.

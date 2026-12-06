@@ -5,7 +5,8 @@ import { useCart } from "../context/CartContext";
 import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "firebase/firestore";
-import { db } from "../firebaseConfig";
+import { app, db } from "../firebaseConfig";
+import { serverOrdersEnabled, placeOrderOnServer } from "../utils/serverOrders";
 import "./Cart.css";
 import { getPlaceholder } from "../utils/placeholder";
 import resolveImageUrl from "../utils/storageResolver";
@@ -217,7 +218,24 @@ function Cart({ onBackClick }) {
         throw new Error("User not logged in or phone number missing");
       }
       const phoneNumber = user.phone;
+      let orderForFirestore;
+      let tempBilling;
 
+      if (serverOrdersEnabled()) {
+        // The server prices the dishes and numbers the order; the diner picks
+        // how to pay once staff confirm it (Payments.jsx).
+        orderForFirestore = await placeOrderOnServer({
+          app, rid: APP_RESTAURANT_ID, cartItems, tableNo: tableNumber, confirmFirst: true,
+        });
+        orderId = orderForFirestore.id;
+        tempBilling = {
+          subtotal: orderForFirestore.subtotal,
+          taxes: orderForFirestore.taxes,
+          packing: 0,
+          discount: 0,
+          total: orderForFirestore.total,
+        };
+      } else {
       const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
       const customerSnap = await getDoc(customerRef);
       let pastOrders = [];
@@ -265,7 +283,7 @@ function Cart({ onBackClick }) {
       const orderTotal = orderBilling.total;
 
       // Create order object without payment method
-      const orderForFirestore = {
+      orderForFirestore = {
         id: orderId,
         items: cartItems.map(({ name, price, quantity, instructions, effectivePrice, selectedOptions }) => ({
           name,
@@ -302,6 +320,14 @@ function Cart({ onBackClick }) {
       pastOrders.push(orderForFirestore);
       await setDoc(customerRef, { pastOrders, lastOrderAt: serverTimestamp() }, { merge: true });
       console.log("Order saved to Firestore — awaiting restaurant confirmation");
+      tempBilling = {
+        subtotal: orderBilling.subtotal,
+        taxes: orderBilling.taxes,
+        packing: orderPacking,
+        discount: orderDiscount,
+        total: orderTotal,
+      };
+      } // end of the in-browser order flow
 
       // Store pending order ID for AwaitingConfirmation page
       sessionStorage.setItem("pendingOrderId", orderId);
@@ -317,14 +343,7 @@ function Cart({ onBackClick }) {
       localStorage.setItem("pendingOrderForFirestore", JSON.stringify(pendingOrderBackup));
 
       // Save temp state for recovery on page refresh
-      const billing = {
-        subtotal: orderBilling.subtotal,
-        taxes: orderBilling.taxes,
-        packing: orderPacking,
-        discount: orderDiscount,
-        total: orderTotal,
-      };
-      saveOrderTempState(orderId, cartItems, billing, "unpaid");
+      saveOrderTempState(orderId, cartItems, tempBilling, "unpaid");
 
       // Fix #4: Keep isSavingCart=true until navigation completes to prevent duplicate orders
       // Use replace:true to prevent going back to checkout state

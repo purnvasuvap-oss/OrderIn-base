@@ -3,7 +3,8 @@ import React, { useState, useEffect } from "react";
 import { Minus, Plus, Trash2, X, CreditCard, Wallet, Banknote } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { db } from "../firebaseConfig";
+import { app, db } from "../firebaseConfig";
+import { serverOrdersEnabled, choosePaymentOnServer } from "../utils/serverOrders";
 import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import Loading from "../Loading";
@@ -170,11 +171,29 @@ function Payments({ onBackClick }) {
         throw new Error("User not logged in or phone number missing");
       }
       phoneNumber = user.phone;
-
-      // Generate verification code for Cash/Card payments
+      // What was billed: from the server, or worked out here (old flow).
+      let charged;
       let verificationCode = null;
+
+      if (serverOrdersEnabled()) {
+        // The server redoes the bill for this method and makes the counter code.
+        const order = await choosePaymentOnServer({
+          app, rid: APP_RESTAURANT_ID, orderId: confirmedOrderId, paymentMethod: selectedPayment,
+        });
+        verificationCode = order.verificationCode || null;
+        charged = {
+          subtotal: order.subtotal,
+          taxes: order.taxes,
+          total: order.total,
+          platformFee: order.platformFee,
+          restaurantAmount: order.restaurantAmount,
+          bill: order.bill,
+        };
+      } else {
+      // Generate verification code for Cash/Card payments
       if (selectedPayment === 'Cash' || selectedPayment === 'Card') {
         verificationCode = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+      }
       }
 
       try {
@@ -189,8 +208,17 @@ function Payments({ onBackClick }) {
         console.warn('Payments: could not persist pendingVerificationCode', err);
       }
 
+      if (!serverOrdersEnabled()) {
       // Calculate billing with selected payment method
       const calculatedBilling = calculateBilling(cartItems, selectedPayment);
+      charged = {
+        subtotal: calculatedBilling.subtotal,
+        taxes: calculatedBilling.taxes,
+        total: calculatedBilling.total,
+        platformFee: calculatedBilling.platformFee,
+        restaurantAmount: calculatedBilling.restaurantAmount,
+        bill: billForOrder(calculatedBilling),
+      };
 
       // Update the confirmed order in Firestore with payment method and billing
       const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phoneNumber);
@@ -221,16 +249,17 @@ function Payments({ onBackClick }) {
         await setDoc(customerRef, { pastOrders: updatedOrders }, { merge: true });
         console.log("Payments: Updated confirmed order with payment method:", selectedPayment);
       }
+      } // end of the in-browser payment update
 
       // Store payment data for use on payment pages
       const paymentData = {
         orderId: confirmedOrderId,
         // The admin /pay page sends `subtotal` to the restaurant and keeps `taxes`
         // for OrderIn, so these carry the restaurant share and the platform fee.
-        subtotal: calculatedBilling.restaurantAmount,
-        taxes: calculatedBilling.platformFee,
-        total: calculatedBilling.total,
-        bill: billForOrder(calculatedBilling),
+        subtotal: charged.restaurantAmount,
+        taxes: charged.platformFee,
+        total: charged.total,
+        bill: charged.bill,
         useProvidedTax: true,
         restaurantId: APP_RESTAURANT_ID,
         paymentMethod: selectedPayment,
@@ -247,9 +276,9 @@ function Payments({ onBackClick }) {
 
       // Also save temp state for page refresh recovery
       const billing = {
-        subtotal: calculatedBilling.subtotal,
-        taxes: calculatedBilling.taxes,
-        total: calculatedBilling.total
+        subtotal: charged.subtotal,
+        taxes: charged.taxes,
+        total: charged.total
       };
       saveOrderTempState(confirmedOrderId, cartItems, billing, 'unpaid');
 

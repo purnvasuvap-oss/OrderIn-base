@@ -8,7 +8,7 @@ vi.mock("firebase/functions", () => ({
   httpsCallableFromURL: vi.fn(),
 }));
 
-const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, rememberServerOrder } = await import("./serverOrders.js");
+const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, rememberServerOrder } = await import("./serverOrders.js");
 
 describe("server orders", () => {
   beforeEach(() => { calls.length = 0; sessionStorage.clear(); localStorage.clear(); });
@@ -31,6 +31,16 @@ describe("server orders", () => {
     rememberServerOrder(order, "+91", "r1");
     expect(localStorage.getItem("pendingVerificationCode")).toBe("0420");
     expect(JSON.parse(sessionStorage.getItem("pendingOrderForFirestore")).order.id).toBe("ORD-0612261");
+  });
+
+  it("Olive: order first, then the payment method", async () => {
+    reply = { order: { id: "ORD-0612262", awaitingConfirmation: true } };
+    await placeOrderOnServer({ app: {}, rid: "r1", cartItems: [{ id: "dosa", quantity: 1 }], tableNo: "2", confirmFirst: true });
+    expect(calls[0].data).toMatchObject({ paymentMethod: "", confirmFirst: true });
+    reply = { order: { id: "ORD-0612262", paymentMethod: "Card", verificationCode: "1111" } };
+    const paid = await choosePaymentOnServer({ app: {}, rid: "r1", orderId: "ORD-0612262", paymentMethod: "Card" });
+    expect(calls[1]).toEqual({ name: "choosePayment", data: { rid: "r1", orderId: "ORD-0612262", paymentMethod: "Card" } });
+    expect(paid.verificationCode).toBe("1111");
   });
 
   it("fails loudly when nothing was saved", async () => {
