@@ -10,7 +10,7 @@ vi.mock("firebase/functions", () => ({
   httpsCallableFromURL: vi.fn(),
 }));
 
-const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, confirmCounterCodeOnServer, rememberServerOrder } = await import("./serverOrders.js");
+const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, confirmCounterCodeOnServer, cancelUnpaidOrdersOnServer, rememberServerOrder } = await import("./serverOrders.js");
 
 describe("server orders", () => {
   beforeEach(() => { calls.length = 0; sessionStorage.clear(); localStorage.clear(); });
@@ -50,6 +50,16 @@ describe("server orders", () => {
     const order = await confirmCounterCodeOnServer({ app: {}, rid: "r1", orderId: "ORD-0612263", code: 1234 });
     expect(calls[0]).toEqual({ name: "confirmCounterCode", data: { rid: "r1", orderId: "ORD-0612263", code: "1234" } });
     expect(order.paymentStatus).toBe("paid");
+  });
+
+  it("asks the server to cancel unpaid orders (one, or all)", async () => {
+    reply = { cancelled: ["ORD-1"] };
+    expect(await cancelUnpaidOrdersOnServer({ app: {}, rid: "r1", orderId: "ORD-1" })).toEqual(["ORD-1"]);
+    expect(await cancelUnpaidOrdersOnServer({ app: {}, rid: "r1" })).toEqual(["ORD-1"]);
+    expect(calls).toEqual([
+      { name: "cancelUnpaidOrders", data: { rid: "r1", orderId: "ORD-1" } },
+      { name: "cancelUnpaidOrders", data: { rid: "r1" } },
+    ]);
   });
 
   it("fails loudly when nothing was saved", async () => {

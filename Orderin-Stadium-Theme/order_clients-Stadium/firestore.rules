@@ -83,6 +83,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Each Razorpay payment pays one order only: written by order-functions.
+    match /paymentsUsed/{paymentId} {
+      allow read, write: if false;
+    }
+
     // Swiggy / Zomato outlet links: written by the aggregator function or admins.
     match /aggregatorOutlets/{id} {
       allow read: if isAdmin() || isStaffOf(resource.data.restaurantId);
@@ -135,20 +140,35 @@ service cloud.firestore {
     }
 
     // Bank details and anything else only OrderIn admins may see.
-    match /Restaurant/{rid}/private/{rest=**} {
-      allow read, write: if isAdmin();
+    // private/payments (the restaurant's Razorpay Route account) is
+    // server-only: set through order-functions setRouteAccount.
+    match /Restaurant/{rid}/private/{docId} {
+      allow read, write: if isAdmin() && docId != 'payments';
+      match /{rest=**} {
+        allow read, write: if isAdmin() && docId != 'payments';
+      }
     }
 
-    // A diner's own record (profile, past orders, review) is theirs alone.
+    // A diner's own record. Diners may change their profile only; past
+    // orders, totals and "paid" are written by the server (order-functions).
+    function dinerProfileKeys() {
+      return ['phone', 'names', 'loginHistory', 'likedItems', 'review', 'feedback', 'createdAt', 'updatedAt'];
+    }
     match /Restaurant/{rid}/customers/{phone} {
-      allow read, write: if canManage(rid) || isDiner(phone);
+      allow read: if canManage(rid) || isDiner(phone);
+      allow delete: if canManage(rid);
+      allow create: if canManage(rid) || (isDiner(phone)
+        && request.resource.data.keys().hasOnly(dinerProfileKeys().concat(['pastOrders']))
+        && request.resource.data.get('pastOrders', []) == []);
+      allow update: if canManage(rid) || (isDiner(phone)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(dinerProfileKeys()));
     }
 
-    // Orders as separate documents (see scripts/migrations/copy-orders-to-documents.js).
+    // Orders as documents: the server's record of every order. Diners read
+    // their own; only the server, staff and admins write.
     match /Restaurant/{rid}/orders/{orderId} {
       allow read: if canManage(rid) || (resource != null && isDiner(resource.data.get('phone', null)));
-      allow create: if canManage(rid) || isDiner(request.resource.data.get('phone', null));
-      allow update, delete: if canManage(rid);
+      allow create, update, delete: if canManage(rid);
     }
 
     // Daily order-number counter: any signed-in diner may take the next number.

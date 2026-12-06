@@ -4,6 +4,7 @@ import { useTableNumber } from "../hooks/useTableNumber";
 import { useCart } from "../context/CartContext";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
+import { serverOrdersEnabled } from "../utils/serverOrders";
 import { X } from "lucide-react";
 import "./OnlinePayment.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -113,7 +114,8 @@ function OnlinePayment() {
         // Update Firestore order with the selected payment method
         try {
           const user = JSON.parse(localStorage.getItem('user'));
-          if (user && user.phone) {
+          // Server mode: the server records the method once Razorpay confirms the payment.
+          if (user && user.phone && !serverOrdersEnabled()) {
             const customerRef = doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", user.phone);
             const customerSnap = await getDoc(customerRef);
             

@@ -197,35 +197,65 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
   }
 
   /**
+   * Reads an order the server placed. The source of truth is
+   * Restaurant/{rid}/orders/{orderId}, which only the server and staff can
+   * write; the copy in customers/{phone}.pastOrders is kept in step for the
+   * screens that still read it, but nothing about money is taken from it.
+   */
+  async function readServerOrder(tx, rest, phone, id) {
+    const orderRef = rest.collection('orders').doc(id);
+    const customerRef = rest.collection('customers').doc(phone);
+    const [orderSnap, customerSnap] = await Promise.all([tx.get(orderRef), tx.get(customerRef)]);
+    if (!orderSnap.exists || orderSnap.data().phone !== phone) return null;
+    const order = orderSnap.data();
+    if (order.placedBy !== 'server') return { notServer: true };
+    const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
+    const index = pastOrders.findIndex((o) => String(o?.id) === id);
+    return { orderRef, customerRef, order, pastOrders, index };
+  }
+
+  /** Writes the same change to the order and to the diner's copy. */
+  function writeBoth(tx, found, fields) {
+    tx.set(found.orderRef, fields, { merge: true });
+    const { phone: _p, source: _s, copiedFrom: _c, ...base } = found.order;
+    const next = [...found.pastOrders];
+    if (found.index >= 0) next[found.index] = { ...found.pastOrders[found.index], ...fields };
+    else next.push({ ...base, ...fields });
+    tx.set(found.customerRef, { pastOrders: next }, { merge: true });
+    return { ...base, ...fields };
+  }
+
+  const checkIds = (caller, rid, orderId) => {
+    const phone = caller?.phone_number;
+    if (!phone) throw new OrderError('unauthenticated', 'Please log in again.');
+    if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+    const id = String(orderId || '');
+    if (!id || id.includes('/') || id.length > 100) throw new OrderError('invalid-argument', 'Unknown order.');
+    return { phone, id };
+  };
+
+  /**
    * Olive's second step: the diner picks how to pay for an order staff have
    * confirmed. The bill is worked out again from the saved (server-priced)
    * lines for that payment method; nothing the browser says about money is used.
    */
   async function choosePayment({ caller, rid, orderId, paymentMethod }) {
-    const phone = caller?.phone_number;
-    if (!phone) throw new OrderError('unauthenticated', 'Please log in again.');
-    if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+    const { phone, id } = checkIds(caller, rid, orderId);
     if (!engine.PAYMENT_METHODS.includes(paymentMethod)) throw new OrderError('invalid-argument', 'Choose a payment method.');
-    const id = String(orderId || '');
-    if (!id || id.includes('/') || id.length > 100) throw new OrderError('invalid-argument', 'Unknown order.');
 
     const rest = db.collection('Restaurant').doc(rid);
-    const customerRef = rest.collection('customers').doc(phone);
     const billingSnap = await rest.collection('settings').doc('billing').get();
     const config = engine.normalizeBillingConfig(billingSnap.exists ? billingSnap.data() : engine.DEFAULT_BILLING_CONFIG);
     const verificationCode = paymentMethod === 'Cash' || paymentMethod === 'Card' ? randomCode() : null;
 
     const order = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(customerRef);
-      const pastOrders = snap.exists && Array.isArray(snap.data().pastOrders) ? snap.data().pastOrders : [];
-      const index = pastOrders.findIndex((o) => String(o?.id) === id);
-      if (index < 0) throw new OrderError('not-found', 'We could not find that order.');
-      const current = pastOrders[index];
-      if (current.placedBy !== 'server') throw new OrderError('failed-precondition', 'This order was not priced by the server.');
-      if (String(current.paymentStatus || 'unpaid') !== 'unpaid') throw new OrderError('failed-precondition', 'This order is already paid.');
-      const bill = engine.computeBill(current.items || [], config, { paymentMethod, source: 'customer' });
-      const updated = {
-        ...current,
+      const found = await readServerOrder(tx, rest, phone, id);
+      if (!found) throw new OrderError('not-found', 'We could not find that order.');
+      if (found.notServer) throw new OrderError('failed-precondition', 'This order was not priced by the server.');
+      if (String(found.order.paymentStatus || 'unpaid') !== 'unpaid') throw new OrderError('failed-precondition', 'This order is already paid.');
+      const bill = engine.computeBill(found.order.items || [], config, { paymentMethod, source: 'customer' });
+      const codeRef = rest.collection('counterCodes').doc(id);
+      const updated = writeBoth(tx, found, {
         paymentMethod,
         subtotal: bill.itemsSubtotal,
         taxes: round2(bill.total - bill.itemsSubtotal),
@@ -236,12 +266,7 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
         verificationCode: null,
         counterCode: verificationCode ? 'server' : null,
         awaitingConfirmation: false,
-      };
-      const next = [...pastOrders];
-      next[index] = updated;
-      tx.set(customerRef, { pastOrders: next }, { merge: true });
-      tx.set(rest.collection('orders').doc(id), { ...updated, phone }, { merge: true });
-      const codeRef = rest.collection('counterCodes').doc(id);
+      });
       if (verificationCode) tx.set(codeRef, codeRecord(verificationCode, phone, now()));
       else tx.delete(codeRef);
       return updated;
@@ -255,25 +280,19 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
    * the code is locked; staff can still mark the order paid themselves.
    */
   async function confirmCounterCode({ caller, rid, orderId, code }) {
-    const phone = caller?.phone_number;
-    if (!phone) throw new OrderError('unauthenticated', 'Please log in again.');
-    if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
-    const id = String(orderId || '');
-    if (!id || id.includes('/') || id.length > 100) throw new OrderError('invalid-argument', 'Unknown order.');
+    const { phone, id } = checkIds(caller, rid, orderId);
     const entered = String(code ?? '').replace(/\D/g, '');
     if (entered.length !== 4) throw new OrderError('invalid-argument', 'Enter the 4-digit code from the counter.');
 
     const rest = db.collection('Restaurant').doc(rid);
     const codeRef = rest.collection('counterCodes').doc(id);
-    const customerRef = rest.collection('customers').doc(phone);
     const t = now();
 
     const outcome = await db.runTransaction(async (tx) => {
-      const [codeSnap, customerSnap] = await Promise.all([tx.get(codeRef), tx.get(customerRef)]);
-      const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
-      const index = pastOrders.findIndex((o) => String(o?.id) === id);
-      if (index < 0) return { error: 'not-found' };
-      if (String(pastOrders[index].paymentStatus || 'unpaid') === 'paid') return { order: pastOrders[index] };
+      const codeSnap = await tx.get(codeRef);
+      const found = await readServerOrder(tx, rest, phone, id);
+      if (!found || found.notServer) return { error: 'not-found' };
+      if (String(found.order.paymentStatus || 'unpaid') === 'paid') { const { phone: _p, source: _s, copiedFrom: _c, ...paid } = found.order; return { order: paid }; }
       if (!codeSnap.exists) return { error: 'no-code' };
       const record = codeSnap.data();
       if (record.phone !== phone) return { error: 'not-found' };
@@ -283,12 +302,7 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
         tx.update(codeRef, { tries: (record.tries || 0) + 1 });
         return { error: 'wrong', left: MAX_CODE_TRIES - (record.tries || 0) - 1 };
       }
-      const paidAt = new Date(t).toISOString();
-      const order = { ...pastOrders[index], paymentStatus: 'paid', paidAt, paidVia: 'counter-code' };
-      const next = [...pastOrders];
-      next[index] = order;
-      tx.set(customerRef, { pastOrders: next }, { merge: true });
-      tx.set(rest.collection('orders').doc(id), { paymentStatus: 'paid', paidAt, paidVia: 'counter-code' }, { merge: true });
+      const order = writeBoth(tx, found, { paymentStatus: 'paid', paidAt: new Date(t).toISOString(), paidVia: 'counter-code' });
       tx.delete(codeRef);
       return { order };
     });
@@ -304,7 +318,46 @@ function createOrderService({ db, FieldValue, engine, now = () => Date.now(), ra
     }
   }
 
-  return { placeOrder, choosePayment, confirmCounterCode };
+  /**
+   * The diner backs out before paying: their unpaid orders (one, or all of
+   * them) are cancelled. The order record is kept, marked Cancelled, for the
+   * restaurant's history; it leaves the diner's list and its code is removed.
+   */
+  async function cancelUnpaidOrders({ caller, rid, orderId = null }) {
+    const phone = caller?.phone_number;
+    if (!phone) throw new OrderError('unauthenticated', 'Please log in again.');
+    if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+    const only = orderId == null || orderId === '' ? null : String(orderId);
+    if (only != null && (only.includes('/') || only.length > 100)) throw new OrderError('invalid-argument', 'Unknown order.');
+
+    const rest = db.collection('Restaurant').doc(rid);
+    const customerRef = rest.collection('customers').doc(phone);
+    const t = now();
+    const cancelled = await db.runTransaction(async (tx) => {
+      const customerSnap = await tx.get(customerRef);
+      const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
+      const isTarget = (o) => String(o?.paymentStatus || 'unpaid') === 'unpaid' && o?.placedBy === 'server'
+        && (only == null || String(o.id) === only);
+      const targets = pastOrders.filter(isTarget);
+      if (!targets.length) return [];
+      const orderRefs = targets.map((o) => rest.collection('orders').doc(String(o.id)));
+      const orderSnaps = await Promise.all(orderRefs.map((r) => tx.get(r)));
+      const at = new Date(t).toISOString();
+      const done = [];
+      orderSnaps.forEach((snap, i) => {
+        // Only if the real record agrees it is unpaid and theirs.
+        if (snap.exists && (snap.data().phone !== phone || String(snap.data().paymentStatus || 'unpaid') !== 'unpaid')) return;
+        if (snap.exists) tx.set(orderRefs[i], { status: 'Cancelled', cancelledAt: at, cancelledBy: 'diner' }, { merge: true });
+        tx.delete(rest.collection('counterCodes').doc(String(targets[i].id)));
+        done.push(String(targets[i].id));
+      });
+      tx.set(customerRef, { pastOrders: pastOrders.filter((o) => !done.includes(String(o?.id))) }, { merge: true });
+      return done;
+    });
+    return { cancelled };
+  }
+
+  return { placeOrder, choosePayment, confirmCounterCode, cancelUnpaidOrders };
 }
 
 module.exports = { createOrderService, OrderError, dateKeyIST, cleanRequest };

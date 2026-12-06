@@ -11,8 +11,9 @@
  */
 
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../firebaseConfig';
+import { app, db } from '../firebaseConfig';
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { serverOrdersEnabled, cancelUnpaidOrdersOnServer } from "./serverOrders";
 
 /**
  * Delete all unpaid orders for the current user from Firestore
@@ -135,6 +136,11 @@ export const safeDeleteUnpaidOrders = async (phoneNumber, orderId = null) => {
   console.log('safeDeleteUnpaidOrders: Called with phoneNumber=', phoneNumber, 'orderId=', orderId);
   
   try {
+    if (serverOrdersEnabled()) {
+      // Past orders are the server's record: the server cancels them.
+      await cancelUnpaidOrdersOnServer({ app, rid: APP_RESTAURANT_ID, orderId });
+      return;
+    }
     if (orderId) {
       const deleted = await deleteUnpaidOrderById(phoneNumber, orderId);
       console.log('safeDeleteUnpaidOrders: deleteUnpaidOrderById returned', deleted);

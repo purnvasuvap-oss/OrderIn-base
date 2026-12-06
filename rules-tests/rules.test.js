@@ -137,10 +137,38 @@ test('diners reach only their own record and orders', { skip }, async () => {
 
   await ok(diner().doc(`Restaurant/${R1}/orders/o1`).get());
   await no(diner(OTHER_PHONE).doc(`Restaurant/${R1}/orders/o1`).get());
-  await ok(diner().doc(`Restaurant/${R1}/orders/o2`).set({ phone: PHONE, total: 50 }));
+  // Orders are written by the server only: a diner cannot make or change one.
+  await no(diner().doc(`Restaurant/${R1}/orders/o2`).set({ phone: PHONE, total: 50 }));
   await no(diner().doc(`Restaurant/${R1}/orders/o3`).set({ phone: OTHER_PHONE, total: 50 }));
   await no(diner().doc(`Restaurant/${R1}/orders/o1`).update({ paymentStatus: 'paid' }));
   await ok(staff(R1).doc(`Restaurant/${R1}/orders/o1`).update({ paymentStatus: 'paid' }));
+});
+
+test('diners change only their profile: never totals, past orders or "paid"', { skip }, async () => {
+  const mine = () => diner().doc(`Restaurant/${R1}/customers/${PHONE}`);
+  await ok(mine().update({ likedItems: ['dosa'], names: ['A'], loginHistory: ['t'], updatedAt: 1 }));
+  await ok(mine().update({ review: { stars: 5 }, feedback: [{ stars: 5 }] }));
+  await no(mine().update({ pastOrders: [{ id: 'o1', total: 1, paymentStatus: 'paid' }] }));
+  await no(mine().update({ lastOrderAt: 1 }));
+  await no(mine().update({ verificationCode: '0000' }));
+  // A new diner starts with no orders.
+  const fresh = (pastOrders) => diner(OTHER_PHONE).doc(`Restaurant/${R2}/customers/${OTHER_PHONE}`)
+    .set({ phone: OTHER_PHONE, names: ['B'], loginHistory: [], likedItems: [], feedback: [], pastOrders });
+  await no(fresh([{ id: 'o9', total: 1, paymentStatus: 'paid' }]));
+  await ok(fresh([]));
+  // Staff still manage diners' records.
+  await ok(staff(R1).doc(`Restaurant/${R1}/customers/${PHONE}`).update({ pastOrders: [] }));
+});
+
+test('Razorpay payout accounts and used payments: server only', { skip }, async () => {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`Restaurant/${R1}/private/payments`).set({ routeAccountId: 'acc_X' }));
+  for (const db of [adminUser(), staff(R1), diner(), anon()]) {
+    await no(db.doc(`Restaurant/${R1}/private/payments`).get());
+    await no(db.doc(`Restaurant/${R1}/private/payments`).set({ routeAccountId: 'acc_EVIL' }));
+    await no(db.doc('paymentsUsed/pay_1').get());
+    await no(db.doc('paymentsUsed/pay_1').set({ orderId: 'o1' }));
+  }
+  await ok(adminUser().doc(`Restaurant/${R1}/private/bank`).get());
 });
 
 test('order numbers: a diner can only take the next one', { skip }, async () => {

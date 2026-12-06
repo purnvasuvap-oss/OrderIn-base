@@ -13,7 +13,7 @@ const functions = require('firebase-functions');
 const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const { createOrderService, OrderError } = require('./src/placeOrder');
-const { createOnlinePaymentService, razorpayFetcher } = require('./src/onlinePayment');
+const { createOnlinePaymentService, razorpayClient } = require('./src/onlinePayment');
 
 // Same Secret Manager secret the staff apps' Razorpay functions use.
 // RAZORPAY_KEY_ID comes from order-functions/.env (node razorpay-config/sync.js).
@@ -50,27 +50,36 @@ exports.placeOrder = callable('placeOrder');
 exports.choosePayment = callable('choosePayment');
 // Cash/Card: the diner types the code the cashier read out; the server marks the order paid.
 exports.confirmCounterCode = callable('confirmCounterCode');
+// The diner backs out before paying: their unpaid orders are cancelled on the server.
+exports.cancelUnpaidOrders = callable('cancelUnpaidOrders');
 
-// Online: the pay page sends what Razorpay returned; the server checks it with
-// Razorpay and marks the order paid. No sign-in needed: Razorpay's signature
-// and the payment itself are the proof.
+// Online: the /pay page sends only {rid, orderId}. The server creates the
+// Razorpay order for the order's own total (Route split to the restaurant's
+// linked account) and later checks the payment with Razorpay before marking
+// the order paid. No sign-in needed: the server reads everything it trusts.
 let payments = null;
-exports.confirmOnlinePayment = functions
+const getPayments = () => {
+  if (!payments) {
+    const keySecret = () => String(process.env.RAZORPAY_KEY_SECRET || '').trim();
+    const keyId = () => String(process.env.RAZORPAY_KEY_ID || '').trim();
+    payments = createOnlinePaymentService({
+      db: admin.firestore(), keySecret, keyId, razorpay: razorpayClient({ keyId, keySecret }),
+    });
+  }
+  return payments;
+};
+const paymentCallable = (method, failMessage) => functions
   .region(REGION)
   .runWith({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB', secrets: [RAZORPAY_KEY_SECRET] })
   .https.onCall(async (data) => {
     try {
-      if (!payments) {
-        const keySecret = () => String(process.env.RAZORPAY_KEY_SECRET || '').trim();
-        const keyId = () => String(process.env.RAZORPAY_KEY_ID || '').trim();
-        payments = createOnlinePaymentService({
-          db: admin.firestore(), keySecret, fetchPayment: razorpayFetcher({ keyId, keySecret }),
-        });
-      }
-      return await payments.confirmOnlinePayment(data || {});
+      return await getPayments()[method](data || {});
     } catch (err) {
       if (err instanceof OrderError) throw new functions.https.HttpsError(err.code, err.message);
-      functions.logger.error('confirmOnlinePayment failed', { message: err?.message });
-      throw new functions.https.HttpsError('internal', 'Could not confirm the payment. Please contact the restaurant.');
+      functions.logger.error(`${method} failed`, { message: err?.message });
+      throw new functions.https.HttpsError('internal', failMessage);
     }
   });
+
+exports.createPaymentOrder = paymentCallable('createPaymentOrder', 'Could not start the payment. Please try again.');
+exports.confirmOnlinePayment = paymentCallable('confirmOnlinePayment', 'Could not confirm the payment. Please contact the restaurant.');

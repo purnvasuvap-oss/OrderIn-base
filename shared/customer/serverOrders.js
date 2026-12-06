@@ -64,6 +64,16 @@ export async function confirmCounterCodeOnServer({ app, rid, orderId, code }) {
   return savedOrder(await fn({ rid, orderId, code: String(code || "") }));
 }
 
+/**
+ * The diner backs out before paying: the server cancels their unpaid
+ * order(s) (one order, or all of them when orderId is empty).
+ */
+export async function cancelUnpaidOrdersOnServer({ app, rid, orderId = null }) {
+  const fn = orderFunction(app, "cancelUnpaidOrders");
+  const res = await fn({ rid, ...(orderId ? { orderId: String(orderId) } : {}) });
+  return Array.isArray(res?.data?.cancelled) ? res.data.cancelled : [];
+}
+
 /** Keeps the same browser-side records the old flow kept (counter code, refresh recovery). */
 export function rememberServerOrder(order, phoneNumber, restaurantId) {
   try {

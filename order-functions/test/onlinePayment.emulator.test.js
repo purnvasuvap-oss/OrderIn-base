@@ -7,10 +7,17 @@ const crypto = require('crypto');
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 const skip = !HOST && 'set FIRESTORE_EMULATOR_HOST to run';
 const RID = `online_test_${process.pid}`;
+const NO_ACC = `online_noacc_${process.pid}`;
 const PHONE = '+919800000001';
 const SECRET = 'test-secret-not-real';
 const sign = (o, p) => crypto.createHmac('sha256', SECRET).update(`${o}|${p}`).digest('hex');
-let db; let service; let payment;
+let db; let service; let payment; const created = [];
+
+const serverOrder = (id, total, extra = {}) => ({
+  id, phone: PHONE, placedBy: 'server', total, restaurantAmount: total - 10,
+  paymentStatus: 'unpaid', paymentMethod: 'Online',
+  bill: { total, restaurantAmount: total - 10, currency: 'INR' }, ...extra,
+});
 
 test.before(async () => {
   if (skip) return;
@@ -18,52 +25,111 @@ test.before(async () => {
   if (!admin.apps.length) admin.initializeApp({ projectId: 'demo-orderin' });
   db = admin.firestore();
   const { createOnlinePaymentService } = require('../src/onlinePayment');
+  let n = 0;
   service = createOnlinePaymentService({
-    db, keySecret: () => SECRET, fetchPayment: async () => payment, now: () => Date.parse('2026-12-06T06:30:00Z'),
+    db, keySecret: () => SECRET, keyId: () => 'rzp_test_public',
+    razorpay: {
+      createOrder: async (body) => { created.push(body); n += 1; return { id: `order_AAAAAA${n}${n}` }; },
+      fetchPayment: async () => payment,
+    },
+    now: () => Date.parse('2026-12-06T06:30:00Z'),
   });
-  await db.doc(`Restaurant/${RID}/customers/${PHONE}`).set({
-    pastOrders: [
-      { id: 'ORD-1', total: 220, paymentStatus: 'unpaid', paymentMethod: 'Online' },
-      { id: 'ORD-2', total: 99.5, paymentStatus: 'unpaid', paymentMethod: 'Online' },
-    ],
+  const r = db.collection('Restaurant').doc(RID);
+  await r.set({ Restaurant_name: 'Test Diner' });
+  await r.collection('private').doc('payments').set({ routeAccountId: 'acc_TESTLINKED01' });
+  await r.collection('orders').doc('ORD-1').set(serverOrder('ORD-1', 220));
+  await r.collection('orders').doc('ORD-2').set(serverOrder('ORD-2', 99.5));
+  await r.collection('orders').doc('ORD-PAID').set(serverOrder('ORD-PAID', 50, { paymentStatus: 'paid' }));
+  await r.collection('orders').doc('ORD-BROWSER').set({ ...serverOrder('ORD-BROWSER', 50), placedBy: null });
+  // The diner's own copy says ₹1: it must not matter.
+  await r.collection('customers').doc(PHONE).set({
+    pastOrders: [{ id: 'ORD-1', total: 1, paymentStatus: 'unpaid' }, { id: 'ORD-2', total: 1, paymentStatus: 'unpaid' }],
   });
+  await db.collection('Restaurant').doc(NO_ACC).collection('orders').doc('ORD-1').set(serverOrder('ORD-1', 220));
 });
 
 test.after(async () => {
-  if (!skip) await db.recursiveDelete(db.collection('Restaurant').doc(RID));
+  if (skip) return;
+  await db.recursiveDelete(db.collection('Restaurant').doc(RID));
+  await db.recursiveDelete(db.collection('Restaurant').doc(NO_ACC));
+  await Promise.all(['pay_BBBBBBBB', 'pay_DDDDDDDD'].map((p) => db.collection('paymentsUsed').doc(p).delete()));
+});
+
+test('the Razorpay order is made from the server bill, with the Route split', { skip }, async () => {
+  // Anything else the browser sends (amount, phone, account) is ignored.
+  const r = await service.createPaymentOrder({ rid: RID, orderId: 'ORD-1', amount: 1, routeAccountId: 'acc_EVILEVIL01', phone: '1' });
+  assert.deepEqual(r, { razorpayOrderId: 'order_AAAAAA11', amount: 22000, currency: 'INR', keyId: 'rzp_test_public', restaurantName: 'Test Diner' });
+  const body = created.at(-1);
+  assert.equal(body.amount, 22000);
+  assert.deepEqual(body.notes, { rid: RID, orderId: 'ORD-1' });
+  assert.equal(body.transfers[0].account, 'acc_TESTLINKED01');
+  assert.equal(body.transfers[0].amount, 21000);
+  assert.ok(!JSON.stringify(body).includes(PHONE));
+  // Asking again returns the same Razorpay order.
+  assert.equal((await service.createPaymentOrder({ rid: RID, orderId: 'ORD-1' })).razorpayOrderId, 'order_AAAAAA11');
+  assert.equal(created.length, 1);
+});
+
+test('no payout account, paid, unknown or browser-made orders are refused', { skip }, async () => {
+  await assert.rejects(service.createPaymentOrder({ rid: NO_ACC, orderId: 'ORD-1' }), { message: /not set up for this restaurant/ });
+  await assert.rejects(service.createPaymentOrder({ rid: RID, orderId: 'ORD-PAID' }), { message: /already paid/ });
+  await assert.rejects(service.createPaymentOrder({ rid: RID, orderId: 'nope' }), { code: 'not-found' });
+  await assert.rejects(service.createPaymentOrder({ rid: RID, orderId: 'ORD-BROWSER' }), { code: 'not-found' });
+  await assert.rejects(service.createPaymentOrder({ rid: 'a/b', orderId: 'ORD-1' }), { code: 'invalid-argument' });
 });
 
 const req = (over = {}) => ({
-  rid: RID, orderId: 'ORD-1', phone: PHONE,
-  razorpay_order_id: 'order_AAAAAAAA', razorpay_payment_id: 'pay_BBBBBBBB',
-  razorpay_signature: sign('order_AAAAAAAA', 'pay_BBBBBBBB'), ...over,
+  rid: RID, orderId: 'ORD-1',
+  razorpay_order_id: 'order_AAAAAA11', razorpay_payment_id: 'pay_BBBBBBBB',
+  razorpay_signature: sign('order_AAAAAA11', 'pay_BBBBBBBB'), ...over,
+});
+const good = () => ({
+  id: 'pay_BBBBBBBB', order_id: 'order_AAAAAA11', status: 'captured', amount: 22000, currency: 'INR',
+  method: 'upi', notes: { rid: RID, orderId: 'ORD-1' },
 });
 
-test('a forged signature or a payment for another Razorpay order is refused', { skip }, async () => {
-  payment = { id: 'pay_BBBBBBBB', order_id: 'order_AAAAAAAA', status: 'captured', amount: 22000, method: 'upi' };
+test('a forged signature, or any mismatch with what the server created, is refused', { skip }, async () => {
+  payment = good();
   await assert.rejects(service.confirmOnlinePayment(req({ razorpay_signature: 'a'.repeat(64) })), { code: 'permission-denied' });
   await assert.rejects(service.confirmOnlinePayment(req({ razorpay_signature: 'not-hex' })), { code: 'invalid-argument' });
-  payment = { ...payment, order_id: 'order_CCCCCCCC' };
-  await assert.rejects(service.confirmOnlinePayment(req()), { code: 'permission-denied' });
-  payment = { ...payment, order_id: 'order_AAAAAAAA', status: 'failed' };
+  for (const bad of [
+    { order_id: 'order_CCCCCCCC' },
+    { amount: 100 }, // the diner's ₹1 copy, or any other amount
+    { currency: 'USD' },
+    { notes: { rid: 'other', orderId: 'ORD-1' } },
+    { notes: { rid: RID, orderId: 'ORD-2' } },
+  ]) {
+    payment = { ...good(), ...bad };
+    await assert.rejects(service.confirmOnlinePayment(req()), { code: 'permission-denied' }, JSON.stringify(bad));
+  }
+  payment = { ...good(), status: 'authorized' };
   await assert.rejects(service.confirmOnlinePayment(req()), { code: 'failed-precondition' });
+  // A signed Razorpay order the server did not make for this order.
+  await assert.rejects(service.confirmOnlinePayment(req({
+    razorpay_order_id: 'order_ZZZZZZZZ', razorpay_signature: sign('order_ZZZZZZZZ', 'pay_BBBBBBBB'),
+  })), { message: /not for this order/ });
+  assert.equal((await db.doc(`Restaurant/${RID}/orders/ORD-1`).get()).data().paymentStatus, 'unpaid');
 });
 
-test('the amount must match the order total', { skip }, async () => {
-  payment = { id: 'pay_BBBBBBBB', order_id: 'order_AAAAAAAA', status: 'captured', amount: 100, method: 'upi' };
-  await assert.rejects(service.confirmOnlinePayment(req()), { message: /does not match/ });
-  const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
-  assert.equal(customer.pastOrders[0].paymentStatus, 'unpaid');
-});
-
-test('a real payment marks the order paid, once', { skip }, async () => {
-  payment = { id: 'pay_BBBBBBBB', order_id: 'order_AAAAAAAA', status: 'captured', amount: 22000, currency: 'INR', method: 'upi' };
+test('a real payment marks the order paid, once, and cannot pay another order', { skip }, async () => {
+  payment = good();
   const { order } = await service.confirmOnlinePayment(req());
   assert.equal(order.paymentStatus, 'paid');
   assert.equal(order.OnlinePayMethod, 'UPI');
   assert.equal(order.razorpayAmount, 220);
+  assert.equal(order.phone, undefined);
   assert.equal((await db.doc(`Restaurant/${RID}/orders/ORD-1`).get()).data().paymentStatus, 'paid');
-  // Again: fine. The same payment for another order: refused.
+  const copy = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data().pastOrders[0];
+  assert.equal(copy.paymentStatus, 'paid');
+  assert.deepEqual((await db.doc('paymentsUsed/pay_BBBBBBBB').get()).data().orderId, 'ORD-1');
+  // Again: fine.
   assert.equal((await service.confirmOnlinePayment(req())).order.paymentStatus, 'paid');
-  await assert.rejects(service.confirmOnlinePayment(req({ orderId: 'ORD-2' })), { message: /already used/ });
+
+  // The same payment used for ORD-2 (whose Razorpay order the server also made).
+  const r2 = await service.createPaymentOrder({ rid: RID, orderId: 'ORD-2' });
+  await assert.rejects(service.confirmOnlinePayment(req({
+    orderId: 'ORD-2', razorpay_order_id: r2.razorpayOrderId, razorpay_signature: sign(r2.razorpayOrderId, 'pay_BBBBBBBB'),
+  })), { code: 'permission-denied' });
+  // A paid order cannot start a new payment.
+  await assert.rejects(service.createPaymentOrder({ rid: RID, orderId: 'ORD-1' }), { message: /already paid/ });
 });

@@ -111,10 +111,13 @@ test('choosePayment refusals', { skip }, async () => {
   await assert.rejects(pick({ orderId: 'ORD-nope' }), { code: 'not-found' });
   await assert.rejects(pick({ caller: { phone_number: '+919800000002' } }), { code: 'not-found' }); // someone else's order
   await assert.rejects(service.placeOrder(req({ paymentMethod: '' })), { code: 'invalid-argument' }); // only with confirmFirst
+  // "Paid" in the diner's own copy means nothing; only the server's order record counts.
   await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get().then(async (s) => {
     const past = s.data().pastOrders.map((o) => (o.id === order.id ? { ...o, paymentStatus: 'paid' } : o));
     await s.ref.update({ pastOrders: past });
   });
+  await pick();
+  await db.doc(`Restaurant/${RID}/orders/${order.id}`).update({ paymentStatus: 'paid' });
   await assert.rejects(pick(), { code: 'failed-precondition' });
 });
 
@@ -142,4 +145,29 @@ test('counter code locks after five wrong tries', { skip }, async () => {
   await assert.rejects(confirm('0420'), { code: 'resource-exhausted' });
   const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
   assert.equal(customer.pastOrders.find((o) => o.id === order.id).paymentStatus, 'unpaid');
+});
+
+test('the diner editing their own copy changes nothing: the server record decides', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: '', confirmFirst: true, items: [{ id: 'dosa', quantity: 1 }] }));
+  const ref = db.doc(`Restaurant/${RID}/customers/${PHONE}`);
+  const past = (await ref.get()).data().pastOrders.map((o) => (o.id === order.id ? { ...o, total: 1, items: [{ id: 'dosa', price: 1, quantity: 1 }] } : o));
+  await ref.update({ pastOrders: past });
+  const { order: billed } = await service.choosePayment({ caller: diner, rid: RID, orderId: order.id, paymentMethod: 'Cash' });
+  assert.equal(billed.total, 88); // from the server's own items, not the edited copy
+});
+
+test('backing out cancels unpaid orders on the server', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: 'Cash', items: [{ id: 'dosa', quantity: 1 }] }));
+  const { cancelled } = await service.cancelUnpaidOrders({ caller: diner, rid: RID, orderId: order.id });
+  assert.deepEqual(cancelled, [order.id]);
+  const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
+  assert.equal(customer.pastOrders.some((o) => o.id === order.id), false);
+  assert.equal((await db.doc(`Restaurant/${RID}/orders/${order.id}`).get()).data().status, 'Cancelled');
+  assert.equal((await db.doc(`Restaurant/${RID}/counterCodes/${order.id}`).get()).exists, false);
+  // Paid orders are never cancelled.
+  const { order: kept } = await service.placeOrder(req({ paymentMethod: 'Online', items: [{ id: 'dosa', quantity: 1 }] }));
+  await db.doc(`Restaurant/${RID}/orders/${kept.id}`).update({ paymentStatus: 'paid' });
+  const ref = db.doc(`Restaurant/${RID}/customers/${PHONE}`);
+  await ref.update({ pastOrders: (await ref.get()).data().pastOrders.map((o) => (o.id === kept.id ? { ...o, paymentStatus: 'unpaid' } : o)) });
+  assert.deepEqual((await service.cancelUnpaidOrders({ caller: diner, rid: RID })).cancelled.includes(kept.id), false);
 });
