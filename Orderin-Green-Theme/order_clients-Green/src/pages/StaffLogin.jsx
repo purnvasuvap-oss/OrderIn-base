@@ -5,6 +5,7 @@ import { verifySectionPasscode } from "../firebase";
 import routes from "../routes";
 import { authenticateStaffPin, permissionsForRole, STAFF_PERMISSIONS } from "../services/staffService";
 import useRestaurantName from "../hooks/useRestaurantName";
+import notify from "../utils/notify";
 
 export default function StaffLogin() {
   const restaurantName = useRestaurantName();
@@ -59,11 +60,11 @@ export default function StaffLogin() {
         const nextAttempts = attempts + 1;
         setAttempts(nextAttempts);
         if (nextAttempts >= 5) setLocked(true);
-        alert("Wrong Passcode or PIN");
+        notify("Wrong Passcode or PIN");
       }
     } catch (error) {
       console.error("Error during staff login:", error);
-      alert("Login failed. Please try again.");
+      notify("Login failed. Please try again.");
     }
   };
 

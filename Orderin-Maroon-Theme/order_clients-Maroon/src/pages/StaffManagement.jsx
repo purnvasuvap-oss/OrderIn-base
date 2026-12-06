@@ -50,6 +50,7 @@ import {
   attendanceStatus,
   getAttendanceForDateRange,
 } from "../services/staffService";
+import notify from "../utils/notify";
 
 const ROLE_META = {
   Admin: { key: "admin", label: "Admin" },
@@ -582,7 +583,7 @@ function StaffTab({ staffList }) {
                         const newPin = await resetStaffPin(s.id);
                         setResetResult({ staff: s, newPin });
                       } catch (err) {
-                        alert("Failed to reset PIN: " + err.message);
+                        notify("Failed to reset PIN: " + err.message);
                       }
                     }}
                   >

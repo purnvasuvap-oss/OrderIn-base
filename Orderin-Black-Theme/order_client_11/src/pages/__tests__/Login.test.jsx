@@ -69,7 +69,7 @@ describe('Login', () => {
 
     await fillAndSubmit(user, 'manager', 'wrong');
 
-    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Invalid Credentials'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Invalid Credentials'));
     expect(mockNavigate).not.toHaveBeenCalledWith('/dashboard');
   });
 

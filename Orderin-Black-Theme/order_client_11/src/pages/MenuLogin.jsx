@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { verifySectionPasscode, getAuthInfo } from "../firebase";
 import routes from "../routes";
 import useRestaurantName from "../hooks/useRestaurantName";
+import notify from "../utils/notify";
 
 export default function MenuLogin() {
   const restaurantName = useRestaurantName();
@@ -29,11 +30,11 @@ export default function MenuLogin() {
         sessionStorage.setItem("menuAuth", "true");
         navigate(routes.menu, { replace: true });
       } else {
-        alert("Wrong Passcode");
+        notify("Wrong Passcode");
       }
     } catch (error) {
       console.error("Error during menu login:", error);
-      alert("Login failed. Please try again.");
+      notify("Login failed. Please try again.");
     }
   };
 

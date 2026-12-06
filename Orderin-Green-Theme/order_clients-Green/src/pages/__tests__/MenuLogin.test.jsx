@@ -57,7 +57,7 @@ describe('MenuLogin', () => {
     await user.type(screen.getByPlaceholderText('Enter PIN'), '0000');
     await user.click(screen.getByRole('button', { name: 'Enter' }));
 
-    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Wrong Passcode'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Wrong Passcode'));
     expect(mockNavigate).not.toHaveBeenCalledWith('/menu', { replace: true });
   });
 

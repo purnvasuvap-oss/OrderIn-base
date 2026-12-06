@@ -1,3 +1,4 @@
+import { clearNotifications } from "../utils/notify";
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -93,3 +94,7 @@ for (const method of ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeStrin
 afterEach(() => {
   vi.useRealTimers();
 });
+
+
+// Toast messages live on document.body; remove them between tests.
+afterEach(() => clearNotifications());

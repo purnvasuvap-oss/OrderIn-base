@@ -11,6 +11,7 @@ import { db } from "./firebaseConfig";
 import { parseOrderTimestamp } from "./utils/orderDateTime";
 import { calculateBilling } from "./utils/billing";
 import WhatsAppBillPrompt from "./components/WhatsAppBill/WhatsAppBillPrompt";
+import notify from "./utils/notify";
 
 function Bill() {
   const navigate = useNavigate();
@@ -171,7 +172,7 @@ function Bill() {
     const css = `<style>${styles}</style>`;
     const newWin = window.open('', '_blank', 'toolbar=0,location=0,menubar=0');
     if (!newWin) {
-      alert('Popup blocked. Allow popups for this site to print the bill.');
+      notify('Popup blocked. Allow popups for this site to print the bill.');
       return;
     }
     newWin.document.open();

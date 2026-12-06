@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { verifySectionPasscode } from "../firebase";
 import routes from "../routes";
 import useRestaurantName from "../hooks/useRestaurantName";
+import notify from "../utils/notify";
 
 export default function InventoryLogin() {
   const restaurantName = useRestaurantName();
@@ -23,11 +24,11 @@ export default function InventoryLogin() {
         sessionStorage.setItem("inventoryAuth", "true");
         navigate(routes.inventory, { replace: true });
       } else {
-        alert("Wrong Passcode");
+        notify("Wrong Passcode");
       }
     } catch (error) {
       console.error("Error during inventory login:", error);
-      alert("Login failed. Please try again.");
+      notify("Login failed. Please try again.");
     }
   };
 

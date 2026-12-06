@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { verifySectionPasscode } from "../firebase";
 import routes from "../routes";
 import useRestaurantName from "../hooks/useRestaurantName";
+import notify from "../utils/notify";
 
 export default function StaffLogin() {
   const restaurantName = useRestaurantName();
@@ -23,11 +24,11 @@ export default function StaffLogin() {
         sessionStorage.setItem("staffAuth", "true");
         navigate(routes.staffManagement, { replace: true });
       } else {
-        alert("Wrong Passcode");
+        notify("Wrong Passcode");
       }
     } catch (error) {
       console.error("Error during staff login:", error);
-      alert("Login failed. Please try again.");
+      notify("Login failed. Please try again.");
     }
   };
 

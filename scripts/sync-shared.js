@@ -40,6 +40,10 @@ const COPIES = [
     source: 'shared/billing/billing.mjs',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/billingEngine.js`),
   },
+  {
+    source: 'shared/ui/notify.js',
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/notify.js`),
+  },
   // Staff billing editors: Finance page "Extra charges & taxes", Menu per-dish extras.
   ...['BillingSettings.jsx', 'BillingSettings.css', 'ExtraChargesEditor.jsx', 'billingSettingsModel.js', 'billingSettingsModel.test.js', 'useRestaurantBilling.js'].map((name) => ({
     source: `shared/staff/${name}`,

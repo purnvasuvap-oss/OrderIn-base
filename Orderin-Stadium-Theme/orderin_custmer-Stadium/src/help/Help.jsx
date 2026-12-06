@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTableNumber } from '../hooks/useTableNumber';
 import './Help.css';
+import notify from "../utils/notify";
 
 function Help({ setIsLoading }) {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ function Help({ setIsLoading }) {
   const sendMail = (e) => {
     e.preventDefault();
     if (!email) {
-      alert('Please enter your email before sending.');
+      notify('Please enter your email before sending.');
       return;
     }
     const to = 'purnvasu.vap@gmail.com';

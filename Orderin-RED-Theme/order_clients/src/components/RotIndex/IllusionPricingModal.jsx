@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { X, Flame } from "lucide-react";
 import "./IllusionPricingModal.css";
 import { fetchMenuItems, createIllusionPricingPromo } from "../../services/illusionPricingService";
+import notify from "../../utils/notify";
 
 const IllusionPricingModal = ({ inventoryItem, onClose, onCreated }) => {
   const [menuItems, setMenuItems] = useState([]);
@@ -31,7 +32,7 @@ const IllusionPricingModal = ({ inventoryItem, onClose, onCreated }) => {
 
   const handleActivate = async () => {
     if (!selectedMenuItem) {
-      alert("Pick a dish to link the promo to.");
+      notify("Pick a dish to link the promo to.");
       return;
     }
     setCreating(true);
@@ -42,12 +43,12 @@ const IllusionPricingModal = ({ inventoryItem, onClose, onCreated }) => {
         durationHours: Number(durationHours),
         sourceInventoryItemName: inventoryItem?.name,
       });
-      alert(`Illusion Pricing activated for ${selectedMenuItem.name}! It's now live on the customer app.`);
+      notify(`Illusion Pricing activated for ${selectedMenuItem.name}! It's now live on the customer app.`);
       onCreated && onCreated();
       onClose();
     } catch (error) {
       console.error("createIllusionPricingPromo failed:", error);
-      alert("Error activating promo: " + error.message);
+      notify("Error activating promo: " + error.message);
     } finally {
       setCreating(false);
     }

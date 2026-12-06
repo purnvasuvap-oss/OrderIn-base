@@ -52,7 +52,7 @@ describe('FinanceLogin', () => {
     await user.type(screen.getByPlaceholderText('Enter PIN'), '0000');
     await user.click(screen.getByRole('button', { name: 'Enter' }));
 
-    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Wrong Passcode'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Wrong Passcode'));
   });
 
   it('goes back to the dashboard from the back button', async () => {

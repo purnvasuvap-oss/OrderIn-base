@@ -52,7 +52,7 @@ describe('StaffLogin', () => {
     await user.type(screen.getByPlaceholderText('Enter PIN'), '0000');
     await user.click(screen.getByRole('button', { name: 'Enter' }));
 
-    await waitFor(() => expect(window.alert).toHaveBeenCalled());
+    await waitFor(() => expect(document.querySelector('.orderin-toast')).not.toBeNull());
   });
 
   it('goes back to the dashboard from the back button', async () => {

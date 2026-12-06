@@ -1,5 +1,6 @@
 import React from 'react';
 import './BillModal.css';
+import notify from "../utils/notify";
 
 const formatCurrency = (v) => {
   const n = Number(v);
@@ -64,7 +65,7 @@ export default function BillModal({ order, open, onClose }) {
       html2pdf().set(opt).from(el).save();
     } catch (e) {
       console.error('PDF generation failed:', e);
-      alert('PDF generation failed. Please run `npm install html2pdf.js` or allow loading from CDN.');
+      notify('PDF generation failed. Please run `npm install html2pdf.js` or allow loading from CDN.');
     }
   };
 
@@ -72,7 +73,7 @@ export default function BillModal({ order, open, onClose }) {
     const el = document.getElementById('bill-modal-content');
     if (!el) return;
     const w = window.open('', '_blank', 'toolbar=0,location=0,menubar=0');
-    if (!w) { alert('Popup blocked. Allow popups to print.'); return; }
+    if (!w) { notify('Popup blocked. Allow popups to print.'); return; }
     const css = document.getElementById('bill-modal-styles')?.innerText || '';
     w.document.open();
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Receipt</title><style>${css}</style></head><body>${el.outerHTML}</body></html>`);

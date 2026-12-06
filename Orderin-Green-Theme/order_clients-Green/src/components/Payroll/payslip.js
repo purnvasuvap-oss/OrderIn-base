@@ -1,6 +1,7 @@
 // Printable payslip for one employee's month, opened in its own window so it
 // prints cleanly (and "Save as PDF" works) regardless of the app's styles.
 import { computeRow, formatRupees, monthLabel } from "../../services/payrollService";
+import notify from "../../utils/notify";
 
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -53,7 +54,7 @@ export const payslipHtml = (rawRow, month, { restaurantName = "OrderIn Restauran
 export const printPayslip = (row, month, options) => {
   const win = window.open("", "_blank", "width=720,height=900");
   if (!win) {
-    window.alert("Allow pop-ups for this site to download the payslip.");
+    notify("Allow pop-ups for this site to download the payslip.");
     return;
   }
   win.document.open();

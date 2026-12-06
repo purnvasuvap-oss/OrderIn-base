@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { verifyMainLogin, getRestaurantStatus } from "../firebase";
 import "./Login.css";
 import useRestaurantName from "../hooks/useRestaurantName";
+import notify from "../utils/notify";
 
 export default function Login() {
   const restaurantName = useRestaurantName();
@@ -62,7 +63,7 @@ export default function Login() {
         if (restaurantStatus.status === 'Inactive' && restaurantStatus.daysLeft > 0) {
           // allowed case already handled by allowed flag, but guard here
         } else {
-          alert(`Login disabled: restaurant status is ${restaurantStatus.status}`);
+          notify(`Login disabled: restaurant status is ${restaurantStatus.status}`);
           return;
         }
       }
@@ -78,11 +79,11 @@ export default function Login() {
         sessionStorage.removeItem("inventoryAuth");
         navigate("/dashboard", { replace: true });
       } else {
-        alert("Invalid Credentials");
+        notify("Invalid Credentials");
       }
     } catch (error) {
       console.error("Error during login:", error);
-      alert("Login failed. Please try again.");
+      notify("Login failed. Please try again.");
     }
   };
 

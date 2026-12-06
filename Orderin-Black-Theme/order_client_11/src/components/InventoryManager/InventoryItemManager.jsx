@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { PauseCircle, PlayCircle, Trash2, LayoutGrid, List, Package, X } from "lucide-react";
 import "./InventoryItemManager.css";
 import { pauseItems, continueItems, softDeleteItems } from "../../services/inventoryStatusService";
+import notify from "../../utils/notify";
 
 const STATUS_LABEL = { active: "Active", paused: "Paused", deleted: "Deleted" };
 const ACTION_LABEL = { pause: "Pause", continue: "Continue", delete: "Delete" };
@@ -92,12 +93,12 @@ const InventoryItemManager = ({ items, onChanged }) => {
       const fn = confirmTarget.action === "pause" ? pauseItems : confirmTarget.action === "continue" ? continueItems : softDeleteItems;
       const { failed } = await fn(confirmTarget.itemIds);
       if (failed.length > 0) {
-        alert(`${failed.length} item(s) could not be updated. Please try again.`);
+        notify(`${failed.length} item(s) could not be updated. Please try again.`);
       }
       onChanged && onChanged();
     } catch (error) {
       console.error("Inventory status update failed:", error);
-      alert("Error updating item status: " + error.message);
+      notify("Error updating item status: " + error.message);
     } finally {
       setBusy(false);
       setConfirmTarget(null);
