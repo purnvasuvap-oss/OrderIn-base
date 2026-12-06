@@ -199,7 +199,6 @@ export const PaymentHubPage = () => {
   const customerPhone = searchParams.get('phone') || searchParams.get('customerPhone');
   const amount = searchParams.get('amount') || searchParams.get('total') || '0';
   
-  console.log('[PaymentHubPage] URL Parameters:', { restaurantId, orderId, customerPhone, amount });
   
   // Order Details Parameters
   const taxAmount = searchParams.get('taxAmount') || searchParams.get('taxes') || '0';

@@ -13,6 +13,15 @@ if (!admin.apps.length) {
   admin.initializeApp();
 }
 
+// Compares two HMAC hex digests in constant time, so the check does not leak
+// how many leading characters of a forged signature were right.
+const signaturesMatch = (expected, received) => {
+  if (typeof expected !== 'string' || typeof received !== 'string') return false;
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(received, 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+
 const { defineSecret } = require('firebase-functions/params');
 
 // Razorpay credentials (rotated on 19 Nov 2026 after the old key leaked; see
@@ -689,7 +698,7 @@ const handleVerifyRazorpayPayment = async (req, res) => {
       .update(signatureString)
       .digest('hex');
 
-    if (expectedSignature !== razorpay_signature) {
+    if (!signaturesMatch(expectedSignature, razorpay_signature)) {
       return res.status(400).json({
         error: 'Signature verification failed',
         message: 'Payment signature mismatch',
@@ -816,7 +825,7 @@ const handleRazorpayWebhook = async (req, res) => {
       .update(req.rawBody)
       .digest('hex');
 
-    if (expectedSignature !== signature) {
+    if (!signaturesMatch(expectedSignature, signature)) {
       return res.status(400).json({
         error: 'Invalid webhook signature',
       });
@@ -1013,13 +1022,18 @@ const onRequest = (handler) => async (req, res) => {
 
 exports.createRazorpayOrder = functions.runWith(RAZORPAY_SECRETS).https.onRequest(onRequest(handleCreateRazorpayOrder));
 exports.verifyRazorpayPayment = functions.runWith(RAZORPAY_SECRETS).https.onRequest(onRequest(handleVerifyRazorpayPayment));
-exports.syncRazorpayPayment = functions.runWith(RAZORPAY_SECRETS).https.onRequest(onRequest(handleSyncRazorpayPayment));
-exports.scheduledRazorpaySettlementSync = functions
-  .runWith({ timeoutSeconds: 540, memory: '256MB', ...RAZORPAY_SECRETS })
-  .pubsub
-  .schedule('30 23 * * *')
-  .timeZone('Asia/Kolkata')
-  .onRun(handleScheduledSettlementReconciliation);
+// BILLING GUARD: the settlement sync functions (manual and daily) stay off unless
+// a billing review turns them on. To deploy them, set
+// ENABLE_RAZORPAY_SETTLEMENT_SYNC=true in functions/.env.
+if (process.env.ENABLE_RAZORPAY_SETTLEMENT_SYNC === 'true') {
+  exports.syncRazorpayPayment = functions.runWith(RAZORPAY_SECRETS).https.onRequest(onRequest(handleSyncRazorpayPayment));
+  exports.scheduledRazorpaySettlementSync = functions
+    .runWith({ timeoutSeconds: 540, memory: '256MB', ...RAZORPAY_SECRETS })
+    .pubsub
+    .schedule('30 23 * * *')
+    .timeZone('Asia/Kolkata')
+    .onRun(handleScheduledSettlementReconciliation);
+}
 
 const GREEN_RESTAURANT_ID = 'orderin_restuarant_6';
 const loginAttemptRef = (ip, purpose) => {

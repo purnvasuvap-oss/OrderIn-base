@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { handleSendBill, buildTemplateMessage, validateRequest, MAX_SENDS_PER_ORDER } = require('../src/sendBill');
+const { handleSendBill, buildTemplateMessage, validateRequest, restaurantNameFrom, MAX_SENDS_PER_ORDER } = require('../src/sendBill');
 
 const paidOrder = {
   id: 'ORD-1',
@@ -66,4 +66,19 @@ test('template params have no newlines', () => {
   const msg = buildTemplateMessage({ phone: '+91 98765 01234', order: { ...paidOrder, id: 'A\nB' } });
   for (const p of msg.template.components[0].parameters) assert.ok(!/[\n\r\t]/.test(p.text));
   assert.strictEqual(msg.to, '919876501234');
+});
+
+test('validateRequest accepts white-label restaurant IDs but not paths', () => {
+  assert.strictEqual(validateRequest({ ...req, restaurantId: 'spice-garden_hyd01' }), '');
+  for (const bad of ['a/b', '..', 'x.y', '', 'a'.repeat(65)]) {
+    assert.match(validateRequest({ ...req, restaurantId: bad }), /restaurantId/, bad);
+  }
+});
+
+test('restaurantNameFrom prefers Restaurant_name and falls back to older fields', () => {
+  assert.strictEqual(restaurantNameFrom({ Restaurant_name: 'Spice Garden', name: 'old' }), 'Spice Garden');
+  assert.strictEqual(restaurantNameFrom({ name: ' Olive ' }), 'Olive');
+  assert.strictEqual(restaurantNameFrom({ displayName: 'Maroon' }), 'Maroon');
+  assert.strictEqual(restaurantNameFrom({}), '');
+  assert.strictEqual(restaurantNameFrom(undefined), '');
 });
