@@ -35,6 +35,7 @@ import {
   deriveCategoryList,
   groupItemsByCategory,
 } from "../utils/menuItemHelpers";
+import DietMark from "../components/DietMark";
 
 const ACTIVE_ORDER_STORAGE_KEY = "orderin_active_order";
 
@@ -443,6 +444,7 @@ function Menu({ setIsLoading }) {
 
                         <div className="food-card-body">
                           <h3 className="food-card-title">
+                            <DietMark type={diet || item.type || item.tags} />
                             {item.name}
                             {spiceLevel > 0 && (
                               <span className="spice-flames" aria-label={`Spice level ${spiceLevel} of 3`}>

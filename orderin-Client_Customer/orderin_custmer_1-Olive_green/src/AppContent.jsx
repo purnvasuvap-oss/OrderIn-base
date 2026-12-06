@@ -19,6 +19,7 @@ import AwaitingConfirmation from './payments/AwaitingConfirmation';
 import Loading from './Loading';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useGlobalBackButton } from './hooks/useGlobalBackButton';
+import ServiceRequestButton from "./components/ServiceRequestButton";
 
 /**
  * AppContent - Main routing component
@@ -100,6 +101,7 @@ function AppContent({ isLoading, setIsLoading }) {
         {/* ===== CATCH-ALL ===== */}
         <Route path="*" element={<Navigate to="/menu" replace />} />
       </Routes>
+      <ServiceRequestButton />
     </div>
   );
 }

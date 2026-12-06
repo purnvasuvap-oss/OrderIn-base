@@ -24,6 +24,7 @@ import { resolveImageUrl } from "../utils/storageResolver";
 import { getPriceDisplay, getPromotionPrices, settleMenuItems } from "../utils/offerPricing";
 import "../utils/offerPricing.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import DietMark from "../components/DietMark";
 
 const CART_STORAGE_KEY = "orderin_cart";
 const ACTIVE_ORDER_STORAGE_KEY = "orderin_active_order";
@@ -570,6 +571,7 @@ function Menu({ setIsLoading }) {
 
                         <div className="food-card-body">
                           <h3 className="food-card-title">
+                            <DietMark type={diet || item.type || item.tags} />
                             {item.name}
                             {spiceLevel > 0 && (
                               <span className="spice-flames" aria-label={`Spice level ${spiceLevel} of 3`}>

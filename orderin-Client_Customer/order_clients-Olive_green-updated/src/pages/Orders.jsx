@@ -40,6 +40,7 @@ import { subscribeAggregatorOrders, advanceAggregatorOrder } from "../services/a
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { printKot } from "../utils/kot";
 import useRestaurantName from "../hooks/useRestaurantName";
+import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
 
 /* =========================================================================
    Manual Order Modal — carried over verbatim (functionality + validation
@@ -843,6 +844,7 @@ function Orders() {
         <button className="all-orders-btn" onClick={() => setShowAllOrdersOverlay(true)}>All Orders</button>
         <button className="manual-order-btn" onClick={() => setShowManualOrderModal(true)}>+ Manual Order</button>
       </div>
+      <ServiceRequests />
 
       {error && <div className="error-message inline">{error}</div>}
 

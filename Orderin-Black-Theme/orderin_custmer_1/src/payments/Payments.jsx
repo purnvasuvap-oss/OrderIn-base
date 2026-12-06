@@ -17,6 +17,7 @@ import useBillingConfig from "../hooks/useBillingConfig";
 import "./Payments.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
+import SplitBill from "../components/SplitBill";
 
 function Payments({ onBackClick }) {
   const { cartItems, updateQuantity, removeFromCart, getTotalPrice, placeOrder, markPaymentSuccessful, saveOrderTempState, clearOrderTempState } = useCart();
@@ -412,6 +413,7 @@ function Payments({ onBackClick }) {
             <span>Total :</span>
             <span>₹{displayedBilling.total.toFixed(2)}</span>
           </div>
+          <SplitBill total={displayedBilling.total} paymentMethod={selectedPayment} />
         </div>
 
         {/* Payment Method */}

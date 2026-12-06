@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { RESTAURANT_ID } from '../../services/aggregatorService';
+import { APP_RESTAURANT_ID as RESTAURANT_ID } from '../../config/appRestaurant';
 import { computeBill, normalizeBillingConfig, DEFAULT_BILLING_CONFIG } from '../../utils/billingEngine';
 
 export default function useRestaurantBilling(restaurantId = RESTAURANT_ID) {

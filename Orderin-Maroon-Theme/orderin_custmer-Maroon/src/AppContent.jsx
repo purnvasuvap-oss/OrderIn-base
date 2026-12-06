@@ -21,6 +21,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AcceptingOrdersModal from './components/AcceptingOrdersModal';
 import { subscribeAcceptingOrders } from './firebaseConfig';
 import { useGlobalBackButton } from './hooks/useGlobalBackButton';
+import ServiceRequestButton from "./components/ServiceRequestButton";
 
 /**
  * AppContent - Main routing component
@@ -238,6 +239,7 @@ function AppContent({ isLoading, setIsLoading }) {
         {/* ===== CATCH-ALL (404 Redirect) ===== */}
         <Route path="*" element={<Navigate to="/menu" replace />} />
       </Routes>
+      <ServiceRequestButton />
     </div>
   );
 }

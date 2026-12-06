@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { RESTAURANT_ID } from '../../services/aggregatorService';
+import { APP_RESTAURANT_ID as RESTAURANT_ID } from '../../config/appRestaurant';
 import { computeBill, formatMoney, normalizeBillingConfig } from '../../utils/billingEngine';
 import {
   PAYMENT_METHOD_OPTIONS,

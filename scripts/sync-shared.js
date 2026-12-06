@@ -48,6 +48,21 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
   })),
+  // Diner features: veg/non-veg marks, table requests, split bill.
+  ...[
+    ['DietMark.jsx', 'components/DietMark.jsx'],
+    ['SplitBill.jsx', 'components/SplitBill.jsx'],
+    ['ServiceRequestButton.jsx', 'components/ServiceRequestButton.jsx'],
+    ['serviceRequests.js', 'utils/serviceRequests.js'],
+    ['dinerFeatures.test.jsx', 'utils/dinerFeatures.test.jsx'],
+  ].map(([name, dest]) => ({
+    source: `shared/customer/${name}`,
+    targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
+  })),
+  {
+    source: 'shared/staff/ServiceRequests.jsx',
+    targets: STAFF_APPS.map((app) => `${app}/src/components/ServiceRequests/ServiceRequests.jsx`),
+  },
   // Staff billing editors: Finance page "Extra charges & taxes", Menu per-dish extras.
   ...['BillingSettings.jsx', 'BillingSettings.css', 'ExtraChargesEditor.jsx', 'billingSettingsModel.js', 'billingSettingsModel.test.js', 'useRestaurantBilling.js'].map((name) => ({
     source: `shared/staff/${name}`,

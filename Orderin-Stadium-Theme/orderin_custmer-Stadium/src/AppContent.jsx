@@ -18,6 +18,7 @@ import OnlinePayment from './payments/OnlinePayment';
 import Loading from './Loading';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useGlobalBackButton } from './hooks/useGlobalBackButton';
+import ServiceRequestButton from "./components/ServiceRequestButton";
 
 /**
  * AppContent - Main routing component
@@ -198,6 +199,7 @@ function AppContent({ isLoading, setIsLoading }) {
         {/* ===== CATCH-ALL (404 Redirect) ===== */}
         <Route path="*" element={<Navigate to="/menu" replace />} />
       </Routes>
+      <ServiceRequestButton />
     </div>
   );
 }

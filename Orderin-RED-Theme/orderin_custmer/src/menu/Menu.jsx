@@ -13,6 +13,7 @@ import { resolveImageUrl } from "../utils/storageResolver";
 import { getPriceDisplay, getPromotionPrices, settleMenuItems } from "../utils/offerPricing";
 import "../utils/offerPricing.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import DietMark from "../components/DietMark";
 
 // Export a stable store object to avoid changing export shapes during HMR. The store
 // has a small subscribe API so consumers can react when products change.
@@ -469,7 +470,7 @@ function Menu({ setIsLoading }) {
                         }}
                       />
                       <div className="card-body">
-                        <h3 className="card-title">{item.name}</h3>
+                        <h3 className="card-title"><DietMark type={item.type || item.tags} />{item.name}</h3>
                         <p className="card-price">
                           {getPriceDisplay(item).original != null ? (() => {
                             const { value, symbol } = parsePrice(item.price);
