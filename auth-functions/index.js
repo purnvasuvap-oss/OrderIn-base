@@ -50,7 +50,7 @@ const callable = (fn) => functions
 const strip = ({ caller, ip, ...rest }) => rest;
 
 exports.staffSignIn = callable((d) => service.staffSignIn({ ...strip(d), ip: d.ip }));
-exports.unlockSection = callable((d) => service.unlockSection({ ...strip(d), ip: d.ip }));
+exports.unlockSection = callable((d) => service.unlockSection({ ...strip(d), caller: d.caller, ip: d.ip }));
 // Admin panel passcode, checked here with a lockout (TODO C7). Grants no access by itself.
 exports.adminPasscodeCheck = callable((d) => service.adminPasscodeCheck({ ...strip(d), caller: d.caller, ip: d.ip }));
 // Diner password, only right after a fresh OTP (TODO D1).

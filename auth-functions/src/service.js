@@ -38,6 +38,9 @@ const MAX_IP_FAILURES = 30;
 const WINDOW_MS = 15 * 60 * 1000;
 const LOCK_STEPS_MS = [15 * 60 * 1000, 60 * 60 * 1000, 24 * 60 * 60 * 1000];
 const LOCK_MEMORY_MS = 24 * 60 * 60 * 1000;
+// A right section passcode opens that section for 30 minutes (TODO D4).
+const SECTION_UNLOCK_SECONDS = 30 * 60;
+const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
 class AuthError extends Error {
   constructor(code, message) {
@@ -301,15 +304,27 @@ function createAuthService({
     };
   }
 
-  async function unlockSection({ rid, section, passcode, ip = 'unknown' }) {
+  /**
+   * Section passcodes (Finance, Menu, ...), TODO D4. Only this restaurant's
+   * signed-in staff (or an admin) may try one. Wrong tries lock that IP and
+   * device for that section, never the section for the whole restaurant.
+   * A right passcode returns a new sign-in token whose `sections` claim
+   * opens that section for SECTION_UNLOCK_SECONDS.
+   */
+  async function unlockSection({ caller, rid, section, passcode, deviceId, ip = 'unknown' }) {
     requireRid(rid);
     if (!NAME_RE.test(str(section)) || LOGIN_ROLES.includes(section)) {
       throw new AuthError('invalid-argument', 'Unknown section.');
     }
+    const isAdmin = caller?.admin === true;
+    if (!isAdmin && (caller?.staff !== true || caller.rid !== rid)) {
+      throw new AuthError('unauthenticated', 'Please log in again.');
+    }
     const pin = str(passcode);
     if (!pin || pin.length > 128) return { ok: false };
+    const device = DEVICE_RE.test(str(deviceId)) ? deviceId : 'none';
     const keys = [
-      { key: `section|ipsection|${rid}|${section}|${ip}`, limit: MAX_FAILURES, clearOnSuccess: true },
+      { key: `section|ipdevice|${rid}|${section}|${ip}|${device}`, limit: MAX_FAILURES, clearOnSuccess: true },
       { key: `section|ip|${ip}`, limit: MAX_IP_FAILURES },
     ];
     await assertNotLocked(keys);
@@ -338,7 +353,18 @@ function createAuthService({
       return { ok: false };
     }
     await clearFailures(keys);
-    return { ok: true };
+    if (isAdmin || !caller.role || !caller.docId) return { ok: true };
+    const nowSec = Math.floor(now() / 1000);
+    const until = nowSec + SECTION_UNLOCK_SECONDS;
+    const open = Object.fromEntries(Object.entries(caller.sections || {}).filter(([, t]) => Number(t) > nowSec));
+    const token = await mintToken(staffUid(rid, caller.role, caller.docId), {
+      rid,
+      staff: true,
+      role: caller.role,
+      docId: caller.docId,
+      sections: { ...open, [section]: until },
+    });
+    return { ok: true, token, until };
   }
 
   // ------------------------------------------- staff-managed logins (POS) --

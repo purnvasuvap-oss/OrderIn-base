@@ -15,7 +15,7 @@ vi.mock("firebase/functions", () => ({
   }),
 }));
 const signInWithCustomToken = vi.fn(async () => ({}));
-vi.mock("firebase/auth", () => ({ signInWithCustomToken: (...a) => signInWithCustomToken(...a) }));
+vi.mock("firebase/auth", () => ({ getAuth: () => "APP_AUTH", signInWithCustomToken: (...a) => signInWithCustomToken(...a) }));
 
 const { serverStaffSignIn, serverUnlockSection, staffServerAuthEnabled } = await import("./serverAuth.js");
 
@@ -45,6 +45,16 @@ describe("serverAuth", () => {
     expect(signInWithCustomToken).not.toHaveBeenCalled();
     reply = refusal("internal");
     await expect(serverStaffSignIn({ app: {}, auth: {}, rid: "r", username: "u", password: "p" })).rejects.toThrow();
+  });
+
+  it("section unlock sends a device ID and switches to the token with the section claim (TODO D4)", async () => {
+    reply = { ok: true, token: "t-sections", until: 123 };
+    expect(await serverUnlockSection({ app: {}, rid: "r", section: "FinanceAccess", passcode: "1" })).toBe(true);
+    expect(calls[0].data.deviceId).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    expect(signInWithCustomToken).toHaveBeenCalledWith("APP_AUTH", "t-sections");
+    calls.length = 0;
+    await serverUnlockSection({ app: {}, rid: "r", section: "FinanceAccess", passcode: "1" });
+    expect(calls[0].data.deviceId).toBe(localStorage.getItem("orderin_device_id"));
   });
 
   it("unlocks sections", async () => {

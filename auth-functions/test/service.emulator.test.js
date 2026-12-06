@@ -117,22 +117,22 @@ test('failed logins are logged without the password (TODO C3)', { skip }, async 
   clock += 2 * 24 * 60 * 60 * 1000;
   await rejects(service.staffSignIn({ rid: RID, username: 'Owner', password: 'wrong-pw', ip: '203.0.113.9' }), 'unauthenticated');
   assert.deepEqual(logged, [{ msg: 'login_failed', data: { kind: 'staff_login', rid: RID, username: 'owner', ip: '203.0.113.9', locked: false } }]);
-  assert.deepEqual(await service.unlockSection({ rid: RID, section: 'FinanceAccess', passcode: '0000', ip: '203.0.113.9' }), { ok: false });
+  assert.deepEqual(await service.unlockSection({ caller: ADMIN, rid: RID, section: 'FinanceAccess', passcode: '0000', ip: '203.0.113.9' }), { ok: false });
   assert.equal(logged[1].data.kind, 'section_passcode');
   assert.equal(logged[1].data.section, 'FinanceAccess');
   assert.ok(!JSON.stringify(logged).includes('wrong-pw') && !JSON.stringify(logged).includes('0000'));
 });
 
 test('section passcodes', { skip }, async () => {
-  assert.deepEqual(await service.unlockSection({ rid: RID, section: 'FinanceAccess', passcode: '0000', ip: 'd' }), { ok: false });
-  assert.deepEqual(await service.unlockSection({ rid: RID, section: 'FinanceAccess', passcode: '4321', ip: 'd' }), { ok: true });
+  assert.deepEqual(await service.unlockSection({ caller: ADMIN, rid: RID, section: 'FinanceAccess', passcode: '0000', ip: 'd' }), { ok: false });
+  assert.deepEqual(await service.unlockSection({ caller: ADMIN, rid: RID, section: 'FinanceAccess', passcode: '4321', ip: 'd' }), { ok: true });
   assert.equal((await legacy(RID, 'FinanceAccess', 'passcode').get()).data().passcodeHash, undefined);
-  assert.deepEqual(await service.unlockSection({ rid: RID, section: 'menuAccess', passcode: '4321', ip: 'd' }), { ok: false });
+  assert.deepEqual(await service.unlockSection({ caller: ADMIN, rid: RID, section: 'menuAccess', passcode: '4321', ip: 'd' }), { ok: false });
   await rejects(service.unlockSection({ rid: RID, section: 'mainLogin', passcode: 'secret1' }), 'invalid-argument');
 });
 
 test('PayrollAccess is checked in place and never moved', { skip }, async () => {
-  assert.deepEqual(await service.unlockSection({ rid: RID, section: 'PayrollAccess', passcode: '9999', ip: 'e' }), { ok: true });
+  assert.deepEqual(await service.unlockSection({ caller: ADMIN, rid: RID, section: 'PayrollAccess', passcode: '9999', ip: 'e' }), { ok: true });
   assert.equal((await legacy(RID, 'PayrollAccess', 'passcode').get()).data().passcodeHash, '9999');
   assert.equal((await secure(RID, 'section__PayrollAccess__passcode').get()).exists, false);
 });
@@ -151,7 +151,7 @@ test('admin: list never returns secrets; set, use, delete', { skip }, async () =
   assert.equal(r.role, 'cashierLogin');
 
   await service.adminSetCredential({ caller: ADMIN, rid: RID, role: 'menuAccess', secret: '1111' });
-  assert.deepEqual(await service.unlockSection({ rid: RID, section: 'menuAccess', passcode: '1111', ip: 'f' }), { ok: true });
+  assert.deepEqual(await service.unlockSection({ caller: ADMIN, rid: RID, section: 'menuAccess', passcode: '1111', ip: 'f' }), { ok: true });
 
   await service.adminDeleteCredential({ caller: ADMIN, rid: RID, id });
   await rejects(service.staffSignIn({ rid: RID, username: 'till 1', password: 'till-pass', roles: ['cashierLogin'], ip: 'g' }), 'unauthenticated');
@@ -195,4 +195,24 @@ test('admin passcode is checked on the server with a lockout, and grants nothing
   assert.deepEqual(await check({ caller: { admin: true, uid: 'a1' }, username: undefined, passcode: 'x' }), { ok: false });
   assert.equal(minted.length, before);
   assert.ok(logged.some((l) => l.data.kind === 'admin_passcode'));
+});
+
+test('section passcodes: own staff only, lockout per IP and device, short-lived claim (TODO D4)', { skip }, async () => {
+  clock += 4 * 24 * 60 * 60 * 1000;
+  const staffCaller = { staff: true, rid: RID, role: 'managerLogin', docId: 'E7', sections: { menuAccess: 1 } };
+  const unlock = (over) => service.unlockSection({ caller: staffCaller, rid: RID, section: 'FinanceAccess', passcode: '4321', ip: 'shop', deviceId: 'device-aaaa', ...over });
+  await rejects(unlock({ caller: null }), 'unauthenticated');
+  await rejects(unlock({ caller: { ...staffCaller, rid: OTHER } }), 'unauthenticated');
+
+  const r = await unlock();
+  assert.equal(r.ok, true);
+  assert.equal(r.until, Math.floor(clock / 1000) + 30 * 60);
+  assert.equal(r.token, `token:staff_${RID}_managerLogin_E7`);
+  assert.deepEqual(minted.at(-1).claims, { rid: RID, staff: true, role: 'managerLogin', docId: 'E7', sections: { FinanceAccess: r.until } });
+
+  for (let i = 0; i < 5; i += 1) assert.deepEqual(await unlock({ passcode: '0000' }), { ok: false });
+  await rejects(unlock(), 'resource-exhausted');
+  // Another device on the same network, and the same device elsewhere, still work.
+  assert.equal((await unlock({ deviceId: 'device-bbbb' })).ok, true);
+  assert.equal((await unlock({ ip: 'home' })).ok, true);
 });

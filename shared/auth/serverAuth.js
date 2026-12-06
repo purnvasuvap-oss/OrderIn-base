@@ -8,7 +8,7 @@
  * if the functions are not at the default region URL.
  */
 import { getFunctions, httpsCallable, httpsCallableFromURL } from "firebase/functions";
-import { signInWithCustomToken } from "firebase/auth";
+import { getAuth, signInWithCustomToken } from "firebase/auth";
 
 const REGION = "asia-south1";
 
@@ -45,10 +45,34 @@ export async function serverStaffSignIn({ app, auth, rid, username, password, ro
   }
 }
 
-/** True if the passcode opens this section (Finance, Menu, ...). */
-export async function serverUnlockSection({ app, rid, section, passcode }) {
+/**
+ * A random ID for this browser, so wrong section passcodes lock only this
+ * device (and IP), not the section for the whole restaurant (TODO D4).
+ */
+export function deviceId() {
+  const KEY = "orderin_device_id";
   try {
-    const res = await callAuthFunction(app, "unlockSection", { rid, section, passcode });
+    let id = localStorage.getItem(KEY);
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id || "")) {
+      id = (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
+      localStorage.setItem(KEY, id);
+    }
+    return id;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * True if the passcode opens this section (Finance, Menu, ...). The server
+ * checks it (only for this restaurant's signed-in staff) and returns a new
+ * sign-in token whose `sections` claim opens the section for 30 minutes;
+ * this browser switches to it (TODO D4).
+ */
+export async function serverUnlockSection({ app, auth, rid, section, passcode }) {
+  try {
+    const res = await callAuthFunction(app, "unlockSection", { rid, section, passcode, deviceId: deviceId() });
+    if (res?.ok === true && res.token) await signInWithCustomToken(auth || getAuth(app), res.token);
     return res?.ok === true;
   } catch (err) {
     if (REFUSALS.includes(codeOf(err))) return false;
