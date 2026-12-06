@@ -124,3 +124,23 @@ test('normalize drops broken entries', () => {
   assert.deepEqual(c.taxes, [{ code: 'VAT', label: 'VAT', rate: 20 }]);
   assert.deepEqual(c.charges, []);
 });
+
+test('tax on the platform fee: off by default, shown inside the fee or added on top', () => {
+  const items = [{ price: 200, quantity: 1 }];
+  const plain = computeBill(items, {}, { paymentMethod: 'Online' });
+  assert.equal(plain.platformFeeTax, 0);
+  assert.equal(plain.lines.find((l) => l.code === 'platform_fee').label, 'Platform fee');
+
+  const incl = computeBill(items, { platformFee: { value: 5, tax: { label: 'GST', rate: 18 } } }, { paymentMethod: 'Online' });
+  assert.equal(incl.platformFee, 10);
+  assert.equal(incl.total, 210); // same amount, just explained
+  assert.equal(incl.platformFeeTax, 1.53); // 10 - 10/1.18
+  assert.match(incl.lines.find((l) => l.code === 'platform_fee').label, /incl\. GST 18% .*1\.53/);
+
+  const added = computeBill(items, { platformFee: { value: 5, tax: { label: 'VAT', rate: 20, included: false } } }, { paymentMethod: 'Card' });
+  assert.equal(added.platformFeeTax, 2);
+  assert.equal(added.platformFee, 12);
+  assert.equal(added.total, 212);
+  assert.equal(added.restaurantAmount, 200);
+  assert.equal(added.lines.find((l) => l.code === 'platform_fee_tax').label, 'VAT 20% on Platform fee');
+});

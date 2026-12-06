@@ -11,6 +11,8 @@ export interface PlatformFeeSettings {
   mode: Mode;
   value: number;
   appliesTo: string[];
+  // Optional tax on the fee (e.g. GST 18% in India, VAT elsewhere). Off when rate is 0.
+  tax?: { label: string; rate: number; included: boolean } | null;
 }
 
 export const DEFAULT_PLATFORM_FEE: PlatformFeeSettings = {
@@ -27,6 +29,8 @@ export function validatePlatformFee(fee: PlatformFeeSettings): string | null {
   if (!Number.isFinite(fee.value) || fee.value < 0) return 'Enter a fee of 0 or more.';
   if (fee.mode === 'percent' && fee.value > 50) return 'A percentage fee above 50% is not allowed.';
   if (fee.enabled && fee.appliesTo.length === 0) return 'Pick at least one payment method.';
+  if (fee.tax && (!Number.isFinite(fee.tax.rate) || fee.tax.rate < 0 || fee.tax.rate > 50)) return 'Enter a tax rate between 0 and 50%.';
+  if (fee.tax && fee.tax.rate > 0 && !fee.tax.label.trim()) return 'Give the tax a name, such as GST or VAT.';
   return null;
 }
 
@@ -38,6 +42,7 @@ export function validatePlatformFee(fee: PlatformFeeSettings): string | null {
 export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
   const [fee, setFee] = useState<PlatformFeeSettings>(DEFAULT_PLATFORM_FEE);
   const [valueText, setValueText] = useState(String(DEFAULT_PLATFORM_FEE.value));
+  const [taxRateText, setTaxRateText] = useState('0');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,6 +60,7 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
         };
         setFee(next);
         setValueText(String(next.value));
+        setTaxRateText(String(next.tax?.rate ?? 0));
         setLoading(false);
       },
       (err) => {
@@ -65,7 +71,14 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
   }, [restaurantId]);
 
   const save = async () => {
-    const next = { ...fee, value: Number(valueText) };
+    const rate = Number(taxRateText || 0);
+    const next: PlatformFeeSettings = {
+      ...fee,
+      value: Number(valueText),
+      tax: rate > 0 || !Number.isFinite(rate)
+        ? { label: (fee.tax?.label || 'GST').trim(), rate, included: fee.tax?.included !== false }
+        : null,
+    };
     const error = validatePlatformFee(next);
     if (error) {
       setMessage({ tone: 'error', text: error });
@@ -130,6 +143,29 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
             </label>
           ))}
         </fieldset>
+        <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.8rem', color: '#94a3b8' }}>
+          Tax on the fee (name)
+          <input
+            style={{ ...input, width: '7rem' }}
+            value={fee.tax?.label ?? 'GST'}
+            onChange={(e) => setFee({ ...fee, tax: { label: e.target.value, rate: fee.tax?.rate ?? 0, included: fee.tax?.included !== false } })}
+          />
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.8rem', color: '#94a3b8' }}>
+          Tax rate % (0 = none)
+          <input style={{ ...input, width: '5rem' }} inputMode="decimal" value={taxRateText} onChange={(e) => setTaxRateText(e.target.value)} />
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', fontSize: '0.8rem', color: '#94a3b8' }}>
+          The tax is
+          <select
+            style={input}
+            value={fee.tax?.included === false ? 'added' : 'included'}
+            onChange={(e) => setFee({ ...fee, tax: { label: fee.tax?.label ?? 'GST', rate: fee.tax?.rate ?? 0, included: e.target.value === 'included' } })}
+          >
+            <option value="included">inside the fee (bill shows the split)</option>
+            <option value="added">added on top (its own bill line)</option>
+          </select>
+        </label>
         <button type="button" className="btn-primary" onClick={save} disabled={saving}>
           {saving ? 'Saving…' : 'Save fee'}
         </button>

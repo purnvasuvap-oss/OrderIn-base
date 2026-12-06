@@ -35,6 +35,11 @@ export const DEFAULT_BILLING_CONFIG = Object.freeze({
   // OrderIn's fee. Applies to every payment method, but not to orders that
   // staff place themselves (source 'staff').
   platformFee: { enabled: true, label: 'Platform fee', mode: 'percent', value: 5, appliesTo: PAYMENT_METHODS },
+  // Optional tax on the platform fee, shown on the bill, e.g. India GST:
+  //   platformFee.tax = { label: 'GST', rate: 18, included: true }
+  // included: true  -> the fee already contains the tax; the bill shows how much.
+  // included: false -> the tax is added on top as its own line.
+  // Off (no tax line) when rate is 0 or missing, so any country can set its own.
   // Cash has no paise in India, so cash bills in INR round to the nearest rupee.
   rounding: { cashRoundOff: true },
 });
@@ -85,6 +90,9 @@ export const normalizeBillingConfig = (raw = {}) => {
       mode: platform.mode === 'flat' ? 'flat' : 'percent',
       value: num(platform.value),
       appliesTo: platform.appliesTo || PAYMENT_METHODS,
+      tax: platform.tax && num(platform.tax.rate) > 0
+        ? { label: String(platform.tax.label || 'Tax').trim() || 'Tax', rate: num(platform.tax.rate), included: platform.tax.included !== false }
+        : null,
     },
     rounding: { cashRoundOff: (r.rounding || base.rounding).cashRoundOff !== false },
   };
@@ -168,9 +176,27 @@ export const computeBill = (items, config, opts = {}) => {
   // 5. Platform fee (never on orders staff place themselves)
   const pf = cfg.platformFee;
   let platformMinor = 0;
+  let platformTaxMinor = 0;
   if (pf.enabled && opts.source !== 'staff' && applies(pf.appliesTo, method) && itemsNet > 0) {
-    platformMinor = pf.mode === 'flat' ? toMinor(pf.value, unit) : pct(itemsNet, pf.value);
-    if (platformMinor > 0) lines.push({ code: 'platform_fee', label: pf.label, minor: platformMinor });
+    const feeMinor = pf.mode === 'flat' ? toMinor(pf.value, unit) : pct(itemsNet, pf.value);
+    if (feeMinor > 0) {
+      platformMinor = feeMinor;
+      if (pf.tax && pf.tax.included) {
+        // The fee already contains the tax: show the split, the amount doesn't change.
+        platformTaxMinor = feeMinor - Math.round((feeMinor * 100) / (100 + pf.tax.rate));
+        const fmt = (x) => formatMoney(toMajor(x, unit), cfg);
+        lines.push({ code: 'platform_fee', label: `${pf.label} (incl. ${pf.tax.label} ${pf.tax.rate}% ${fmt(platformTaxMinor)})`, minor: feeMinor });
+      } else {
+        lines.push({ code: 'platform_fee', label: pf.label, minor: feeMinor });
+        if (pf.tax) {
+          platformTaxMinor = pct(feeMinor, pf.tax.rate);
+          if (platformTaxMinor > 0) {
+            lines.push({ code: 'platform_fee_tax', label: `${pf.tax.label} ${pf.tax.rate}% on ${pf.label}`, minor: platformTaxMinor });
+            platformMinor += platformTaxMinor;
+          }
+        }
+      }
+    }
   }
 
   // 6. Round off: cash in INR only (no paise coins); card and online keep paise
@@ -192,7 +218,9 @@ export const computeBill = (items, config, opts = {}) => {
     discount: m(discountMinor),
     charges: m(chargesMinor),
     taxes: m(taxMinor),
+    // What OrderIn keeps: the fee, plus its tax when that is added on top.
     platformFee: m(platformMinor),
+    platformFeeTax: m(platformTaxMinor),
     roundOff: m(roundOffMinor),
     total: m(totalMinor),
     restaurantAmount: m(totalMinor - platformMinor),
