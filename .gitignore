@@ -4,6 +4,8 @@ node_modules/
 .env.local
 .env.*.local
 build/
+# Shared source files synced into every app (scripts/sync-shared.js); not build output.
+!shared/build/
 dist/
 .next/
 *.log

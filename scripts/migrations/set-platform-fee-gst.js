@@ -18,7 +18,7 @@
  * whole platformFee map, so enabled / value / label / appliesTo are kept.
  * --repair also restores any missing platformFee fields to the platform
  * defaults (5%, "Platform charge", all methods) without touching ones that
- * are set. See docs/ROLLOUT_BILLING.md.
+ * are set. See Docs/ROLLOUT_BILLING.md.
  *
  * Usage (from this folder):
  *   node set-platform-fee-gst.js --inspect  # prints each restaurant's platformFee, no writes

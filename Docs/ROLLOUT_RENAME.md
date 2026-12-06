@@ -67,7 +67,7 @@ writing during steps 3 to 5.
    holds restaurant data. (Backups saved in `scripts/migrations/` by mistake
    are gitignored.)
 4. **Deploy** the new builds (the apps that use 5, 6 and 7), with
-   `VITE_RESTAURANT_ID` set as in docs/ROLLOUT_ENV.md.
+   `VITE_RESTAURANT_ID` set as in Docs/ROLLOUT_ENV.md.
 5. **Check** each of the three restaurants: menu, staff login, orders, and
    Green payroll.
 6. If something is wrong, redeploy the previous builds and roll back:

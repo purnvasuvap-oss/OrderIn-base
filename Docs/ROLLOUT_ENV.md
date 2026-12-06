@@ -43,7 +43,7 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
 VITE_FIREBASE_MEASUREMENT_ID=      # optional
 VITE_RESTAURANT_ID=                # customer, staff and POS apps
-VITE_ORDER_API=server              # customer apps (docs/ROLLOUT_PAYMENTS.md)
+VITE_ORDER_API=server              # customer apps (Docs/ROLLOUT_PAYMENTS.md)
 ```
 
 The Firebase values are in Firebase console > Project settings > Your apps.
@@ -65,7 +65,7 @@ Restaurant per app:
 
 For restaurants 5, 6 and 7, the live data is still under the misspelled IDs
 `orderin_restuarant_5/6/7`. Use the correct spelling above only after the
-rename has run (docs/ROLLOUT_RENAME.md, TODO B3).
+rename has run (Docs/ROLLOUT_RENAME.md, TODO B3).
 
 ## Before the next deploy
 

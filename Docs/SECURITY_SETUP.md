@@ -20,4 +20,4 @@ than in code. Do them before the new builds go live.
   once (`webhookEvents/{eventId}`).
 - **Route.** Each restaurant's linked account is set in Admin → Restaurant →
   Settings → Online payout account (server-only data). See
-  `docs/ROLLOUT_PAYMENTS.md`.
+  `Docs/ROLLOUT_PAYMENTS.md`.

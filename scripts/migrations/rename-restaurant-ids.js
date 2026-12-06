@@ -7,7 +7,7 @@
  *   Restaurant/orderin_restuarant_7  ->  Restaurant/orderin_restaurant_7
  *
  * The new app builds use the correct spelling, so this must run BEFORE they
- * are deployed. Full procedure: docs/ROLLOUT_RENAME.md. Run it only when
+ * are deployed. Full procedure: Docs/ROLLOUT_RENAME.md. Run it only when
  * Naruto says so.
  *
  * Safety rules (TODO B3):
@@ -187,7 +187,7 @@ async function dryRunOrApply() {
 
   const work = pairs.filter((p) => !p.skip);
   if (!APPLY) {
-    console.log('\nDry run: nothing was written. To apply: --apply --backup <file.json> (see docs/ROLLOUT_RENAME.md).');
+    console.log('\nDry run: nothing was written. To apply: --apply --backup <file.json> (see Docs/ROLLOUT_RENAME.md).');
     return;
   }
   if (!work.length) { console.log('\nNothing to apply.'); return; }
@@ -235,7 +235,7 @@ async function dryRunOrApply() {
     if (missing) ok = false;
     console.log(`check ${p.to}: ${after.length} docs (source ${p.src.length})${missing ? `  <-- ${missing} MISSING, do not deploy; run --rollback` : ''}`);
   }
-  console.log(ok ? '\nDone. The old restaurants are untouched. Next: deploy (docs/ROLLOUT_RENAME.md).' : '\nCopy incomplete.');
+  console.log(ok ? '\nDone. The old restaurants are untouched. Next: deploy (Docs/ROLLOUT_RENAME.md).' : '\nCopy incomplete.');
   if (!ok) process.exitCode = 1;
 }
 

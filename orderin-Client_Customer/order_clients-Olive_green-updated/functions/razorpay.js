@@ -610,7 +610,7 @@ const onRequest = (handler) => async (req, res) => {
  * Adds this module's Cloud Functions to a functions/index.js exports object.
  * Checkout no longer runs here: order-functions createPaymentOrder /
  * confirmOnlinePayment create and verify every payment from the server's
- * own bill (see docs/ROLLOUT_PAYMENTS.md).
+ * own bill (see Docs/ROLLOUT_PAYMENTS.md).
  */
 exports.registerRazorpayFunctions = (target) => {
   // Settlement sync runs once a day at 11:30 PM IST, not continuously, to keep
