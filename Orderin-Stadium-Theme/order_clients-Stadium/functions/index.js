@@ -53,17 +53,19 @@ const getRazorpayKeySecret = () => firstUsableCredential(process.env.RAZORPAY_KE
 const RAZORPAY_SECRETS = { secrets: [RAZORPAY_KEY_SECRET_PARAM] };
 
 const ROUTE_LINKED_ACCOUNTS = {
-  orderin_restaurant_7: {
+  orderin_restaurant_1: {
     accountId: 'acc_SjLjWf24odYA9k',
     name: 'OrderIn-0',
   },
+  orderin_restaurant_2: {
+    accountId: 'acc_SjLoWPi1B6Ybxr',
+    name: 'OrderIn-1',
+  },
+  // This app's restaurant settles to the same second account as Black's.
   orderin_restaurant_7: {
     accountId: 'acc_SjLoWPi1B6Ybxr',
     name: 'OrderIn-1',
   },
-  // orderin_restaurant_7:{
-
-  // }
 };
 
 const setCorsHeaders = (res) => {
@@ -1021,15 +1023,17 @@ const onRequest = (handler) => async (req, res) => {
 
 exports.createRazorpayOrder = functions.runWith(RAZORPAY_SECRETS).https.onRequest(onRequest(handleCreateRazorpayOrder));
 exports.verifyRazorpayPayment = functions.runWith(RAZORPAY_SECRETS).https.onRequest(onRequest(handleVerifyRazorpayPayment));
-// BILLING GUARD: the settlement sync functions (manual and daily) stay off unless
-// a billing review turns them on. To deploy them, set
-// ENABLE_RAZORPAY_SETTLEMENT_SYNC=true in functions/.env.
+// Settlement sync runs once a day at 11:30 PM IST, not continuously, to keep
+// Cloud Functions costs down.
+exports.scheduledRazorpaySettlementSync = functions
+  .runWith({ timeoutSeconds: 540, memory: '256MB', ...RAZORPAY_SECRETS })
+  .pubsub
+  .schedule('30 23 * * *')
+  .timeZone('Asia/Kolkata')
+  .onRun(handleScheduledSettlementReconciliation);
+
+// The on-demand sync (nothing in the apps calls it) stays off unless
+// ENABLE_RAZORPAY_SETTLEMENT_SYNC=true is set in functions/.env.
 if (process.env.ENABLE_RAZORPAY_SETTLEMENT_SYNC === 'true') {
   exports.syncRazorpayPayment = functions.runWith(RAZORPAY_SECRETS).https.onRequest(onRequest(handleSyncRazorpayPayment));
-  exports.scheduledRazorpaySettlementSync = functions
-    .runWith({ timeoutSeconds: 540, memory: '256MB', ...RAZORPAY_SECRETS })
-    .pubsub
-    .schedule('30 23 * * *')
-    .timeZone('Asia/Kolkata')
-    .onRun(handleScheduledSettlementReconciliation);
 }
