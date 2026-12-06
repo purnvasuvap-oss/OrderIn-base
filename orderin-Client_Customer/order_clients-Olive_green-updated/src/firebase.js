@@ -50,7 +50,6 @@ export async function trySignInAnonymously() {
   }
 }
 export const verifyMainLogin = async (username, password) => {
-  console.log("Attempting login with username:", username, "password:", password ? '***' : '(empty)');
   // Ensure inactive period is enforced (may flip status to 'Off' if expired),
   // then check restaurant status before attempting credential check.
   try {
@@ -70,9 +69,7 @@ export const verifyMainLogin = async (username, password) => {
     const userDocSnap = await getDoc(userDocRef);
     if (userDocSnap.exists()) {
       const data = userDocSnap.data();
-      console.log("User doc data:", data);
       const isValid = data.password === password;
-      console.log("Password match:", isValid);
       return isValid;
     } else {
       console.log("User doc does not exist for username:", username);

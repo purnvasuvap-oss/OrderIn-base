@@ -9,7 +9,19 @@
  * used to send arbitrary text to arbitrary numbers.
  */
 
-const RESTAURANT_ID_RE = /^orderin_rest(?:au|ua)rant_\d{1,3}$/;
+// Any Firestore-safe doc ID, so white-label restaurant IDs work too. Slashes
+// and dots are still refused, so the ID can't point at another path.
+const RESTAURANT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+// Restaurant docs have used several field names for the display name;
+// `Restaurant_name` is the current one.
+const restaurantNameFrom = (data) => {
+  for (const key of ['Restaurant_name', 'name', 'restaurantName', 'displayName']) {
+    const value = typeof data?.[key] === 'string' ? data[key].trim() : '';
+    if (value) return value;
+  }
+  return '';
+};
 const PHONE_RE = /^\+\d{8,15}$/;
 const MAX_SENDS_PER_ORDER = 3;
 const MAX_PARAM_LEN = 900;
@@ -111,6 +123,7 @@ const handleSendBill = async (reqBody, deps) => {
 };
 
 module.exports = {
+  restaurantNameFrom,
   handleSendBill,
   buildTemplateMessage,
   validateRequest,

@@ -4,7 +4,7 @@
   "description": "Sends paid bills to customers' WhatsApp. NOT DEPLOYED: pending billing review (see README.md).",
   "main": "index.js",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "scripts": {
     "test": "node --test test/*.test.js"

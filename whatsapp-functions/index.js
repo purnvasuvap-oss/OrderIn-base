@@ -19,7 +19,7 @@
 const functions = require('firebase-functions');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
-const { handleSendBill } = require('./src/sendBill');
+const { handleSendBill, restaurantNameFrom } = require('./src/sendBill');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -50,8 +50,7 @@ const firestoreDeps = () => {
     },
     getRestaurantName: async (restaurantId) => {
       const snap = await db.doc(`Restaurant/${restaurantId}`).get();
-      const d = snap.exists ? snap.data() : {};
-      return d.name || d.restaurantName || d.displayName || '';
+      return snap.exists ? restaurantNameFrom(snap.data()) : '';
     },
     recordSend: async (restaurantId, phone, orderId, messageId) => {
       const ref = customerRef(restaurantId, phone);
