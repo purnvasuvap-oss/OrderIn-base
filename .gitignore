@@ -32,3 +32,6 @@ rzp-key*.csv
 
 # Vite cache that ended up inside the repo (POS cacheDir resolved as a relative path)
 C__/
+
+# Old code kept locally during refactors; never ship it (brief M2)
+**/removed_backups/
