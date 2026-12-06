@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import routes from "../routes";
 import { verifySectionPasscode } from "../firebase";
 import { signOutPayrollUser } from "../services/payrollAuthService";
+import useRestaurantName from "../hooks/useRestaurantName";
 
 export const PAYROLL_SESSION_KEYS = ["payrollAuth", "payrollAdminId", "payrollAdminName"];
 export const clearPayrollSession = () => PAYROLL_SESSION_KEYS.forEach((key) => sessionStorage.removeItem(key));
@@ -13,6 +14,7 @@ export const clearPayrollSession = () => PAYROLL_SESSION_KEYS.forEach((key) => s
 const MAX_ATTEMPTS = 5;
 
 export default function PayrollLogin() {
+  const restaurantName = useRestaurantName();
   const [pin, setPin] = useState("");
   const [attempts, setAttempts] = useState(0);
   const [error, setError] = useState("");
@@ -94,7 +96,7 @@ export default function PayrollLogin() {
         <div className="login-auth-panel">
           <header className="sub-login-header">
             <p className="login-eyebrow">Restaurant Portal</p>
-            <h2 className="sub-restaurant-name">XYZ Restaurant</h2>
+            {restaurantName && <h2 className="sub-restaurant-name">{restaurantName}</h2>}
             <p className="sub-welcome-text">Admin access</p>
           </header>
 
