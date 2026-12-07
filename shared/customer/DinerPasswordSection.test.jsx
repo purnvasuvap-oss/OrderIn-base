@@ -22,7 +22,7 @@ describe("Profile password section (TODO D1)", () => {
     dlg.openDinerDialog.mockImplementationOnce(async () => { auth.currentUser = after; return after; });
     render(<DinerPasswordSection auth={auth} />);
     fireEvent.click(screen.getByRole("button", { name: "Set a password" }));
-    expect(dlg.openDinerDialog).toHaveBeenCalledWith({ auth, phone: PHONE, startWith: "otp-send" });
+    expect(dlg.openDinerDialog).toHaveBeenCalledWith({ auth, phone: PHONE, startWith: "otp-send", reset: true });
     expect(await screen.findByRole("status")).toHaveTextContent("Password set.");
     await waitFor(() => expect(screen.getByRole("button", { name: "Change password" })).toBeInTheDocument());
   });

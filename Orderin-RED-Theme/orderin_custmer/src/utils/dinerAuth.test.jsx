@@ -25,7 +25,7 @@ vi.mock("firebase/functions", () => ({
   httpsCallableFromURL: (_f, url) => fns[url.split("/").pop()],
 }));
 
-import { DinerAuthDialog, normalizePhone, passwordLoginEmail, hasPassword, requireDinerSession, authMessage, firstLoginStep } from "./dinerAuth";
+import { DinerAuthDialog, normalizePhone, passwordLoginEmail, hasPassword, requireDinerSession, authMessage, firstLoginStep, lastDiner, rememberLastDiner } from "./dinerAuth";
 
 const PHONE = "+919876543210";
 
@@ -65,18 +65,25 @@ describe("diner sign-in", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/Wrong password/);
   });
 
-  it("first login: OTP, then sets a password", async () => {
+  it("first login (register): OTP, then a password typed twice; no skipping", async () => {
     const user = { phoneNumber: PHONE, providerData: [{ providerId: "phone" }] };
     const confirm = vi.fn(async () => ({ user }));
     fb.signInWithPhoneNumber.mockResolvedValueOnce({ confirm });
     const onDone = vi.fn();
     render(<DinerAuthDialog auth={{}} phone={PHONE} onDone={onDone} onCancel={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Log in with an OTP" }));
+    fireEvent.click(screen.getByRole("button", { name: "Register with an OTP" }));
     fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
     fireEvent.change(await screen.findByLabelText("Code from the SMS"), { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     expect(confirm).toHaveBeenCalledWith("123456");
+    expect(await screen.findByRole("heading", { name: "Create a password" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip for now" })).not.toBeInTheDocument();
     fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "mypass1" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "mypass2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save password" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The two passwords do not match.");
+    expect(fns.dinerSetPassword).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "mypass1" } });
     fireEvent.click(screen.getByRole("button", { name: "Save password" }));
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(user));
     // Set by the server right after the OTP (TODO D1), never linked from the browser.
@@ -84,32 +91,39 @@ describe("diner sign-in", () => {
     expect(fb.linkWithCredential).not.toHaveBeenCalled();
   });
 
-  it("\"Forgot password?\" sends an OTP, logs in, then asks for a new password (TODO D3)", async () => {
+  it("\"Forgot password?\": type the number again, OTP, then a new password that replaces the old one (TODO D3)", async () => {
     const user = { phoneNumber: PHONE, providerData: [{ providerId: "phone" }, { providerId: "password" }] };
     fb.signInWithPhoneNumber.mockResolvedValueOnce({ confirm: async () => ({ user }) });
     const onDone = vi.fn();
     render(<DinerAuthDialog auth={{ currentUser: user }} phone={PHONE} onDone={onDone} onCancel={() => {}} startWith="password" />);
     fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
-    expect(screen.getByText(/To reset your password/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Enter your phone number"), { target: { value: "9876500000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/not the number/);
+    fireEvent.change(screen.getByLabelText("Enter your phone number"), { target: { value: "98765 43210" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText(/To reset your password/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
     fireEvent.change(await screen.findByLabelText("Code from the SMS"), { target: { value: "111222" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     expect(await screen.findByRole("heading", { name: "Set a new password" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "fresh12" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "fresh12" } });
     fireEvent.click(screen.getByRole("button", { name: "Save password" }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(fns.dinerSetPassword).toHaveBeenCalledWith({ password: "fresh12" });
   });
 
-  it("forgot password: OTP, then changes it", async () => {
+  it("profile change password: OTP, then changes it", async () => {
     const user = { phoneNumber: PHONE, providerData: [{ providerId: "phone" }, { providerId: "password" }] };
     fb.signInWithPhoneNumber.mockResolvedValueOnce({ confirm: async () => ({ user }) });
     const onDone = vi.fn();
-    render(<DinerAuthDialog auth={{}} phone={PHONE} onDone={onDone} onCancel={() => {}} startWith="otp-send" />);
+    render(<DinerAuthDialog auth={{}} phone={PHONE} onDone={onDone} onCancel={() => {}} startWith="otp-send" reset />);
     fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
     fireEvent.change(await screen.findByLabelText("Code from the SMS"), { target: { value: "654321" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "newpass" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "newpass" } });
     fireEvent.click(screen.getByRole("button", { name: "Save password" }));
     await waitFor(() => expect(fns.dinerSetPassword).toHaveBeenCalledWith({ password: "newpass" }));
     expect(fb.updatePassword).not.toHaveBeenCalled();
@@ -123,6 +137,26 @@ describe("diner sign-in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Wrong password/);
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("an already registered diner logging in by OTP is not asked for a new password", async () => {
+    const user = { phoneNumber: PHONE, providerData: [{ providerId: "phone" }, { providerId: "password" }] };
+    fb.signInWithPhoneNumber.mockResolvedValueOnce({ confirm: async () => ({ user }) });
+    const onDone = vi.fn();
+    render(<DinerAuthDialog auth={{}} phone={PHONE} onDone={onDone} onCancel={() => {}} startWith="otp-send" />);
+    fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
+    fireEvent.change(await screen.findByLabelText("Code from the SMS"), { target: { value: "654321" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(user));
+    expect(fns.dinerSetPassword).not.toHaveBeenCalled();
+  });
+
+  it("remembers the last diner's name and number for the next visit", () => {
+    localStorage.clear();
+    expect(lastDiner()).toBeNull();
+    rememberLastDiner({ name: "Asha", countryCode: "+91", phone: "9876543210" });
+    expect(lastDiner()).toEqual({ name: "Asha", countryCode: "+91", phone: "9876543210" });
+    localStorage.clear();
   });
 
   it("explains when the server wants a fresh OTP", () => {

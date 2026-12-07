@@ -4,7 +4,7 @@ import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import "./login.css";
-import { dinerOtpEnabled, normalizePhone, requireDinerSession } from "../utils/dinerAuth";
+import { dinerOtpEnabled, lastDiner, normalizePhone, rememberLastDiner, requireDinerSession } from "../utils/dinerAuth";
 import { FiUser } from "react-icons/fi";
 import boltHex from "../stadium-icons/bolt-hex.svg";
 import spotlightOn from "../stadium-icons/fixture-spotlight-on.svg";
@@ -27,6 +27,14 @@ const Login = () => {
   const [restaurantStatus, setRestaurantStatus] = useState(null); // 'Active', 'Inactive', 'Off', or null
   const [inactiveTimestamp, setInactiveTimestamp] = useState(null); // Firestore timestamp (ms)
   const [statusError, setStatusError] = useState("");
+  // Revisits: fill in the last diner's name and number, so they only type the password.
+  useEffect(() => {
+    const last = lastDiner();
+    if (!last) return;
+    setUsername(last.name || "");
+    if (last.countryCode) setCountryCode(last.countryCode);
+    setPhone(last.phone);
+  }, []);
     // Fetch restaurant status from Firestore on mount
   useEffect(() => {
     const fetchStatus = async () => {
@@ -218,6 +226,7 @@ const Login = () => {
       if (dinerOtpEnabled() && !(await requireDinerSession({ auth, phone: fullPhone }))) return;
       const result = await saveUserToFirestore(fullPhone, username);
       if (result.success) {
+        rememberLastDiner({ name: username, countryCode, phone });
         const user = { username, phone: fullPhone };
         localStorage.setItem("user", JSON.stringify(user));
         localStorage.setItem("tableNumber", window.tableNumber || '1');

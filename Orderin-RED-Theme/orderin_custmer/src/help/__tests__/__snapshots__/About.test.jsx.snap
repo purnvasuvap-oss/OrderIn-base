@@ -222,6 +222,8 @@ exports[`About (restaurant) > matches the snapshot 1`] = `
 </DocumentFragment>
 `;
 
+exports[`About (restaurant) > shows the profile from Firestore 1`] = `<DocumentFragment />`;
+
 exports[`OrderInAbout > matches the snapshot 1`] = `
 <DocumentFragment>
   <div

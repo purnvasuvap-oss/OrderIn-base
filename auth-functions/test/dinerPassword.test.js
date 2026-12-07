@@ -25,7 +25,8 @@ const fakeAuth = (users) => {
     setCustomUserClaims: async (uid, claims) => { calls.push(['claims', uid, claims]); },
   };
 };
-const service = (authAdmin) => createDinerPasswordService({ authAdmin, AuthError, now: () => NOW });
+const STAMP = 1765101600123;
+const service = (authAdmin) => createDinerPasswordService({ authAdmin, AuthError, passwordUpdatedAt: async () => STAMP, now: () => NOW });
 const otpCaller = (over = {}) => ({ uid: 'd1', phone_number: PHONE, auth_time: nowSec - 60, firebase: { sign_in_provider: 'phone' }, ...over });
 
 test('sets the password right after a fresh OTP, and marks the account (TODO D1)', async () => {
@@ -33,7 +34,7 @@ test('sets the password right after a fresh OTP, and marks the account (TODO D1)
   assert.deepEqual(await service(authAdmin).dinerSetPassword({ caller: otpCaller(), password: 'secret1' }), { ok: true });
   assert.deepEqual(authAdmin.calls, [
     ['update', 'd1', { email: EMAIL, password: 'secret1' }],
-    ['claims', 'd1', { other: 1, dinerPasswordAt: nowSec }],
+    ['claims', 'd1', { other: 1, dinerPasswordAt: nowSec, dinerPasswordStamp: STAMP }],
   ]);
 });
 

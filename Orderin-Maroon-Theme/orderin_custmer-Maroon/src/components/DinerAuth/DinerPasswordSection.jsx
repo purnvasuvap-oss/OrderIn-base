@@ -23,7 +23,7 @@ export default function DinerPasswordSection({ auth }) {
 
   const start = async () => {
     setStatus({ kind: "", text: "" });
-    const done = await openDinerDialog({ auth, phone: user.phoneNumber, startWith: "otp-send" });
+    const done = await openDinerDialog({ auth, phone: user.phoneNumber, startWith: "otp-send", reset: true });
     if (!done) return;
     const now = auth.currentUser || done;
     setUser(now);

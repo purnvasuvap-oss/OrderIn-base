@@ -6,6 +6,8 @@ What this changes:
 - **Admin panel** signs in with a Firebase Auth account that has the `admin` claim, instead of a passcode built into the app. Its credentials screen can set and delete logins but never shows one.
 - **Diners** log in with a phone OTP the first time, then with a password. Profile has a "Password" section. "Forgot password?" falls back to OTP.
   - The password is set only by auth-functions (`dinerSetPassword`), and only within 10 minutes of an OTP sign-in on that number (TODO D1). Setting or changing it from Profile always sends an OTP first.
+  - A password changed any other way (for example removed and added again from a signed-in browser) is refused at sign-in: the server stores the time Firebase recorded for its own change and compares it on every password login.
+  - Diner flow: first visit is phone → OTP → create password (typed twice, required) → logged in. Revisits: the login page fills in the last name and number on that device, and the diner types only the password. "Forgot password?" asks for the number again, sends an OTP, then a new password (typed twice) replaces the old one.
   - `beforeSignIn` refuses a password sign-in unless the password was set this way. **Diners who set a password with an earlier build must set it again** (OTP, then a new password). Until they do, they log in with an OTP.
   - So `VITE_DINER_AUTH=otp` needs auth-functions deployed (step 2).
 - **Firestore rules** (one file, `firestore.rules` at the repo root, copied into every app): each restaurant's data can only be reached by its own staff and by admins. Diners reach only their own record and orders. Menus, offers, charges and the restaurant profile stay public to read.

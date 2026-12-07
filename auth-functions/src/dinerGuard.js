@@ -8,7 +8,8 @@
  * cost. It runs after the code is checked, so it cannot stop the text being
  * sent; the console limits in Docs/SECURITY_SETUP.md ("SMS abuse") do that.
  *
- * D1: and only if the password was set by dinerSetPassword (dinerPasswordAt claim).
+ * D1: and only if the password was set by dinerSetPassword (dinerPasswordAt
+ * claim) and not changed since (dinerPasswordStamp, see passwordStamp.js).
  * C6: diners' password logins use a made-up email, p<phone digits>@diners.orderin.invalid,
  * linked to an account that signed in by phone first. Such an email is
  * refused when an account is created with it, and refused at sign-in unless
@@ -54,7 +55,7 @@ const NOT_LINKED = 'Log in with an OTP first, then set a password.';
 /** The made-up email a diner's password is stored under. Never emailed. */
 const dinerEmailFor = (phoneNumber) => `p${String(phoneNumber || '').replace(/\D/g, '')}${DINER_EMAIL_DOMAIN}`;
 
-function createDinerGuard({ limiter, limits = phoneLimits(), logger = { warn() {} } }) {
+function createDinerGuard({ limiter, passwordUpdatedAt, limits = phoneLimits(), logger = { warn() {} } }) {
   /** C6: nobody creates a diner password account directly; it is only ever linked to a phone account. */
   async function beforeCreate(user) {
     if (isDinerEmail(user?.email) && !dinerEmailMatchesPhone(user.email, user.phoneNumber)) {
@@ -69,6 +70,16 @@ function createDinerGuard({ limiter, limits = phoneLimits(), logger = { warn() {
       && (!dinerEmailMatchesPhone(user.email, user.phoneNumber) || !user.customClaims?.dinerPasswordAt)) {
       logger.warn('diner_email_refused', { stage: 'sign-in', uid: user.uid });
       throw new BlockedError('permission-denied', NOT_LINKED);
+    }
+    // D1: and not changed since, for example unlinked and linked again from
+    // a signed-in browser.
+    if (isDinerEmail(user?.email) && signInMethod(context) !== 'phone') {
+      const stamp = user.customClaims?.dinerPasswordStamp;
+      const current = await passwordUpdatedAt(user.uid);
+      if (!stamp || current !== stamp) {
+        logger.warn('diner_password_changed_outside', { uid: user.uid });
+        throw new BlockedError('permission-denied', 'This password was not set here. Log in with an OTP and set it again.');
+      }
     }
     if (signInMethod(context) !== 'phone') return;
     const phone = String(user?.phoneNumber || '');

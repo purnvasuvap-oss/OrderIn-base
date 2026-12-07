@@ -20,6 +20,7 @@ const { clientIp } = require('./src/clientIp');
 const { createRateLimiter } = require('./src/rateLimit');
 const { createDinerGuard, BlockedError } = require('./src/dinerGuard');
 const { createDinerPasswordService } = require('./src/dinerPassword');
+const { createPasswordStamp } = require('./src/passwordStamp');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -54,7 +55,11 @@ exports.unlockSection = callable((d) => service.unlockSection({ ...strip(d), cal
 // Admin panel passcode, checked here with a lockout (TODO C7). Grants no access by itself.
 exports.adminPasscodeCheck = callable((d) => service.adminPasscodeCheck({ ...strip(d), caller: d.caller, ip: d.ip }));
 // Diner password, only right after a fresh OTP (TODO D1).
-const dinerPasswords = createDinerPasswordService({ authAdmin: admin.auth(), AuthError, logger: functions.logger });
+const passwordUpdatedAt = createPasswordStamp({
+  projectId: process.env.GCLOUD_PROJECT || JSON.parse(process.env.FIREBASE_CONFIG || '{}').projectId,
+  getAccessToken: async () => (await admin.app().options.credential.getAccessToken()).access_token,
+});
+const dinerPasswords = createDinerPasswordService({ authAdmin: admin.auth(), AuthError, passwordUpdatedAt, logger: functions.logger });
 exports.dinerSetPassword = callable((d) => dinerPasswords.dinerSetPassword({ ...strip(d), caller: d.caller }));
 exports.staffSetLoginPassword = callable((d) => service.setLoginPassword({ ...strip(d), caller: d.caller }));
 exports.staffSyncEmployeeLogin = callable((d) => service.syncEmployeeLogin({ ...strip(d), caller: d.caller }));
@@ -69,6 +74,7 @@ exports.adminDeleteCredential = callable((d) => service.adminDeleteCredential({ 
 // the sign-in, so keep it fast and simple.
 const dinerGuard = createDinerGuard({
   limiter: createRateLimiter({ db: admin.firestore() }),
+  passwordUpdatedAt,
   logger: functions.logger,
 });
 const blocking = (fn) => async (user, context) => {

@@ -49,13 +49,13 @@ test('limits come from env; 0 turns one off', () => {
 
 test('fake diner email accounts are refused; linked ones sign in (TODO C6)', async () => {
   const logged = [];
-  const guard = createDinerGuard({ limiter: fakeLimiter(), logger: { warn: (m, d) => logged.push([m, d]) } });
+  const guard = createDinerGuard({ limiter: fakeLimiter(), passwordUpdatedAt: async () => 77, logger: { warn: (m, d) => logged.push([m, d]) } });
   const pw = { eventType: 'providers/cloud.auth/eventTypes/user.beforeSignIn:password' };
   const email = 'p919800000001@diners.orderin.invalid';
   await assert.rejects(guard.beforeCreate({ email }), (e) => e.code === 'permission-denied');
   await assert.rejects(guard.beforeSignIn({ uid: 'u1', email }, pw), (e) => e.code === 'permission-denied');
   await assert.rejects(guard.beforeSignIn({ uid: 'u2', email, phoneNumber: '+919800000002' }, pw), (e) => e.code === 'permission-denied');
-  await guard.beforeSignIn({ uid: 'u3', email, phoneNumber: '+919800000001', customClaims: { dinerPasswordAt: 1 } }, pw);
+  await guard.beforeSignIn({ uid: 'u3', email, phoneNumber: '+919800000001', customClaims: { dinerPasswordAt: 1, dinerPasswordStamp: 77 } }, pw);
   // D1: a password linked from the browser (no dinerPasswordAt claim) is refused.
   await assert.rejects(guard.beforeSignIn({ uid: 'u4', email, phoneNumber: '+919800000001' }, pw), (e) => e.code === 'permission-denied');
   await guard.beforeCreate({ phoneNumber: '+919800000001' }); // ordinary OTP sign-up
@@ -63,4 +63,19 @@ test('fake diner email accounts are refused; linked ones sign in (TODO C6)', asy
   assert.equal(logged.length, 4);
   assert.ok(!JSON.stringify(logged).includes('919800000001'));
   assert.equal(dinerEmailMatchesPhone('P919800000001@Diners.OrderIn.invalid', '+91 98000 00001'), true);
+});
+
+test('a diner password changed outside dinerSetPassword is refused (TODO D1)', async () => {
+  const logged = [];
+  let current = 77;
+  const guard = createDinerGuard({ limiter: fakeLimiter(), passwordUpdatedAt: async () => current, logger: { warn: (m, d) => logged.push([m, d]) } });
+  const pw = { eventType: 'providers/cloud.auth/eventTypes/user.beforeSignIn:password' };
+  const user = { uid: 'u5', email: 'p919800000001@diners.orderin.invalid', phoneNumber: '+919800000001', customClaims: { dinerPasswordAt: 1, dinerPasswordStamp: 77 } };
+  await guard.beforeSignIn(user, pw);
+  current = 99; // unlinked and linked again from the browser
+  await assert.rejects(guard.beforeSignIn(user, pw), (e) => e.code === 'permission-denied' && /OTP/.test(e.message));
+  await assert.rejects(guard.beforeSignIn({ ...user, customClaims: { dinerPasswordAt: 1 } }, pw), (e) => e.code === 'permission-denied');
+  // OTP sign-ins are not affected.
+  await guard.beforeSignIn(user, { eventType: 'providers/cloud.auth/eventTypes/user.beforeSignIn:phone', ipAddress: '1.2.3.4' });
+  assert.deepEqual(logged.map((l) => l[0]), ['diner_password_changed_outside', 'diner_password_changed_outside']);
 });

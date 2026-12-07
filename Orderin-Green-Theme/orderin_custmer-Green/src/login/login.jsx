@@ -4,7 +4,7 @@ import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db, auth, subscribeAcceptingOrders } from "../firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import "./login.css";
-import { dinerOtpEnabled, normalizePhone, requireDinerSession } from "../utils/dinerAuth";
+import { dinerOtpEnabled, lastDiner, normalizePhone, rememberLastDiner, requireDinerSession } from "../utils/dinerAuth";
 import { FiUser } from "react-icons/fi";
 import { sanitizePhoneInput, isValidPhoneNumber } from "../utils/phoneValidation";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -26,6 +26,14 @@ const Login = () => {
   const [restaurantStatus, setRestaurantStatus] = useState(null); // 'Active', 'Inactive', 'Off', or null
   const [inactiveTimestamp, setInactiveTimestamp] = useState(null); // Firestore timestamp (ms)
   const [statusError, setStatusError] = useState("");
+  // Revisits: fill in the last diner's name and number, so they only type the password.
+  useEffect(() => {
+    const last = lastDiner();
+    if (!last) return;
+    setUsername(last.name || "");
+    if (last.countryCode) setCountryCode(last.countryCode);
+    setPhone(last.phone);
+  }, []);
   const [acceptingOrders, setAcceptingOrders] = useState(true);
 
   // Live "accepting orders" flag — the same field the admin dashboard's
@@ -248,6 +256,7 @@ const Login = () => {
       if (dinerOtpEnabled() && !(await requireDinerSession({ auth, phone: fullPhone }))) return;
       const result = await saveUserToFirestore(fullPhone, username);
       if (result.success) {
+        rememberLastDiner({ name: username, countryCode, phone });
         const user = { username, phone: fullPhone };
         localStorage.setItem("user", JSON.stringify(user));
         localStorage.setItem("tableNumber", window.tableNumber || '1');

@@ -7,16 +7,17 @@
  * someone holding an old signed-in phone cannot set or change the owner's
  * password. The password is stored by Firebase Auth on the same account,
  * under the made-up email p<digits>@diners.orderin.invalid, and the account
- * gets a dinerPasswordAt claim. beforeSignIn (dinerGuard.js) refuses
- * password sign-ins to accounts without that claim, so a password linked
- * from the browser, outside this function, cannot be used.
+ * gets dinerPasswordAt and dinerPasswordStamp claims (the stamp is the time
+ * Firebase recorded for the password change). beforeSignIn (dinerGuard.js)
+ * refuses password sign-ins without the claims, or when the password was
+ * changed since, so a password set from the browser cannot be used.
  */
 const { dinerEmailFor } = require('./dinerGuard');
 
 const FRESH_OTP_SECONDS = 10 * 60;
 const MIN_PASSWORD = 6;
 
-function createDinerPasswordService({ authAdmin, AuthError, now = () => Date.now(), logger = { warn() {} } }) {
+function createDinerPasswordService({ authAdmin, AuthError, passwordUpdatedAt, now = () => Date.now(), logger = { warn() {} } }) {
   async function dinerSetPassword({ caller, password }) {
     const phone = typeof caller?.phone_number === 'string' ? caller.phone_number : '';
     if (!phone || !caller.uid) throw new AuthError('unauthenticated', 'Log in with an OTP first.');
@@ -49,7 +50,10 @@ function createDinerPasswordService({ authAdmin, AuthError, now = () => Date.now
     }
 
     await authAdmin.updateUser(caller.uid, { email, password: pw });
-    await authAdmin.setCustomUserClaims(caller.uid, { ...(user.customClaims || {}), dinerPasswordAt: nowSec });
+    // The time Firebase recorded for this change. beforeSignIn requires it to
+    // be unchanged, so a password replaced from the browser is refused.
+    const stamp = await passwordUpdatedAt(caller.uid);
+    await authAdmin.setCustomUserClaims(caller.uid, { ...(user.customClaims || {}), dinerPasswordAt: nowSec, dinerPasswordStamp: stamp });
     return { ok: true };
   }
 
