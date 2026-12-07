@@ -415,7 +415,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     try {
       result = await handlers[kind](event);
     } catch (err) {
-      if (isRetryable(err)) {
+      if (isRetryable(err, isFresh(event))) {
         // Might work later: forget the event so Razorpay's retry runs it.
         if (eventRef) await eventRef.delete().catch(() => {});
         return { status: 500, result: `retry later: ${err.code}` };
@@ -434,12 +434,20 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
 
   /**
    * Refusals Razorpay should retry (status 500, the event record removed):
-   * Razorpay itself unavailable, the order not saved yet, or the payment
-   * not captured yet. Anything else is permanent: recorded, answered 200.
+   * Razorpay itself unavailable, the payment not captured yet, or the order
+   * not saved yet. "Not saved yet" only while the payment is under
+   * 10 minutes old (FINAL_CHECK N3): an order that is still missing after
+   * that was deleted or is not ours, and retrying it for a day helps no one.
+   * Anything else is permanent: recorded, answered 200.
    */
-  const isRetryable = (err) => err instanceof OrderError && (
+  const NOT_FOUND_RETRY_MS = 10 * 60 * 1000;
+  const isFresh = (event) => {
+    const sec = Number(event?.payload?.payment?.entity?.created_at || event?.created_at);
+    return sec > 0 && now() - sec * 1000 < NOT_FOUND_RETRY_MS;
+  };
+  const isRetryable = (err, fresh = true) => err instanceof OrderError && (
     err.code === 'unavailable'
-    || err.code === 'not-found'
+    || (err.code === 'not-found' && fresh)
     || (err.code === 'failed-precondition' && /not gone through yet/i.test(String(err.message))));
 
   const ourOrder = (p) => {
@@ -458,7 +466,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     try {
       await settlePayment({ ...ids, rzpOrderId, paymentId });
     } catch (err) {
-      if (isRetryable(err)) throw err; // handleWebhook answers 500: Razorpay retries
+      if (isRetryable(err)) throw err; // handleWebhook decides: 500 (Razorpay retries) or recorded
       if (err instanceof OrderError) return { text: `${err.code}: ${err.message}`, info };
       throw err;
     }

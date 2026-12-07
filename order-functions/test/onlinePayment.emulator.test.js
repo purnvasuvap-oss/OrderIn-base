@@ -276,10 +276,21 @@ test('webhook: passing problems are retried by Razorpay (500), permanent refusal
   assert.equal((await db.doc('webhookEvents/evt_retry').get()).exists, false);
 
   payment = null;
-  const down = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { ...entity, notes: { rid: RID, orderId: 'ORD-MISSING' } } } } });
-  // The order isn't saved yet (or was saved under another ID): 500, Razorpay retries.
+  const NOW_SEC = Date.parse('2026-12-06T06:30:00Z') / 1000;
+  const missing = (createdAt) => JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { ...entity, created_at: createdAt, notes: { rid: RID, orderId: 'ORD-MISSING' } } } } });
+  // The order isn't saved yet, payment a minute old: 500, Razorpay retries.
+  const down = missing(NOW_SEC - 60);
   assert.equal((await service.handleWebhook({ rawBody: down, signature: whSign(down), eventId: 'evt_missing' })).status, 500);
   assert.equal((await db.doc('webhookEvents/evt_missing').get()).exists, false);
+  // Still missing an hour after the payment (deleted, or not ours): recorded, 200, no more retries (N3).
+  const old = missing(NOW_SEC - 3600);
+  const gaveUp = await service.handleWebhook({ rawBody: old, signature: whSign(old), eventId: 'evt_missing_old' });
+  assert.equal(gaveUp.status, 200);
+  assert.match(gaveUp.result, /^not-found/);
+  assert.equal((await db.doc('webhookEvents/evt_missing_old').get()).data().status, 'done');
+  // No time on the payment at all: treated as old.
+  const undated = missing(undefined);
+  assert.equal((await service.handleWebhook({ rawBody: undated, signature: whSign(undated), eventId: 'evt_missing_undated' })).status, 200);
 
   // Razorpay's retry after the capture: paid.
   payment = { ...entity, status: 'captured' };
