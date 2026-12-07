@@ -23,7 +23,7 @@ test('phone sign-ins are counted per number (hour, day) and per IP (TODO C5)', a
   assert.deepEqual(limiter.calls[0].map((r) => [r.key, r.limit]), [
     ['phone-signin|hour|+919800000001', 5],
     ['phone-signin|day|+919800000001', 10],
-    ['phone-signin|ip|203.0.113.9', 20],
+    ['phone-signin|ip|203.0.113.9', 200],
   ]);
 });
 
@@ -44,7 +44,7 @@ test('other sign-in methods are not counted', async () => {
 });
 
 test('limits come from env; 0 turns one off', () => {
-  assert.deepEqual(phoneLimits({ PHONE_SIGNIN_PER_DAY: '0' }), { perHour: 5, perDay: 0, perIpHour: 20 });
+  assert.deepEqual(phoneLimits({ PHONE_SIGNIN_PER_DAY: '0' }), { perHour: 5, perDay: 0, perIpHour: 200 });
 });
 
 test('fake diner email accounts are refused; linked ones sign in (TODO C6)', async () => {

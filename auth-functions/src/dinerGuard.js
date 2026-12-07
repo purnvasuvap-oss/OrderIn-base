@@ -17,7 +17,7 @@
  *
  * Limits come from the functions' .env; 0 turns a limit off:
  *   PHONE_SIGNIN_PER_HOUR (5), PHONE_SIGNIN_PER_DAY (10),
- *   PHONE_SIGNIN_PER_IP_HOUR (20)
+ *   PHONE_SIGNIN_PER_IP_HOUR (200: a busy restaurant's Wi-Fi or a mobile carrier is one IP)
  */
 const { RateLimitError, limitFromEnv, waitText } = require('./rateLimit');
 
@@ -34,7 +34,7 @@ class BlockedError extends Error {
 const phoneLimits = (env = process.env) => ({
   perHour: limitFromEnv(env, 'PHONE_SIGNIN_PER_HOUR', 5),
   perDay: limitFromEnv(env, 'PHONE_SIGNIN_PER_DAY', 10),
-  perIpHour: limitFromEnv(env, 'PHONE_SIGNIN_PER_IP_HOUR', 20),
+  perIpHour: limitFromEnv(env, 'PHONE_SIGNIN_PER_IP_HOUR', 200),
 });
 
 /** Which sign-in method this blocking event is for ('phone', 'password', ...). */

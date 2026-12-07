@@ -160,7 +160,7 @@ codebase.
 | --- | --- | --- | --- |
 | Phone (SMS) sign-ins per number per hour | 5 | `PHONE_SIGNIN_PER_HOUR` | auth-functions `beforeSignIn` |
 | Phone sign-ins per number per day | 10 | `PHONE_SIGNIN_PER_DAY` | auth-functions `beforeSignIn` |
-| Phone sign-ins per IP per hour | 20 | `PHONE_SIGNIN_PER_IP_HOUR` | auth-functions `beforeSignIn` |
+| Phone sign-ins per IP per hour | 200 (one restaurant Wi-Fi or mobile carrier is one IP; the per-number limits stop SMS abuse) | `PHONE_SIGNIN_PER_IP_HOUR` | auth-functions `beforeSignIn` |
 | Diner orders per phone per 10 minutes | 8 | `ORDERS_PER_PHONE_10MIN` | order-functions `placeOrder` |
 | Diner orders per table per 10 minutes | 15 | `ORDERS_PER_TABLE_10MIN` | order-functions `placeOrder` |
 
