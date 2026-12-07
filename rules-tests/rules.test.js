@@ -356,3 +356,75 @@ test('combos: anyone reads; only Menu-unlocked staff of the restaurant and admin
   await ok(unlocked.doc(ref).delete());
   await ok(adminUser().doc(`Restaurant/${R1}/combos/two`).delete());
 });
+
+test('post-paid tabs: members and staff read, nobody writes from a browser', { skip }, async () => {
+  const tab = `Restaurant/${R1}/tableSessions/TS-5`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(tab).set({ tableNo: '5', status: 'open', members: [PHONE], ownerPhone: PHONE });
+    await db.doc(`${tab}/bills/TS-5-B1`).set({ total: 1079, placedBy: 'server' });
+    await db.doc(`${tab}/events/e1`).set({ type: 'opened' });
+    await db.doc(`Restaurant/${R1}/tableKeys/5`).set({ key: 'k', activeSessionId: 'TS-5' });
+    await db.doc(`Restaurant/${R1}/orders/ORD-TAB1`).set({
+      placedBy: 'server', phone: PHONE, sessionId: 'TS-5', paymentStatus: 'on_tab', round: 1, status: 'Pending',
+      items: [{ kind: 'combo', name: 'Party Combo', price: 699, combo: { comboId: 'party' } }],
+    });
+  });
+  // A member reads the tab, its bills and its rounds; not the staff event log or keys.
+  await ok(diner(PHONE).doc(tab).get());
+  await ok(diner(PHONE).doc(`${tab}/bills/TS-5-B1`).get());
+  await no(diner(PHONE).doc(`${tab}/events/e1`).get());
+  await no(diner(PHONE).doc(`Restaurant/${R1}/tableKeys/5`).get());
+  // A non-member diner reads none of it, nor the tab's rounds.
+  await no(diner(OTHER_PHONE).doc(tab).get());
+  await no(diner(OTHER_PHONE).doc(`${tab}/bills/TS-5-B1`).get());
+  await no(diner(OTHER_PHONE).doc(`Restaurant/${R1}/orders/ORD-TAB1`).get());
+  await no(anon().doc(tab).get());
+  // Staff read everything of their own restaurant only.
+  await ok(staff(R1).doc(tab).get());
+  await ok(staff(R1).doc(`${tab}/events/e1`).get());
+  await ok(staff(R1).doc(`Restaurant/${R1}/tableKeys/5`).get());
+  await no(staff(R2).doc(tab).get());
+  await no(staff(R2).doc(`Restaurant/${R1}/tableKeys/5`).get());
+  // Nobody writes a tab, its bills or a table key from a browser.
+  for (const db of [diner(PHONE), staff(R1), adminUser()]) {
+    await no(db.doc(tab).update({ status: 'paid' }));
+    await no(db.doc(`Restaurant/${R1}/tableSessions/NEW`).set({ members: [PHONE] }));
+    await no(db.doc(`${tab}/bills/TS-5-B1`).update({ paymentStatus: 'paid' }));
+    await no(db.doc(`${tab}/events/e2`).set({ type: 'x' }));
+    await no(db.doc(`Restaurant/${R1}/tableKeys/5`).update({ key: 'mine' }));
+    await no(db.doc(`Restaurant/${R1}/tableKeys/6`).set({ key: 'mine' }));
+  }
+});
+
+test('a diner on a tab reads every round on it', { skip }, async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(`Restaurant/${R1}/tableSessions/TS-7`).set({ tableNo: '7', status: 'open', members: [PHONE, OTHER_PHONE] });
+    await db.doc(`Restaurant/${R1}/orders/ORD-TAB7`).set({ placedBy: 'server', phone: OTHER_PHONE, sessionId: 'TS-7', paymentStatus: 'on_tab' });
+  });
+  await ok(diner(PHONE).doc(`Restaurant/${R1}/orders/ORD-TAB7`).get());
+  await no(diner('+919800000009').doc(`Restaurant/${R1}/orders/ORD-TAB7`).get());
+});
+
+test('staff cannot allow post-paid, or edit on_tab, sessionId or a combo on an order', { skip }, async () => {
+  const dining = `Restaurant/${R1}/settings/dining`;
+  await no(staff(R1).doc(dining).set({ mode: 'postpaid', postpaidAllowed: true }));
+  await ok(staff(R1).doc(dining).set({ mode: 'postpaid', idleAlertMinutes: 30 }));
+  await no(staff(R1).doc(dining).update({ postpaidAllowed: true }));
+  await ok(staff(R1).doc(dining).update({ idleAlertMinutes: 40, postpaid: { maxOpenAmount: 5000 } }));
+  await ok(adminUser().doc(dining).update({ postpaidAllowed: true }));
+  await no(staff(R1).doc(dining).update({ postpaidAllowed: false }));
+  await ok(anon().doc(dining).get());
+  // Other settings docs: postpaidAllowed is just a field there.
+  await ok(staff(R1).doc(`Restaurant/${R1}/settings/other`).set({ postpaidAllowed: true }));
+
+  const order = `Restaurant/${R1}/orders/ORD-TAB1`;
+  await ok(staff(R1).doc(order).update({ status: 'Preparing' }));
+  for (const [field, value] of [['paymentStatus', 'paid'], ['sessionId', 'TS-9'], ['round', 2], ['payTiming', 'prepaid'],
+    ['billId', 'B'], ['settledBillId', 'B'], ['voided', true], ['orderedByName', 'X'], ['tabHold', null], ['walkout', true]]) {
+    await no(staff(R1).doc(order).update({ [field]: value }), field);
+  }
+  // A combo's price and contents are in the server's items.
+  await no(staff(R1).doc(order).update({ items: [{ kind: 'combo', name: 'Party Combo', price: 1, combo: { comboId: 'party' } }] }));
+});

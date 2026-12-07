@@ -64,7 +64,8 @@ service cloud.firestore {
     // Collections with their own rules below.
     function hasOwnRules(coll) {
       return coll in ['menu', 'promotions', 'settings', 'customers', 'orders',
-        'dailyOrderCounters', 'serviceRequests', 'private', 'counterCodes', 'invoiceCounters', 'combos'];
+        'dailyOrderCounters', 'serviceRequests', 'private', 'counterCodes', 'invoiceCounters', 'combos',
+        'tableSessions', 'tableKeys'];
     }
 
     // A combo's shape, checked again on the server when it is ordered.
@@ -188,13 +189,42 @@ service cloud.firestore {
     }
 
     // Charges and taxes are public (diners see them on the bill). Staff set
-    // their own charges; only an admin sets the OrderIn platform fee.
+    // their own charges; only an admin sets the OrderIn platform fee, and
+    // only an admin allows post-paid tables (settings/dining.postpaidAllowed).
+    function adminOnlySettings(docId) {
+      return docId == 'dining' ? ['platformFee', 'postpaidAllowed'] : ['platformFee'];
+    }
     match /Restaurant/{rid}/settings/{docId} {
       allow read: if true;
-      allow create: if isAdmin() || (isStaffOf(rid) && !('platformFee' in request.resource.data));
+      allow create: if isAdmin() || (isStaffOf(rid) && !request.resource.data.keys().hasAny(adminOnlySettings(docId)));
       allow update: if isAdmin()
-        || (isStaffOf(rid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['platformFee']));
+        || (isStaffOf(rid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminOnlySettings(docId)));
       allow delete: if isAdmin();
+    }
+
+    // Post-paid table tabs (order-functions/src/tabs.js). Only the server
+    // writes them. Staff read every tab; a diner reads a tab they are a
+    // member of, and its bills. The event log and the table QR keys are
+    // staff only.
+    function isTabMember(rid, sid) {
+      return isAnyDiner()
+        && dinerPhone() in get(/databases/$(database)/documents/Restaurant/$(rid)/tableSessions/$(sid)).data.get('members', []);
+    }
+    match /Restaurant/{rid}/tableSessions/{sid} {
+      allow read: if canManage(rid) || (isAnyDiner() && resource != null && dinerPhone() in resource.data.get('members', []));
+      allow write: if false;
+      match /bills/{billId} {
+        allow read: if canManage(rid) || isTabMember(rid, sid);
+        allow write: if false;
+      }
+      match /events/{eventId} {
+        allow read: if canManage(rid);
+        allow write: if false;
+      }
+    }
+    match /Restaurant/{rid}/tableKeys/{tableNo} {
+      allow read: if canManage(rid);
+      allow write: if false;
     }
 
     // Cash/Card counter codes: staff read them out to the diner. Only the
@@ -257,12 +287,19 @@ service cloud.firestore {
         // Post-paid table tabs (order-functions/src/tabs.js): server only.
         'sessionId', 'round', 'payTiming', 'billId', 'settledBillId', 'voided', 'orderedByName', 'tabHold', 'walkout'];
     }
+    // A round on a tab is billed from its saved lines (combos included), so
+    // its items are the server's too; voids go through cancelTabRound.
+    function lockedOrderFields(d) {
+      return d.get('sessionId', null) != null ? serverMoneyFields().concat(['items']) : serverMoneyFields();
+    }
     match /Restaurant/{rid}/orders/{orderId} {
-      allow read: if canManage(rid) || (resource != null && isDiner(resource.data.get('phone', null)));
+      // A diner reads their own orders, and every round on a tab they are on.
+      allow read: if canManage(rid) || (resource != null && (isDiner(resource.data.get('phone', null))
+        || (resource.data.get('sessionId', null) is string && isTabMember(rid, resource.data.sessionId))));
       allow create: if isAdmin() || (isStaffOf(rid) && request.resource.data.get('placedBy', null) != 'server');
       allow update: if isAdmin() || (isStaffOf(rid) && (
         resource.data.get('placedBy', null) == 'server'
-          ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverMoneyFields())
+          ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(lockedOrderFields(resource.data))
           : request.resource.data.get('placedBy', null) != 'server'));
       allow delete: if isAdmin() || (isStaffOf(rid) && resource.data.get('placedBy', null) != 'server');
     }
