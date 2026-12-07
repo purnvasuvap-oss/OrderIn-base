@@ -89,6 +89,30 @@ describe("diner sign-in", () => {
     expect(fb.linkWithCredential).not.toHaveBeenCalled();
   });
 
+  it("after the password is saved the diner stays logged in: signed back in with it, not \"Something went wrong\"", async () => {
+    // Firebase ends the old session when the server sets the password, so
+    // refreshing it fails; the dialog must sign in again with the new password.
+    const expired = Object.assign(new Error("expired"), { code: "auth/user-token-expired" });
+    const phoneUser = { phoneNumber: PHONE, providerData: [{ providerId: "phone" }], reload: vi.fn(async () => { throw expired; }), getIdToken: vi.fn(async () => { throw expired; }) };
+    const fresh = { phoneNumber: PHONE, providerData: [{ providerId: "phone" }, { providerId: "password" }] };
+    const auth = { currentUser: null };
+    fb.signInWithPhoneNumber.mockResolvedValueOnce({ confirm: vi.fn(async () => { auth.currentUser = phoneUser; return { user: phoneUser }; }) });
+    fb.signInWithEmailAndPassword.mockImplementationOnce(async () => { auth.currentUser = fresh; return { user: fresh }; });
+    const onDone = vi.fn();
+    render(<DinerAuthDialog auth={auth} phone={PHONE} onDone={onDone} onCancel={() => {}} startWith="otp-send" />);
+    fireEvent.click(screen.getByRole("button", { name: "Send OTP" }));
+    fireEvent.change(await screen.findByLabelText("Code from the SMS"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    fireEvent.change(await screen.findByLabelText("New password"), { target: { value: "mypass1" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "mypass1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save password" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(fresh));
+    expect(fns.dinerSetPassword).toHaveBeenCalledWith({ password: "mypass1" });
+    expect(fb.signInWithEmailAndPassword).toHaveBeenCalledWith(auth, "p919876543210@diners.orderin.invalid", "mypass1");
+    expect(phoneUser.getIdToken).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("\"Forgot password?\": type the number again, OTP, then a new password that replaces the old one (TODO D3)", async () => {
     const user = { phoneNumber: PHONE, providerData: [{ providerId: "phone" }, { providerId: "password" }] };
     fb.signInWithPhoneNumber.mockResolvedValueOnce({ confirm: async () => ({ user }) });

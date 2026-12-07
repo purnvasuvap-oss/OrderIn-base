@@ -132,13 +132,16 @@ export async function saveDinerPassword(auth, password) {
   if (String(password || "").length < MIN_PASSWORD) {
     throw Object.assign(new Error("weak"), { code: "auth/weak-password" });
   }
+  const phone = auth.currentUser?.phoneNumber || "";
   const fns = getFunctions(auth.app, "asia-south1");
   const base = String(import.meta.env?.VITE_AUTH_FUNCTIONS_BASE_URL || "").replace(/\/+$/, "");
   const fn = base ? httpsCallableFromURL(fns, `${base}/dinerSetPassword`) : httpsCallable(fns, "dinerSetPassword");
   await fn({ password });
-  // Pick up the new password login and the server's claim.
-  await auth.currentUser?.reload?.();
-  await auth.currentUser?.getIdToken?.(true);
+  // Firebase ends the account's existing sessions when its password changes,
+  // so refreshing the old one fails (auth/user-token-expired) even though the
+  // password was saved. Sign straight back in with the new password: the
+  // diner stays logged in, with the server's password claims.
+  if (phone) await signInWithEmailAndPassword(auth, passwordLoginEmail(phone), password);
 }
 
 const box = {
