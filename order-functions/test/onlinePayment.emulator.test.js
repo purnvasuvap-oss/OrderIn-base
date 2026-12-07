@@ -30,7 +30,10 @@ test.before(async () => {
     db, keySecret: () => SECRET, keyId: () => 'rzp_test_public', webhookSecret: () => 'whsec-test',
     razorpay: {
       createOrder: async (body) => { created.push(body); n += 1; return { id: `order_AAAAAA${n}${n}` }; },
-      fetchPayment: async () => payment,
+      fetchPayment: async () => {
+        if (payment === 'down') throw new (require('../src/errors').OrderError)('unavailable', 'Could not reach Razorpay. Please try again.');
+        return payment;
+      },
     },
     now: () => Date.parse('2026-12-06T06:30:00Z'),
   });
@@ -250,4 +253,38 @@ test('webhook: two deliveries of one event at the same moment run it once', { sk
   assert.equal(results.filter((x) => x.result === 'already handled').length, 2);
   const o = (await db.collection('Restaurant').doc(RID).collection('orders').doc('ORD-S').get()).data();
   assert.equal(o.refunds.length, 1);
+});
+
+test('webhook: passing problems are retried by Razorpay (500), permanent refusals are not', { skip }, async () => {
+  const whSign = (b) => crypto.createHmac('sha256', 'whsec-test').update(b).digest('hex');
+  const r = db.collection('Restaurant').doc(RID).collection('orders');
+  await r.doc('ORD-R').set(serverOrder('ORD-R', 120));
+  const made = await service.createPaymentOrder({ rid: RID, orderId: 'ORD-R' });
+  const entity = { id: 'pay_RRRRRRRR', order_id: made.razorpayOrderId, amount: 12000, currency: 'INR', method: 'upi', notes: { rid: RID, orderId: 'ORD-R' } };
+  const body = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity } } });
+  const send = () => service.handleWebhook({ rawBody: body, signature: whSign(body), eventId: 'evt_retry' });
+
+  // Not captured yet: 500, and the event is not marked handled.
+  payment = { ...entity, status: 'authorized' };
+  assert.equal((await send()).status, 500);
+  assert.equal((await db.doc('webhookEvents/evt_retry').get()).exists, false);
+  assert.equal((await r.doc('ORD-R').get()).data().paymentStatus, 'unpaid');
+
+  // Razorpay unreachable: 500.
+  payment = 'down';
+  assert.equal((await send()).status, 500);
+  assert.equal((await db.doc('webhookEvents/evt_retry').get()).exists, false);
+
+  payment = null;
+  const down = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { ...entity, notes: { rid: RID, orderId: 'ORD-MISSING' } } } } });
+  // The order isn't saved yet (or was saved under another ID): 500, Razorpay retries.
+  assert.equal((await service.handleWebhook({ rawBody: down, signature: whSign(down), eventId: 'evt_missing' })).status, 500);
+  assert.equal((await db.doc('webhookEvents/evt_missing').get()).exists, false);
+
+  // Razorpay's retry after the capture: paid.
+  payment = { ...entity, status: 'captured' };
+  assert.deepEqual(await send(), { status: 200, result: 'paid' });
+  assert.equal((await r.doc('ORD-R').get()).data().paymentStatus, 'paid');
+  assert.equal((await db.doc('webhookEvents/evt_retry').get()).data().status, 'done');
+  await db.doc('paymentsUsed/pay_RRRRRRRR').delete();
 });

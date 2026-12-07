@@ -391,6 +391,11 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     try {
       result = await handlers[kind](event);
     } catch (err) {
+      if (isRetryable(err)) {
+        // Might work later: forget the event so Razorpay's retry runs it.
+        if (eventRef) await eventRef.delete().catch(() => {});
+        return { status: 500, result: `retry later: ${err.code}` };
+      }
       if (err instanceof OrderError) {
         // Nothing Razorpay can fix by retrying: record it and say OK.
         result = { text: `${err.code}: ${err.message}`, info: {} };
@@ -402,6 +407,16 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     if (eventRef) await eventRef.set({ status: 'done', result: result.text, ...result.info }, { merge: true });
     return { status: 200, result: result.text };
   }
+
+  /**
+   * Refusals Razorpay should retry (status 500, the event record removed):
+   * Razorpay itself unavailable, the order not saved yet, or the payment
+   * not captured yet. Anything else is permanent: recorded, answered 200.
+   */
+  const isRetryable = (err) => err instanceof OrderError && (
+    err.code === 'unavailable'
+    || err.code === 'not-found'
+    || (err.code === 'failed-precondition' && /not gone through yet/i.test(String(err.message))));
 
   const ourOrder = (p) => {
     const notes = p?.notes || {};
@@ -419,6 +434,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     try {
       await settlePayment({ ...ids, rzpOrderId, paymentId });
     } catch (err) {
+      if (isRetryable(err)) throw err; // handleWebhook answers 500: Razorpay retries
       if (err instanceof OrderError) return { text: `${err.code}: ${err.message}`, info };
       throw err;
     }
