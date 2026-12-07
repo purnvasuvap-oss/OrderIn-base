@@ -136,6 +136,9 @@ test('open, then join, then approve', { skip }, async () => {
   const approved = await tabs.approveTab({ caller: staff, rid: RID, sessionId: sid });
   assert.deepEqual(approved.released, [order.id]);
   assert.equal((await orderDoc(order.id)).tabHold, null);
+  // The diner's copy (what the staff order lists read) is released too.
+  const copy = (await db.collection('Restaurant').doc(RID).collection('customers').doc(friend.phone_number).get()).data();
+  assert.equal(copy.pastOrders.find((o) => o.id === order.id).tabHold, null);
   const tab = await tabDoc(sid);
   assert.equal(tab.approved, true);
   assert.equal(tab.rounds, 1);
@@ -255,6 +258,8 @@ test('a void takes a line off and replaces the bill', { skip }, async () => {
   const first = await tabs.createBill({ caller: owner, rid: RID, sessionId: sid });
   await assert.rejects(tabs.cancelTabRound({ caller: owner, rid: RID, sessionId: sid, orderId: order.id, lineIndex: 1 }), { code: 'permission-denied' });
   await tabs.cancelTabRound({ caller: staff, rid: RID, sessionId: sid, orderId: order.id, lineIndex: 1, reason: 'sent back' });
+  const copy = (await db.collection('Restaurant').doc(RID).collection('customers').doc(owner.phone_number).get()).data();
+  assert.equal(copy.pastOrders.find((o) => o.id === order.id).items[1].voided, true);
   const tab = await tabDoc(sid);
   assert.equal(tab.status, 'open');
   assert.equal(tab.openAmount, 400);

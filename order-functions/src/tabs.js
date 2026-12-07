@@ -408,9 +408,31 @@ function createTabService({
   /* Approvals and rounds                                                */
   /* ------------------------------------------------------------------ */
 
-  /** Releases held rounds to the kitchen: clears tabHold on those orders. */
-  const releaseHeld = (tx, rid, ids) => {
-    for (const id of ids) tx.set(restRef(rid).collection('orders').doc(id), { tabHold: null, status: 'Pending' }, { merge: true });
+  /**
+   * The diners' copies (customers/{phone}.pastOrders) that the staff apps'
+   * order lists read. Read them inside the transaction before any write,
+   * then write the same change there as on the orders with patchCopies().
+   */
+  const readCopies = (tx, rid, orders) => readCustomers(tx, rid, [...new Set(orders.map((o) => String(o?.phone || '')).filter(Boolean))]);
+  const patchCopies = (tx, customerSnaps, changes) => {
+    for (const snap of customerSnaps) {
+      if (!snap.exists || !Array.isArray(snap.data().pastOrders)) continue;
+      let changed = false;
+      const next = snap.data().pastOrders.map((o) => {
+        const fields = changes[String(o?.id)];
+        if (!fields) return o;
+        changed = true;
+        return { ...o, ...fields };
+      });
+      if (changed) tx.set(snap.ref, { pastOrders: next }, { merge: true });
+    }
+  };
+
+  /** Releases held rounds to the kitchen: clears tabHold on those orders (and the diners' copies). */
+  const releaseHeld = (tx, rid, ids, copies = []) => {
+    const fields = { tabHold: null, status: 'Pending' };
+    for (const id of ids) tx.set(restRef(rid).collection('orders').doc(id), fields, { merge: true });
+    patchCopies(tx, copies, Object.fromEntries(ids.map((id) => [id, fields])));
   };
 
   /** Staff approve a tab (first order): its held first-order rounds go to the kitchen. */
@@ -424,8 +446,10 @@ function createTabService({
       if (!ACTIVE.includes(s.status)) throw new OrderError('failed-precondition', 'This tab is closed.');
       const held = Array.isArray(s.heldOrderIds) ? s.heldOrderIds : [];
       const snaps = await Promise.all(held.map((id) => tx.get(restRef(r).collection('orders').doc(id))));
-      const release = snaps.filter((x) => x.exists && x.data().tabHold === 'first_order').map((x) => x.id);
-      releaseHeld(tx, r, release);
+      const releasing = snaps.filter((x) => x.exists && x.data().tabHold === 'first_order');
+      const copies = await readCopies(tx, r, releasing.map((x) => x.data()));
+      const release = releasing.map((x) => x.id);
+      releaseHeld(tx, r, release, copies);
       tx.update(ref, {
         approved: true,
         heldOrderIds: held.filter((id) => !release.includes(id)),
@@ -450,7 +474,8 @@ function createTabService({
       const oSnap = await tx.get(restRef(r).collection('orders').doc(oid));
       if (!oSnap.exists || oSnap.data().sessionId !== sid) throw new OrderError('not-found', 'We could not find that round.');
       if (!oSnap.data().tabHold) return { released: false };
-      releaseHeld(tx, r, [oid]);
+      const copies = await readCopies(tx, r, [oSnap.data()]);
+      releaseHeld(tx, r, [oid], copies);
       const fields = { heldOrderIds: (s.heldOrderIds || []).filter((id) => id !== oid), lastActivityAtMs: t, alert: null };
       // Approving a first order approves the tab too.
       if (oSnap.data().tabHold === 'first_order') fields.approved = true;
@@ -480,6 +505,7 @@ function createTabService({
       const billSnap = s.billId ? await tx.get(ref.collection('bills').doc(s.billId)) : null;
       if (!oSnap.exists || oSnap.data().sessionId !== sid) throw new OrderError('not-found', 'We could not find that round.');
       const order = oSnap.data();
+      const copies = await readCopies(tx, r, [order]);
       const staff = isStaff(caller, r);
       const ownHeld = caller?.phone_number && order.phone === String(caller.phone_number) && order.tabHold;
       if (!staff && !ownHeld) throw new OrderError('permission-denied', 'Please ask the staff to change this round.');
@@ -506,6 +532,7 @@ function createTabService({
         if (!next.some((x) => x.voided !== true)) Object.assign(fields, { voided: true, status: 'Cancelled', tabHold: null });
       }
       tx.set(oRef, { ...fields, billId: null }, { merge: true });
+      patchCopies(tx, copies, { [oid]: { ...fields, billId: null } });
       const sFields = {
         openAmount: round2(Math.max(0, (Number(s.openAmount) || 0) - less)),
         heldOrderIds: fields.voided ? (s.heldOrderIds || []).filter((id) => id !== oid) : (s.heldOrderIds || []),
