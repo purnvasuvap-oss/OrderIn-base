@@ -4,6 +4,7 @@ import { Minus, Plus, Trash2, X, CreditCard, Wallet, Banknote } from "lucide-rea
 import { useCart } from "../context/CartContext";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db, app } from "../firebaseConfig";
+import { CLIENT_CAPS } from "../config/clientCaps";
 import { serverOrdersEnabled, placeOrderOnServer, choosePaymentOnServer, rememberServerOrder } from "../utils/serverOrders";
 import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
@@ -166,7 +167,7 @@ function Payments({ onBackClick }) {
         // the bill. Otherwise the server places a new order.
         const saved = confirmedOrderId
           ? await choosePaymentOnServer({ app, rid: APP_RESTAURANT_ID, orderId: confirmedOrderId, paymentMethod: selectedPayment })
-          : await placeOrderOnServer({ app, rid: APP_RESTAURANT_ID, cartItems, paymentMethod: selectedPayment, tableNo: tableNumber });
+          : await placeOrderOnServer({ app, rid: APP_RESTAURANT_ID, cartItems, paymentMethod: selectedPayment, tableNo: tableNumber, clientCaps: [...CLIENT_CAPS] });
         order = confirmedOrderId ? saved : Object.assign(placeOrder(selectedPayment) || {}, saved);
         rememberServerOrder(saved, phoneNumber, APP_RESTAURANT_ID);
         saveOrderTempState(saved.id, cartItems, { subtotal: saved.subtotal, taxes: saved.taxes, total: saved.total }, 'unpaid');

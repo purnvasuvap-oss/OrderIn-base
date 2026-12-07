@@ -214,6 +214,23 @@ const KNOWN_ORDER_STATUSES = ["Pending", "Preparing", "Ready", "Delivered", "Rej
 // than falling back to "Pending".
 const REJECTED_STATUS_ALIASES = new Set(["rejected", "cancelled", "canceled", "declined"]);
 
+/**
+ * A round on a pay-later table tab (order-functions tabs.js): which tab,
+ * which round, who ordered it, and whether it still waits for approval.
+ */
+export const tabFieldsOf = (order) => (order && order.sessionId ? {
+  sessionId: String(order.sessionId),
+  round: Number(order.round) || 0,
+  orderedByName: String(order.orderedByName || ""),
+  tabHold: order.tabHold || null,
+  onTab: String(order.paymentStatus || "") === "on_tab",
+} : {});
+
+/** "TAB · Round 2 · Ordered by Ravi" */
+export const tabTag = (order) => (order && order.sessionId
+  ? `TAB · Round ${Number(order.round) || 1}${order.orderedByName ? ` · Ordered by ${order.orderedByName}` : ""}`
+  : "");
+
 export const normalizeOrderStatus = (rawStatus) => {
   const value = String(rawStatus || "").trim();
   const lower = value.toLowerCase();
@@ -656,6 +673,7 @@ export const subscribeTodaysOrders = (onUpdate, dateFilterFn = isOrderFromToday)
                 paymentStatus: paymentInfo.paymentStatus,
                 verificationCode: paymentInfo.verificationCode || "-",
                 paidAmount: paymentInfo.paidAmount,
+                ...tabFieldsOf(order),
               };
 
               if (timestamp && dateFilterFn(timestamp)) {

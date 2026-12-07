@@ -59,4 +59,21 @@ describe('Bill', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('/menu'));
   });
+
+  it('shows a combo with its sub-dishes and the combo savings', () => {
+    mockUseCart.mockReturnValue({ orderHistory: [{
+      ...order,
+      items: [{
+        name: 'Party Combo', kind: 'combo', price: 699, quantity: 1,
+        combo: { discountUnit: 137, items: [{ name: 'Margherita', quantity: 1 }, { name: 'Coke', quantity: 2 }] },
+      }],
+      comboSavings: 137,
+    }] });
+    renderBill();
+    expect(screen.getByText('Party Combo')).toBeInTheDocument();
+    expect(screen.getByText('Margherita')).toBeInTheDocument();
+    expect(screen.getByText('2 × Coke')).toBeInTheDocument();
+    expect(screen.getByText('Combo savings')).toBeInTheDocument();
+    expect(screen.getByText('₹137.00')).toBeInTheDocument();
+  });
 });

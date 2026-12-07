@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, collection, getDocs } from "firebase/firestore";
 import { app, db, subscribeAcceptingOrders } from "../firebaseConfig";
+import { CLIENT_CAPS, TAB_CLIENT_CAPS } from "../config/clientCaps";
+import { readTab, onPostpaidTab } from "../tab/tabSession";
 import { serverOrdersEnabled, placeOrderOnServer } from "../utils/serverOrders";
 import "./Cart.css";
 import { getPlaceholder } from "../utils/placeholder";
@@ -26,12 +28,18 @@ import {
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
 import { activateOnKey } from "../utils/a11y";
+import { ComboEditSheet } from "../components/ComboBuilder/ComboBuilder";
+import "../components/ComboBuilder/ComboBuilder.css";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
-  const { cartItems, updateQuantity, updateInstructions, updateSelectedOptions, removeFromCart, clearCart, getTotalPrice, saveOrderTempState } = useCart();
+  const { cartItems, updateQuantity, updateInstructions, updateSelectedOptions, removeFromCart, clearCart, getTotalPrice, saveOrderTempState, addCombo } = useCart();
   const [editingOptionsKey, setEditingOptionsKey] = useState(null);
+  // The combo line being re-picked (Maroon combos): { cartKey, comboId, picks, quantity }.
+  const [editingCombo, setEditingCombo] = useState(null);
   const [tempCustomSelections, setTempCustomSelections] = useState({});
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // On a pay-later table tab the button says so (and the order goes on the tab).
+  const payLater = serverOrdersEnabled() && onPostpaidTab(readTab());
 
   const handleClearCart = () => {
     clearCart();
@@ -249,6 +257,8 @@ function Cart({ onBackClick }) {
         menuSnap.docs.map((d) => [String(d.data().name || "").trim().toLowerCase(), d.data()])
       );
       const unavailableNames = cartItems
+        // Combos are checked by the server, sub-dish by sub-dish.
+        .filter((ci) => ci.kind !== "combo")
         .filter((ci) => {
           const live = liveItemsByName.get(String(ci.name || "").trim().toLowerCase());
           return !live || live.availability === "No";
@@ -270,6 +280,25 @@ function Cart({ onBackClick }) {
     setIsSavingCart(true);
     let orderId = null;
 
+    // A pay-later table: the round goes on the table's tab, no payment now.
+    const tab = readTab();
+    if (serverOrdersEnabled() && onPostpaidTab(tab)) {
+      try {
+        await placeOrderOnServer({
+          app, rid: APP_RESTAURANT_ID, cartItems, tableNo: tab.tableNo, sessionId: tab.sessionId, clientCaps: [...TAB_CLIENT_CAPS],
+        });
+        clearCart();
+        notify("Order placed. You pay at the end.", "success");
+        navigate("/tab");
+      } catch (err) {
+        setCheckoutBlockedMessage(err?.message || "Couldn't place your order. Please try again.");
+      } finally {
+        setIsSavingCart(false);
+        isSavingCartRef.current = false;
+      }
+      return;
+    }
+
     try {
       const user = safeGetUser();
       const tableNumber = localStorage.getItem("tableNumber") || "1";
@@ -285,7 +314,7 @@ function Cart({ onBackClick }) {
         // how to pay once staff confirm it (Payments.jsx). Nothing is written
         // from the browser.
         orderForFirestore = await placeOrderOnServer({
-          app, rid: APP_RESTAURANT_ID, cartItems, tableNo: tableNumber, confirmFirst: true,
+          app, rid: APP_RESTAURANT_ID, cartItems, tableNo: tableNumber, confirmFirst: true, clientCaps: [...CLIENT_CAPS],
         });
         orderId = orderForFirestore.id;
         billing = {
@@ -497,7 +526,8 @@ function Cart({ onBackClick }) {
                 const quantity = Number(item.quantity) || 0;
                 const itemTotal = itemPrice * quantity;
                 const cartKey = item.cartKey || item.name;
-                const customizationGroups = getCustomizationGroups(item);
+                const isCombo = item.kind === "combo";
+                const customizationGroups = isCombo ? [] : getCustomizationGroups(item);
                 const isEditingOptions = editingOptionsKey === cartKey;
 
                 return (
@@ -524,6 +554,21 @@ function Cart({ onBackClick }) {
                             <p className="cart-item-price">{formatPrice(itemPrice)}</p>
                             <span className="price-meta">each</span>
                           </div>
+                          {isCombo && (
+                            <>
+                              <ul className="combo-subitems" aria-label={`In ${item.name}`}>
+                                {(item.combo?.items || []).map((sub, sIdx) => (
+                                  <li key={sIdx}>
+                                    {Number(sub.quantity) > 1 ? `${sub.quantity} × ` : ""}{sub.name}
+                                    {Array.isArray(sub.selectedOptions) && sub.selectedOptions.length > 0 && ` (${sub.selectedOptions.map((o) => o.label).join(", ")})`}
+                                  </li>
+                                ))}
+                              </ul>
+                              {Number(item.combo?.discountUnit) > 0 && (
+                                <p className="combo-saving">You save {formatPrice(Number(item.combo.discountUnit) * quantity)}</p>
+                              )}
+                            </>
+                          )}
                           {!isEditingOptions && Array.isArray(item.selectedOptions) && item.selectedOptions.length > 0 && (
                             <div className="cart-item-options">
                               {item.selectedOptions.map((opt, oIdx) => (
@@ -569,6 +614,15 @@ function Cart({ onBackClick }) {
                             >
                               <Edit3 size={14} />
                               <span>{isEditingOptions ? "Cancel options" : "Edit options"}</span>
+                            </button>
+                          )}
+                          {isCombo && (
+                            <button
+                              className="edit-instructions-btn"
+                              onClick={() => setEditingCombo({ cartKey, comboId: item.comboId || item.id, picks: item.picks || [], quantity })}
+                            >
+                              <Edit3 size={14} />
+                              <span>Edit</span>
                             </button>
                           )}
                           <button className="edit-instructions-btn" onClick={() => handleEditInstructions(cartKey, item.instructions || "")}>
@@ -689,7 +743,7 @@ function Cart({ onBackClick }) {
                   disabled={!acceptingOrders || isSavingCart}
                   title={!acceptingOrders ? "Restaurant is not accepting orders right now" : undefined}
                 >
-                  {isSavingCart ? "Placing Order…" : "Checkout"}
+                  {isSavingCart ? "Placing Order…" : payLater ? "Place order, pay later" : "Checkout"}
                 </button>
               </div>
             </section>
@@ -747,6 +801,17 @@ function Cart({ onBackClick }) {
         </div>
       )}
 
+      {editingCombo && (
+        <ComboEditSheet
+          comboId={editingCombo.comboId}
+          initialPicks={editingCombo.picks}
+          onClose={() => setEditingCombo(null)}
+          onSave={(line) => {
+            addCombo({ ...line, quantity: editingCombo.quantity }, { replaceKey: editingCombo.cartKey });
+            setEditingCombo(null);
+          }}
+        />
+      )}
       <Footer onCartClick={() => navigate(getPathWithTable("/cart"))} onHomeClick={() => navigate(getPathWithTable("/menu"))} onProfileClick={() => navigate(getPathWithTable("/profile"))} />
     </div>
   );

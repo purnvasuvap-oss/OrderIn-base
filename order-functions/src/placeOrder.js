@@ -35,6 +35,7 @@ const orderLimits = (env = process.env) => ({
 });
 const dues = require('./platformDues');
 const { prepareInvoice, readBillingConfig } = require('./invoice');
+const tabs = require('./tabs');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const TABLE_RE = /^[A-Za-z0-9 _-]{1,20}$/;
@@ -70,13 +71,15 @@ const billRecord = (bill) => ({
 });
 
 /** An order line as saved: what staff screens read, plus what re-billing needs. */
-const itemForOrder = ({ id, name, price, quantity, instructions, selectedOptions, extraCharges }) => ({
+const itemForOrder = ({ id, name, price, quantity, instructions, selectedOptions, extraCharges, kind, combo }) => ({
   id,
   name,
   price,
   effectivePrice: price,
   quantity,
   instructions,
+  ...(kind ? { kind } : {}),
+  ...(combo ? { combo } : {}),
   ...(selectedOptions.length
     ? {
       selectedOptions,
@@ -87,16 +90,47 @@ const itemForOrder = ({ id, name, price, quantity, instructions, selectedOptions
   ...(extraCharges.length ? { extraCharges } : {}),
 });
 
-function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, methods) {
+const MAX_COMBO_QTY = 20;
+const MAX_PICKS = 30;
+const CLIENT_CAPS = ['combos', 'tabs'];
+
+/** A combo line: which combo, how many, and the diner's picks. Never a price. */
+function cleanComboLine(it) {
+  const id = String(it?.id ?? '');
+  const quantity = Number(it?.quantity);
+  if (!id || id.includes('/') || id.length > 200) throw new OrderError('invalid-argument', 'A combo in your cart is not on the menu.');
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_COMBO_QTY) {
+    throw new OrderError('invalid-argument', 'Check the quantities in your cart.');
+  }
+  const picks = Array.isArray(it?.picks) ? it.picks : [];
+  if (picks.length > MAX_PICKS) throw new OrderError('invalid-argument', 'Too many choices in one combo.');
+  return {
+    kind: 'combo',
+    id,
+    quantity,
+    instructions: String(it?.instructions ?? '').slice(0, 200),
+    picks: picks.map((p) => ({
+      slotId: String(p?.slotId ?? '').slice(0, 60),
+      itemId: String(p?.itemId ?? '').slice(0, 200),
+      selectedOptions: Array.isArray(p?.selectedOptions) ? p.selectedOptions.slice(0, 10) : [],
+    })),
+  };
+}
+
+function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, clientCaps, sessionId }, methods) {
   if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+  // A round on a table tab (post-paid) has no payment method: the tab is paid at the end.
+  const sid = sessionId == null || sessionId === '' ? null : String(sessionId);
+  if (sid != null && !/^[A-Za-z0-9_-]{1,100}$/.test(sid)) throw new OrderError('invalid-argument', 'Unknown table tab.');
   // confirmFirst (Olive): staff confirm the order before the diner picks how to pay.
-  const noMethodYet = confirmFirst === true && (paymentMethod == null || paymentMethod === '');
+  const noMethodYet = (confirmFirst === true || sid != null) && (paymentMethod == null || paymentMethod === '');
   if (!noMethodYet && !methods.includes(paymentMethod)) throw new OrderError('invalid-argument', 'Choose a payment method.');
   const table = String(tableNo ?? '1').trim() || '1';
   if (!TABLE_RE.test(table)) throw new OrderError('invalid-argument', 'Unknown table.');
   if (!Array.isArray(items) || items.length === 0) throw new OrderError('invalid-argument', 'Your cart is empty.');
   if (items.length > MAX_LINES) throw new OrderError('invalid-argument', 'Too many dishes in one order.');
   const lines = items.map((it) => {
+    if (it?.kind === 'combo') return cleanComboLine(it);
     const id = String(it?.id ?? '');
     const quantity = Number(it?.quantity);
     if (!id || id.includes('/') || id.length > 200) throw new OrderError('invalid-argument', 'A dish in your cart is not on the menu.');
@@ -110,7 +144,8 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, meth
       selectedOptions: Array.isArray(it?.selectedOptions) ? it.selectedOptions.slice(0, 10) : [],
     };
   });
-  return { rid, table, lines };
+  const caps = Array.isArray(clientCaps) ? CLIENT_CAPS.filter((c) => clientCaps.includes(c)) : [];
+  return { rid, table, lines, caps, sessionId: sid };
 }
 
 /**
@@ -123,7 +158,7 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, meth
  */
 function createOrderService({
   db, FieldValue, engine, now = () => Date.now(), randomCode = () => String(crypto.randomInt(0, 10000)).padStart(4, '0'),
-  limiter = null, limits = orderLimits(),
+  limiter = null, limits = orderLimits(), combo = null,
 }) {
   async function placeOrder({ caller, ...request }) {
     const phone = caller?.phone_number;
@@ -161,29 +196,126 @@ function createOrderService({
     }
   }
 
+  /**
+   * Loads the combos in the order and every dish they can contain. Refuses
+   * when combos are off, a combo is missing or off, or the app is too old to
+   * know combos (it would show a wrong price).
+   */
+  async function loadCombos({ rest, comboIds, comboSnaps, comboLines, discounts, caps }) {
+    if (!caps.includes('combos')) {
+      throw new OrderError('failed-precondition', 'Please refresh the app to order combos.');
+    }
+    if (discounts.combosEnabled !== true) {
+      throw new OrderError('failed-precondition', 'Combos are not available right now. Please remove the combo from your cart.');
+    }
+    if (!combo) throw new Error('combo module not loaded');
+    const byId = new Map();
+    comboIds.forEach((id, i) => {
+      const snap = comboSnaps[i];
+      const data = snap.exists ? snap.data() || {} : null;
+      if (!data || data.active === false) {
+        throw new OrderError('failed-precondition', `${data?.name || 'A combo in your cart'} is not available right now. Please remove it.`);
+      }
+      byId.set(id, data);
+    });
+    const itemIds = new Set();
+    for (const data of byId.values()) {
+      for (const slot of Array.isArray(data.slots) ? data.slots : []) {
+        if (slot?.itemId) itemIds.add(String(slot.itemId));
+        for (const o of Array.isArray(slot?.options) ? slot.options : []) if (o?.itemId) itemIds.add(String(o.itemId));
+      }
+    }
+    for (const l of comboLines) for (const p of l.picks) if (p.itemId && !p.itemId.includes('/')) itemIds.add(p.itemId);
+    const ids = [...itemIds].filter((id) => id && !id.includes('/'));
+    const snaps = ids.length ? await db.getAll(...ids.map((id) => rest.collection('menu').doc(id))) : [];
+    const menuById = {};
+    snaps.forEach((snap, i) => { if (snap.exists) menuById[ids[i]] = snap.data() || {}; });
+    return { byId, menuById };
+  }
+
+  /** One combo line, priced by combo.mjs, saved as ONE order line. */
+  function priceComboLine(line, { byId, menuById }, realOffersEnabled) {
+    const data = byId.get(line.id);
+    const name = String(data.name || 'Combo');
+    let result;
+    try {
+      result = combo.priceCombo(data, line.picks, menuById, { realOffersEnabled });
+    } catch (err) {
+      if (err?.code === 'combo-unavailable') {
+        throw new OrderError('failed-precondition', `${err.dish || 'A dish'} in ${name} is out of stock. Please remove the combo or pick again.`);
+      }
+      if (err?.code === 'combo-picks') throw new OrderError('failed-precondition', `${err.message} Please open the combo and pick again.`);
+      if (err?.code === 'combo-options') throw new OrderError('failed-precondition', `${err.message} Please pick again.`);
+      throw err;
+    }
+    const price = result.priceMinor / 100;
+    return {
+      id: line.id,
+      kind: 'combo',
+      name,
+      price,
+      effectivePrice: price,
+      quantity: line.quantity,
+      instructions: line.instructions,
+      selectedOptions: [],
+      extraCharges: [],
+      combo: {
+        comboId: line.id,
+        originalUnit: result.originalMinor / 100,
+        discountUnit: result.discountMinor / 100,
+        discountLabel: combo.discountLabel(data.discount),
+        items: result.items,
+      },
+    };
+  }
+
   async function createServerOrder({ request, phone, source, customerName = '', staff = null, allowNoMethod = false }) {
-    const { rid, table, lines } = cleanRequest({ ...request, confirmFirst: request.confirmFirst === true || allowNoMethod }, engine.PAYMENT_METHODS);
-    const confirmFirst = source === 'customer' && request.confirmFirst === true;
+    const { rid, table, lines, caps, sessionId } = cleanRequest({
+      ...request, confirmFirst: request.confirmFirst === true || allowNoMethod, sessionId: source === 'customer' ? request.sessionId : null,
+    }, engine.PAYMENT_METHODS);
+    const onTab = sessionId != null;
+    const confirmFirst = source === 'customer' && !onTab && request.confirmFirst === true;
     if (source === 'customer') await limitDinerOrders(rid, table, phone);
-    const method = engine.PAYMENT_METHODS.includes(request.paymentMethod) ? request.paymentMethod : null;
+    const method = !onTab && engine.PAYMENT_METHODS.includes(request.paymentMethod) ? request.paymentMethod : null;
     const t = now();
 
     const rest = db.collection('Restaurant').doc(rid);
-    const [restSnap, billingSnap, discountsSnap, ...menuSnaps] = await db.getAll(
+    const dishLines = lines.filter((l) => l.kind !== 'combo');
+    const comboLines = lines.filter((l) => l.kind === 'combo');
+    const comboIds = [...new Set(comboLines.map((l) => l.id))];
+    const [restSnap, billingSnap, discountsSnap, diningSnap, ...docSnaps] = await db.getAll(
       rest,
       rest.collection('settings').doc('billing'),
       rest.collection('settings').doc('discounts'),
-      ...lines.map((l) => rest.collection('menu').doc(l.id)),
+      rest.collection('settings').doc('dining'),
+      ...dishLines.map((l) => rest.collection('menu').doc(l.id)),
+      ...comboIds.map((id) => rest.collection('combos').doc(id)),
     );
+    const menuSnaps = docSnaps.slice(0, dishLines.length);
+    const comboSnaps = docSnaps.slice(dishLines.length);
     if (!restSnap.exists) throw new OrderError('not-found', 'Unknown restaurant.');
     const r = restSnap.data() || {};
     if (String(r.status || 'Active') === 'Off' || r.acceptingOrders === false) {
       throw new OrderError('failed-precondition', 'The restaurant is not taking orders right now.');
     }
 
+    // Post-paid tables (tabs.js): the server decides the table's mode. An app
+    // that does not know tabs, or an order without the tab, is refused at a
+    // post-paid table; a tab order when post-paid is off is refused too.
+    const dining = tabs.readDining(diningSnap.exists ? diningSnap.data() : null);
+    if (source === 'customer') {
+      if (onTab && !caps.includes('tabs')) throw new OrderError('failed-precondition', 'Please refresh the app to order at this table.');
+      if (onTab && !dining.postpaidAllowed) throw new OrderError('failed-precondition', 'Pay-later is off at this restaurant now. Please refresh the app.');
+      if (!onTab && tabs.tableMode(dining, table) === 'postpaid') throw new OrderError('failed-precondition', 'Please refresh the app to order at this table.');
+    }
+
     // Real offers are charged only while the restaurant has them on (default on).
-    const realOffersEnabled = !(discountsSnap.exists && discountsSnap.data().realOffersEnabled === false);
-    const priced = lines.map((line, i) => {
+    const discounts = discountsSnap.exists ? discountsSnap.data() || {} : {};
+    const realOffersEnabled = discounts.realOffersEnabled !== false;
+    const combosById = comboLines.length
+      ? await loadCombos({ rest, comboIds, comboSnaps, comboLines, discounts, caps })
+      : null;
+    const pricedDishes = dishLines.map((line, i) => {
       const snap = menuSnaps[i];
       if (!snap.exists) throw new OrderError('failed-precondition', 'A dish in your cart is no longer on the menu.');
       const item = snap.data() || {};
@@ -202,22 +334,31 @@ function createOrderService({
         extraCharges: Array.isArray(item.extraCharges) ? item.extraCharges : [],
       };
     });
+    const pricedCombos = comboLines.map((line) => priceComboLine(line, combosById, realOffersEnabled));
+    // Lines keep the order the diner put them in.
+    const queue = { combo: [...pricedCombos], dish: [...pricedDishes] };
+    const priced = lines.map((line) => queue[line.kind === 'combo' ? 'combo' : 'dish'].shift());
+    const comboSavings = round2(pricedCombos.reduce((s, l) => s + l.combo.discountUnit * l.quantity, 0));
 
     const config = engine.normalizeBillingConfig(billingSnap.exists ? billingSnap.data() : engine.DEFAULT_BILLING_CONFIG);
     const bill = engine.computeBill(priced, config, { paymentMethod: method, source });
     const taxes = round2(bill.total - bill.itemsSubtotal);
     // Diners confirm Cash/Card with a counter code; staff mark their own orders paid.
-    const verificationCode = source === 'customer' && (method === 'Cash' || method === 'Card') ? randomCode() : null;
+    const verificationCode = source === 'customer' && !onTab && (method === 'Cash' || method === 'Card') ? randomCode() : null;
     const { key: dateKey, iso } = dateKeyIST(t);
     const createdAt = new Date(t).toISOString();
 
     const counterRef = rest.collection('dailyOrderCounters').doc(dateKey);
     const customerRef = rest.collection('customers').doc(phone);
+    const sessionRef = onTab ? rest.collection('tableSessions').doc(sessionId) : null;
 
     const order = await db.runTransaction(async (tx) => {
-      const [counterSnap, customerSnap] = await Promise.all([tx.get(counterRef), tx.get(customerRef)]);
+      const [counterSnap, customerSnap, sessionSnap] = await Promise.all([
+        tx.get(counterRef), tx.get(customerRef), sessionRef ? tx.get(sessionRef) : null,
+      ]);
       const seq = (counterSnap.exists ? Number(counterSnap.data().count) || 0 : 0) + 1;
       const id = `ORD-${dateKey}${seq}`;
+      const tab = onTab ? tabRound(sessionSnap, phone, bill, dining) : null;
       const saved = {
         id,
         items: priced.map(itemForOrder),
@@ -229,15 +370,23 @@ function createOrderService({
         bill: billRecord(bill),
         paymentMethod: method || '',
         status: 'Pending',
-        tableNo: table,
+        tableNo: tab ? tab.tableNo : table,
         time: createdAt,
         createdAt,
         createdAtMs: t,
-        paymentStatus: 'unpaid',
+        paymentStatus: tab ? 'on_tab' : 'unpaid',
+        ...(tab ? {
+          payTiming: 'postpaid',
+          sessionId,
+          round: tab.round,
+          orderedByName: tab.orderedByName,
+          ...(tab.hold ? { tabHold: tab.hold } : {}),
+        } : {}),
         verificationCode: null,
         ...(verificationCode ? { counterCode: 'server' } : {}),
         OnlinePayMethod: '',
         placedBy: 'server',
+        ...(pricedCombos.length ? { comboSavings } : {}),
         ...(confirmFirst ? { awaitingConfirmation: true } : {}),
         ...(source === 'staff' ? {
           isManualOrder: true,
@@ -261,9 +410,47 @@ function createOrderService({
         ...saved, phone, source, copiedFrom: 'placeOrder', ...(customerNames.length ? { customerNames: customerNames.slice(-5) } : {}),
       });
       if (verificationCode) tx.set(rest.collection('counterCodes').doc(id), codeRecord(verificationCode, phone, t));
+      if (tab) {
+        // The tab's totals move in the same transaction as the round.
+        const s = sessionSnap.data();
+        tx.update(sessionRef, {
+          rounds: tab.round,
+          openAmount: round2((Number(s.openAmount) || 0) + bill.itemsSubtotal),
+          orderIds: [...(Array.isArray(s.orderIds) ? s.orderIds : []), id],
+          heldOrderIds: tab.hold ? [...(Array.isArray(s.heldOrderIds) ? s.heldOrderIds : []), id] : (s.heldOrderIds || []),
+          lastActivityAtMs: t,
+          ...(tab.hold ? { alert: tab.hold === 'first_order' ? 'first_order' : 'over_limit' } : {}),
+        });
+        tx.set(sessionRef.collection('events').doc(), {
+          type: 'round', by: phone, at: createdAt, atMs: t, orderId: id, round: tab.round, amount: bill.itemsSubtotal, hold: tab.hold || null,
+        });
+      }
       return saved;
     });
     return { order };
+  }
+
+  /**
+   * Inside placeOrder's transaction: may this diner add a round to this tab?
+   * The first round waits for staff when the tab is not approved yet; a round
+   * that takes the tab over maxOpenAmount (items at their saved prices, combos
+   * at the combo price) waits for approveRound.
+   */
+  function tabRound(snap, phone, bill, dining) {
+    if (!snap || !snap.exists) throw new OrderError('failed-precondition', 'Your table tab has closed. Please scan the code on your table again.');
+    const s = snap.data();
+    if (!(Array.isArray(s.members) ? s.members : []).includes(phone)) throw new OrderError('permission-denied', 'You are not on this table\'s tab. Please scan the code on your table.');
+    if (s.status === 'billed') throw new OrderError('failed-precondition', 'Your bill is ready, so the tab is closed for new orders. Please ask the staff.');
+    if (!tabs.ORDERING.includes(s.status)) throw new OrderError('failed-precondition', 'Your table tab has closed. Please scan the code on your table again.');
+    const limit = Number(dining.postpaid.maxOpenAmount) || 0;
+    const over = limit > 0 && (Number(s.openAmount) || 0) + bill.itemsSubtotal > limit;
+    const hold = s.approved !== true ? 'first_order' : (over ? 'over_limit' : null);
+    return {
+      tableNo: String(s.tableNo || ''),
+      round: (Number(s.rounds) || 0) + 1,
+      orderedByName: String((s.memberNames || {})[phone] || 'Guest'),
+      hold,
+    };
   }
 
   /**
@@ -329,6 +516,7 @@ function createOrderService({
       const found = await readServerOrder(tx, rest, phone, id);
       if (!found) throw new OrderError('not-found', 'We could not find that order.');
       if (found.notServer) throw new OrderError('failed-precondition', 'This order was not priced by the server.');
+      if (found.order.paymentStatus === 'on_tab') throw new OrderError('failed-precondition', 'This order is on your table tab. Pay for it with the tab\'s bill.');
       if (String(found.order.paymentStatus || 'unpaid') !== 'unpaid') throw new OrderError('failed-precondition', 'This order is already paid.');
       if (String(found.order.status || '') === 'Cancelled') throw new OrderError('failed-precondition', 'This order was cancelled.');
       const bill = engine.computeBill(found.order.items || [], config, { paymentMethod, source: 'customer' });
@@ -436,7 +624,10 @@ function createOrderService({
     const cancelled = await db.runTransaction(async (tx) => {
       const customerSnap = await tx.get(customerRef);
       const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
-      const isTarget = (o) => String(o?.paymentStatus || 'unpaid') === 'unpaid' && o?.placedBy === 'server'
+      // Never a round on a table tab (paymentStatus 'on_tab', sessionId): it is
+      // paid with the tab's bill, and only staff take it off the tab.
+      const onTab = (o) => o?.paymentStatus === 'on_tab' || Boolean(o?.sessionId);
+      const isTarget = (o) => !onTab(o) && String(o?.paymentStatus || 'unpaid') === 'unpaid' && o?.placedBy === 'server'
         && (only == null || String(o.id) === only);
       const targets = pastOrders.filter(isTarget);
       if (!targets.length) return { done: [], kept: [] };
@@ -447,7 +638,7 @@ function createOrderService({
       const kept = [];
       orderSnaps.forEach((snap, i) => {
         // Only if the real record agrees it is unpaid and theirs.
-        if (snap.exists && (snap.data().phone !== phone || String(snap.data().paymentStatus || 'unpaid') !== 'unpaid')) return;
+        if (snap.exists && (snap.data().phone !== phone || onTab(snap.data()) || String(snap.data().paymentStatus || 'unpaid') !== 'unpaid')) return;
         // An online payment may already be in progress for it (the Razorpay
         // order exists): keep it, so it can never end up paid AND cancelled.
         if (snap.exists && snap.data().razorpayOrderId) { kept.push(String(targets[i].id)); return; }
@@ -491,6 +682,7 @@ function createOrderService({
       const invoice = await prepareInvoice(tx, rest, config, engine, t);
       const state = String(order.paymentStatus || 'unpaid');
       if (state === 'paid') return { order };
+      if (state === 'on_tab' || order.sessionId) return { error: 'on-tab' };
       if (state !== 'unpaid') return { error: 'not-unpaid' };
       if (String(order.status || '') === 'Cancelled') return { error: 'cancelled' };
 
@@ -538,6 +730,7 @@ function createOrderService({
       }
       case 'not-found': throw new OrderError('not-found', 'We could not find that order.');
       case 'cancelled': throw new OrderError('failed-precondition', 'This order was cancelled.');
+      case 'on-tab': throw new OrderError('failed-precondition', 'This order is on a table tab. Settle it from the tab.');
       default: throw new OrderError('failed-precondition', 'This order cannot be marked paid (a refund is due on it).');
     }
   }
@@ -550,6 +743,8 @@ function createOrderService({
    */
   async function recordPosDues({ rid, orderId, after }) {
     if (!after || after.source !== 'pos') return { written: false, reason: 'not-pos' };
+    // A round on a table tab: its dues are written once for the tab's bill.
+    if (after.sessionId) return { written: false, reason: 'tab' };
     if (String(after.paymentStatus || '').toLowerCase() !== 'paid') return { written: false, reason: 'not-paid' };
     const rest = db.collection('Restaurant').doc(rid);
     const billingSnap = await rest.collection('settings').doc('billing').get();

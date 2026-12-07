@@ -27,6 +27,7 @@ import ExtraChargesEditor from "../components/BillingSettings/ExtraChargesEditor
 import { cleanExtraCharges } from "../components/BillingSettings/billingSettingsModel";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { ShownDiscountField, RealOfferField } from "../components/DishPriceOffers/DishPriceOffers";
+import ComboEditor from "../components/ComboEditor/ComboEditor";
 // Placeholder images for the item images (use actual image paths or URLs)
 const imageBase64 = {
   biryani: "/images/placeholder.jpg", // Replace with actual image path
@@ -92,6 +93,8 @@ const MenuPage = () => {
   const navigate = useNavigate();
   const { addActivity } = useNotification();
   const [menuItems, setMenuItems] = useState([]);
+  // "dishes" (the menu table) or "combos" (ComboEditor).
+  const [menuView, setMenuView] = useState("dishes");
   const [isAdding, setIsAdding] = useState(false);
   const [editingIndex, setEditingIndex] = useState(null); // single-row edit index (null = none)
   const [editedItems, setEditedItems] = useState([]);
@@ -1065,6 +1068,32 @@ const MenuPage = () => {
         </div>
       )}
 
+      <div className="menu-view-tabs" role="tablist" aria-label="Menu sections">
+        <button
+          type="button"
+          role="tab"
+          className="btn-primary"
+          aria-selected={menuView === "dishes"}
+          onClick={() => setMenuView("dishes")}
+        >
+          Dishes
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="btn-primary"
+          aria-selected={menuView === "combos"}
+          onClick={() => setMenuView("combos")}
+          disabled={isEditingMenu}
+        >
+          Combos
+        </button>
+      </div>
+
+      {menuView === "combos" ? (
+        <ComboEditor menuItems={menuItems} />
+      ) : (
+      <>
       {isEditingMenu && (
         <section className="menu-editor-panel" aria-label={editModeLabel}>
           <div className="menu-editor-header">
@@ -1660,6 +1689,8 @@ const MenuPage = () => {
           </div>
         </div>
       </div>
+      </>
+      )}
 
       {showAllVegConfirm && (
         <div

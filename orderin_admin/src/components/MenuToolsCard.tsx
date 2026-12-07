@@ -4,6 +4,8 @@ import { db } from '../config/firebase';
 import { downloadText } from '../lib/platformDues';
 import { MENU_CSV_TEMPLATE, parseMenuCsv, type MenuImportResult } from '../lib/menuImport';
 import { printQrSheet, validateQrRequest } from '../lib/tableQr';
+import { getTableQrKeys } from '../lib/onlinePayment';
+import { app } from '../config/firebase';
 
 /** Table QR codes (PDF) and menu import from CSV, per restaurant (TODO F10). */
 export function MenuToolsCard({ restaurantId }: { restaurantId: string }) {
@@ -11,6 +13,8 @@ export function MenuToolsCard({ restaurantId }: { restaurantId: string }) {
   const [name, setName] = useState('');
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(10);
+  // Pay-later tables: put each table's key in its QR code.
+  const [withKeys, setWithKeys] = useState(false);
   const [preview, setPreview] = useState<MenuImportResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -26,7 +30,16 @@ export function MenuToolsCard({ restaurantId }: { restaurantId: string }) {
     if (error) { setMessage({ tone: 'error', text: error }); return; }
     setMessage(null);
     await setDoc(doc(db, 'Restaurant', restaurantId), { dinerSiteUrl: siteUrl.trim() }, { merge: true });
-    await printQrSheet({ siteUrl: siteUrl.trim(), from, to, restaurantName: name });
+    let keys: Record<string, string> | undefined;
+    if (withKeys) {
+      try {
+        keys = await getTableQrKeys(app, restaurantId, Array.from({ length: to - from + 1 }, (_, i) => String(from + i)));
+      } catch (err) {
+        setMessage({ tone: 'error', text: `Couldn't get the table keys: ${(err as Error).message}` });
+        return;
+      }
+    }
+    await printQrSheet({ siteUrl: siteUrl.trim(), from, to, restaurantName: name, keys });
   };
 
   const readFile = async (file: File | undefined) => {
@@ -73,6 +86,10 @@ export function MenuToolsCard({ restaurantId }: { restaurantId: string }) {
         </label>
         <label style={field}>To table
           <input style={{ ...input, width: 90 }} type="number" min={1} value={to} onChange={(e) => setTo(Number(e.target.value))} />
+        </label>
+        <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', color: '#e2e8f0' }}>
+          <input type="checkbox" checked={withKeys} onChange={(e) => setWithKeys(e.target.checked)} />
+          Pay-later tables (add table keys)
         </label>
         <button type="button" className="btn-primary" onClick={() => void printQr()}>Print QR codes (PDF)</button>
       </div>

@@ -145,3 +145,55 @@ test('the restaurant\'s signed-in staff (staffSignIn) can work service requests 
   // Staff still cannot change a server order's money fields (they use markOrderPaid).
   await rut.assertFails(staff.doc(`Restaurant/${R}/orders/SRV`).update({ paymentStatus: 'paid' }));
 });
+
+test('combos: public to read; anonymous staff and diners cannot write', { skip }, async () => {
+  const combo = { name: 'Party', active: true, slots: [{ id: 'a', type: 'fixed', itemId: 'x', quantity: 2 }], discount: { type: 'flat', value: 137 } };
+  const ref = `Restaurant/${R}/combos/party`;
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(ref).set(combo));
+  for (const db of [anon(), nobody(), diner('+919800000001')]) {
+    await rut.assertSucceeds(db.doc(ref).get());
+    await rut.assertFails(db.doc(ref).set(combo));
+    await rut.assertFails(db.doc(ref).update({ discount: { type: 'flat', value: 1 } }));
+    await rut.assertFails(db.doc(ref).delete());
+    await rut.assertFails(db.doc(`Restaurant/${R}/combos/new`).set(combo));
+  }
+  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
+  await rut.assertSucceeds(admin.doc(ref).update({ name: 'Renamed' }));
+  await rut.assertFails(admin.doc(ref).update({ discount: { type: 'percent', value: 95 } }));
+});
+
+test('post-paid tabs are locked: no browser writes, no public read', { skip }, async () => {
+  const P = '+919800000001';
+  const tab = `Restaurant/${R}/tableSessions/TS-1`;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(tab).set({ tableNo: '1', status: 'open', members: [P] });
+    await db.doc(`${tab}/bills/B1`).set({ total: 100 });
+    await db.doc(`Restaurant/${R}/tableKeys/1`).set({ key: 'k' });
+    await db.doc(`Restaurant/${R}/orders/TAB1`).set({ placedBy: 'server', sessionId: 'TS-1', paymentStatus: 'on_tab', items: [{ price: 699 }] });
+  });
+  const staff = env.authenticatedContext('staff_r1', { staff: true, rid: R }).firestore();
+  // Members and signed-in staff read; anonymous staff, other diners and nobody do not.
+  await rut.assertSucceeds(diner(P).doc(tab).get());
+  await rut.assertSucceeds(diner(P).doc(`${tab}/bills/B1`).get());
+  await rut.assertSucceeds(staff.doc(tab).get());
+  await rut.assertSucceeds(staff.doc(`Restaurant/${R}/tableKeys/1`).get());
+  for (const db of [anon(), nobody(), diner('+919800000009')]) {
+    await rut.assertFails(db.doc(tab).get());
+    await rut.assertFails(db.doc(`Restaurant/${R}/tableKeys/1`).get());
+  }
+  await rut.assertFails(diner(P).doc(`Restaurant/${R}/tableKeys/1`).get());
+  for (const db of [anon(), diner(P), staff]) {
+    await rut.assertFails(db.doc(tab).update({ status: 'paid' }));
+    await rut.assertFails(db.doc(`${tab}/bills/B1`).set({ total: 1 }));
+    await rut.assertFails(db.doc(`Restaurant/${R}/tableKeys/1`).set({ key: 'mine' }));
+    // A tab round's lines and tab fields are the server's.
+    await rut.assertFails(db.doc(`Restaurant/${R}/orders/TAB1`).update({ items: [{ price: 1 }] }));
+    await rut.assertFails(db.doc(`Restaurant/${R}/orders/TAB1`).update({ sessionId: null }));
+  }
+  await rut.assertSucceeds(anon().doc(`Restaurant/${R}/orders/TAB1`).update({ status: 'Preparing' }));
+  // Only an admin allows post-paid tables.
+  await rut.assertFails(anon().doc(`Restaurant/${R}/settings/dining`).set({ postpaidAllowed: true }));
+  await rut.assertSucceeds(anon().doc(`Restaurant/${R}/settings/dining`).set({ mode: 'postpaid' }));
+  await rut.assertFails(anon().doc(`Restaurant/${R}/settings/dining`).update({ postpaidAllowed: true }));
+});

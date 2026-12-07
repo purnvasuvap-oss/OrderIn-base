@@ -12,6 +12,7 @@ import {
   isOrderDelivered,
   isOrderWithinLast24Hours,
   normalizeOrderStatus,
+  tabTag,
 } from "../services/orderService";
 
 import TotalOrdersIcon from "./landingpage/Total_orders.svg";
@@ -30,6 +31,20 @@ import { printKot } from "../utils/kot";
 import MarkPaidButton from "../components/MarkPaidButton/MarkPaidButton";
 import useRestaurantName from "../hooks/useRestaurantName";
 import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
+
+/** The dishes inside a combo line, indented under it (no prices). */
+export function ComboSubItems({ item }) {
+  const subs = item?.kind === "combo" && Array.isArray(item.combo?.items) ? item.combo.items : [];
+  if (!subs.length) return null;
+  return (
+    <ul className="combo-subitems" aria-label={`In ${item.name}`} style={{ listStyle: "none", margin: "2px 0 0", padding: "0 0 0 22px", fontSize: "0.85em", opacity: 0.85 }}>
+      {subs.map((sub, i) => {
+        const opts = Array.isArray(sub.selectedOptions) ? sub.selectedOptions.map((o) => o.label).filter(Boolean) : [];
+        return <li key={i}>{Number(sub.quantity) || 1}× {sub.name}{opts.length ? ` (${opts.join(", ")})` : ""}</li>;
+      })}
+    </ul>
+  );
+}
 
 /**
  * Status control — two behaviours, unified into one component (ported
@@ -269,6 +284,9 @@ function Orders() {
         const paymentStatus = String(o.paymentStatus || "").toLowerCase();
         const orderStatus = String(o.status || "").toLowerCase().trim();
         if (rejectedStatuses.has(orderStatus)) return false;
+        // A round on a pay-later table tab is paid at the end: it goes to the
+        // kitchen now, once staff approved it (held rounds are in Approvals).
+        if (paymentStatus === "on_tab") return !o.tabHold;
         return paymentStatus === "paid" || paymentStatus === "manual";
       });
       setOrders(displayOrders);
@@ -550,6 +568,7 @@ function Orders() {
                     <div className="cust-meta">
                       {o.isAggregator ? <>Delivery · <b>{o.platformLabel}</b></> : <>Table <b>{o.tableNumber}</b></>} · {o.phoneNumber}
                     </div>
+                    {tabTag(o) && <div className="order-tab-tag">{tabTag(o)}</div>}
                   </div>
 
                   <div className="cell">
@@ -578,6 +597,7 @@ function Orders() {
                               <span className="q">{it.quantity || 1}×</span>
                               <span className="nm">{it.name}</span>
                               {it.instructions && <span className="ins">— {it.instructions}</span>}
+                              <ComboSubItems item={it} />
                             </div>
                           ))}
                       </div>
@@ -651,12 +671,14 @@ function Orders() {
                           <div className="ocard-meta">
                             {o.isAggregator ? `Delivery · ${o.platformLabel}` : `Table ${o.tableNumber}`} · {o.phoneNumber}
                           </div>
+                          {tabTag(o) && <div className="order-tab-tag">{tabTag(o)}</div>}
                           <div className="ocard-items">
                             {Array.isArray(o.items) &&
                               o.items.slice(0, 4).map((it, i) => (
                                 <div key={i}>
                                   <span className="q">{it.quantity || 1}×</span> {it.name}
                                   {it.instructions && <span className="cins"> — {it.instructions}</span>}
+                                  <ComboSubItems item={it} />
                                 </div>
                               ))}
                             {Array.isArray(o.items) && o.items.length > 4 && (

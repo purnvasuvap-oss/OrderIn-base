@@ -58,6 +58,23 @@ describe('PaymentHubPage', () => {
     expect(document.body.textContent).not.toMatch(/HDFC|123456/);
   });
 
+  it('shows a table tab bill (billId) with its bill lines', () => {
+    const lines = [
+      { code: 'items', label: 'Items subtotal', amount: 1000 },
+      { code: 'charge:svc', label: 'Service charge', amount: 20 },
+      { code: 'platform_fee', label: 'Platform charge', amount: 50 },
+      { code: 'platform_fee_tax', label: 'GST 18% on Platform charge', amount: 9 },
+      { code: 'total', label: 'Total', amount: 1079 },
+    ];
+    searchString = `rid=r1&sessionId=TS-1&billId=TS-1-B1&total=1079&bill=${encodeURIComponent(JSON.stringify(lines))}`;
+    render(<PaymentHubPage />);
+    expect(screen.getByText('Table bill')).toBeInTheDocument();
+    expect(screen.getByText('TS-1-B1')).toBeInTheDocument();
+    expect(screen.getByText('Service charge')).toBeInTheDocument();
+    expect(screen.getByText('GST 18% on Platform charge')).toBeInTheDocument();
+    expect(screen.queryByText('No Order ID')).not.toBeInTheDocument();
+  });
+
   it('falls back to the store restaurant when the rid param is set', () => {
     searchString = 'rid=r1';
     // Return a stable reference — the page has an effect keyed on the restaurant object.

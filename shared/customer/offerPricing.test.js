@@ -12,8 +12,10 @@ describe("offerPricing", () => {
   afterEach(() => setDiscountSettings(DEFAULT_DISCOUNT_SETTINGS));
 
   it("defaults: real offers on, shown discount off (20% default once on)", () => {
-    expect(getDiscountSettings()).toEqual({ realOffersEnabled: true, shownDiscountEnabled: false, shownDiscountDefaultPercent: 20 });
+    expect(getDiscountSettings()).toEqual({ realOffersEnabled: true, shownDiscountEnabled: false, shownDiscountDefaultPercent: 20, combosEnabled: false });
     expect(setDiscountSettings({ shownDiscountDefaultPercent: 500 }).shownDiscountDefaultPercent).toBe(20);
+    expect(setDiscountSettings({ combosEnabled: true }).combosEnabled).toBe(true);
+    expect(setDiscountSettings({ combosEnabled: 'yes' }).combosEnabled).toBe(false);
   });
 
   it("shown discount off: never a made-up crossed-out price, even if a dish still has a %", () => {

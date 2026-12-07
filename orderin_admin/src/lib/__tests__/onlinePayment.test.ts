@@ -46,6 +46,18 @@ describe('online payments confirmed by the server', () => {
     await expect(createPaymentOrderOnServer(app, { rid: 'r1', orderId: 'ORD-1' })).rejects.toThrow(/Could not start/);
   });
 
+  it('pays a table tab bill with only the restaurant, tab and bill IDs', async () => {
+    reply = { razorpayOrderId: 'order_A', amount: 107900, currency: 'INR', keyId: 'rzp_test_x', restaurantName: 'T' };
+    await createPaymentOrderOnServer(app, { rid: 'r1', sessionId: 'TS-1', billId: 'TS-1-B1', orderId: 'ORD-OLD' });
+    expect(calls[0]).toEqual({ name: 'createPaymentOrder', data: { rid: 'r1', sessionId: 'TS-1', billId: 'TS-1-B1' } });
+    reply = { bill: { paymentStatus: 'paid', razorpayMethod: 'upi', razorpayStatus: 'captured', razorpayAmount: 1079, razorpayCurrency: 'INR' } };
+    const out = await confirmOnlinePaymentOnServer(app, { ...proof, orderId: undefined, sessionId: 'TS-1', billId: 'TS-1-B1' });
+    expect(calls[1].data).toEqual({
+      rid: 'r1', sessionId: 'TS-1', billId: 'TS-1-B1', razorpay_order_id: 'order_A', razorpay_payment_id: 'pay_B', razorpay_signature: 'sig',
+    });
+    expect(out.amount).toBe(107900);
+  });
+
   it('sets a payout account through the server', async () => {
     reply = { rid: 'r1', routeAccountId: 'acc_X', name: 'N' };
     await setRouteAccount(app, { rid: 'r1', routeAccountId: 'acc_X', name: 'N' });

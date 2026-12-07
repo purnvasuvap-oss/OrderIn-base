@@ -14,6 +14,17 @@ const optionText = (it) => {
     .join(', ');
 };
 
+// A combo line (Maroon): each dish in it, per combo, with its options. No prices.
+const comboRows = (it) => {
+  const subs = it?.kind === 'combo' && Array.isArray(it.combo?.items) ? it.combo.items : [];
+  return subs
+    .map((sub) => {
+      const opts = optionText(sub);
+      return `<div class="s">${esc(Number(sub.quantity) || 1)} × ${esc(sub.name)}${opts ? ` (${esc(opts)})` : ''}</div>`;
+    })
+    .join('');
+};
+
 const timeText = (order, now) => {
   const raw = order.createdAtMs || order.createdAt || order.timestamp || order.time;
   const d = raw && !Number.isNaN(new Date(raw).getTime()) ? new Date(raw) : now;
@@ -28,7 +39,7 @@ export function kotHtml(order, { restaurantName = '', now = new Date() } = {}) {
       const opts = optionText(it);
       return `<tr><td class="q">${esc(it.quantity || it.qty || 1)}×</td><td><div class="n">${esc(it.name)}</div>${
         opts ? `<div class="o">${esc(opts)}</div>` : ''
-      }${it.instructions ? `<div class="i">Note: ${esc(it.instructions)}</div>` : ''}</td></tr>`;
+      }${comboRows(it)}${it.instructions ? `<div class="i">Note: ${esc(it.instructions)}</div>` : ''}</td></tr>`;
     })
     .join('');
   const table = order?.tableNo || order?.tableNumber;
@@ -46,6 +57,7 @@ export function kotHtml(order, { restaurantName = '', now = new Date() } = {}) {
   .q { width: 34px; font-weight: 700; }
   .n { font-weight: 700; }
   .o, .i { font-size: 12px; }
+  .s { font-size: 13px; padding-left: 8px; }
   .i { font-style: italic; }
   .f { font-size: 11px; text-align: center; margin-top: 6px; }
 </style></head><body>

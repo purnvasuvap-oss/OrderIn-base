@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import PayLaterTabs from "../components/TableTabs/PayLaterTabs";
 import { ChevronLeft, Plus, Search, Pencil, X, Trash2 } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
@@ -817,6 +818,9 @@ function TableManagement() {
           <ChevronLeft size={16} /> Back to Dashboard
         </button>
       </div>
+
+      {/* Pay-later tables: board, approvals, dining mode (server mode only). */}
+      <PayLaterTabs tables={rawTables} />
 
       <div className="tm-stats">
         {statCards.map((s) => (

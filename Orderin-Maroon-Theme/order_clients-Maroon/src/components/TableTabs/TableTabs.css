@@ -1,0 +1,37 @@
+.ttabs { margin: 18px 0; padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06); }
+.ttabs h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.ttabs__views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ttabs__views button { padding: 6px 12px; border-radius: 999px; border: 1px solid #d9c6c6; background: #fff; cursor: pointer; font: inherit; }
+.ttabs__views button[aria-selected='true'] { background: #7a1f2b; color: #fff; border-color: #7a1f2b; }
+.ttabs__note { margin: 0 0 10px; font-size: 0.9rem; color: #6b5b5b; }
+.ttabs__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ttabs__tile { text-align: left; padding: 10px; border-radius: 12px; border: 1px solid #e3d5d5; background: #faf7f7; cursor: pointer; font: inherit; display: grid; gap: 2px; }
+.ttabs__tile strong { font-size: 1rem; }
+.ttabs__tile.is-open { background: #eef7ff; border-color: #9cc7f0; }
+.ttabs__tile.is-bill { background: #fff6e0; border-color: #f0c869; }
+.ttabs__tile.is-alert { background: #fdecec; border-color: #e59b9b; }
+.ttabs__tile.is-paid { background: #e8f6ec; border-color: #9fd3ae; }
+.ttabs__state { font-size: 0.8rem; font-weight: 700; }
+.ttabs__meta { font-size: 0.8rem; color: #6b5b5b; }
+.ttabs__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ttabs__list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e3d5d5; border-radius: 10px; }
+.ttabs__btn { padding: 6px 12px; border-radius: 10px; border: 0; background: #7a1f2b; color: #fff; cursor: pointer; font: inherit; }
+.ttabs__btn.is-quiet { background: #fff; color: #7a1f2b; border: 1px solid #d9c6c6; }
+.ttabs__btn.is-danger { background: #b42318; }
+.ttabs__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ttabs__problem { color: #9b1c1c; background: #fdecec; padding: 8px 10px; border-radius: 8px; margin: 8px 0; }
+.ttabs__ok { color: #1f7a3a; margin: 8px 0; }
+.ttabs-detail__backdrop { position: fixed; inset: 0; z-index: 1500; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ttabs-detail { width: 100%; max-width: 620px; max-height: 90vh; overflow: auto; background: #fff; border-radius: 16px; padding: 16px; }
+.ttabs-detail__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ttabs-round { border: 1px solid #e3d5d5; border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+.ttabs-round__head { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+.ttabs-round ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.ttabs-round li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ttabs-round li.is-void { text-decoration: line-through; opacity: 0.5; }
+.ttabs-round .combo-sub { font-size: 0.8rem; color: #6b5b5b; padding-left: 10px; }
+.ttabs-detail__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ttabs-dining { display: grid; gap: 10px; max-width: 520px; }
+.ttabs-dining label { display: grid; gap: 4px; font-size: 0.9rem; }
+.ttabs-dining input, .ttabs-dining select { padding: 6px 8px; border: 1px solid #c9b8b8; border-radius: 8px; font: inherit; }
+.ttabs-dining__tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }

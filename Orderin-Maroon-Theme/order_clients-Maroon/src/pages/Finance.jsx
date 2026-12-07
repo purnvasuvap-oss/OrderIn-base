@@ -505,7 +505,7 @@ function App() {
       {activeTab === "CHARGES & TAXES" && (
         <>
           <BillingSettings />
-          <DiscountSettings />
+          <DiscountSettings showCombos />
         </>
       )}
 

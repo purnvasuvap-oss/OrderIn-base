@@ -20,9 +20,9 @@ beforeEach(() => { state.data = null; setDoc.mockClear(); });
 
 describe('discount settings', () => {
   it('defaults: real offers on, shown discount off, 20%', () => {
-    expect(readDiscountSettings({})).toEqual({ realOffersEnabled: true, shownDiscountEnabled: false, shownDiscountDefaultPercent: 20 });
-    expect(readDiscountSettings({ realOffersEnabled: false, shownDiscountEnabled: true, shownDiscountDefaultPercent: 35 }))
-      .toEqual({ realOffersEnabled: false, shownDiscountEnabled: true, shownDiscountDefaultPercent: 35 });
+    expect(readDiscountSettings({})).toEqual({ realOffersEnabled: true, shownDiscountEnabled: false, shownDiscountDefaultPercent: 20, combosEnabled: false });
+    expect(readDiscountSettings({ realOffersEnabled: false, shownDiscountEnabled: true, shownDiscountDefaultPercent: 35, combosEnabled: true }))
+      .toEqual({ realOffersEnabled: false, shownDiscountEnabled: true, shownDiscountDefaultPercent: 35, combosEnabled: true });
     expect(readDiscountSettings({ shownDiscountDefaultPercent: 500 }).shownDiscountDefaultPercent).toBe(20);
   });
 
@@ -57,5 +57,23 @@ describe('discount settings', () => {
     fireEvent.change(screen.getByLabelText(/Default % shown/), { target: { value: '99' } });
     expect(screen.getByRole('alert').textContent).toMatch(/1 to 90/);
     expect(screen.getByText('Save discounts').disabled).toBe(true);
+  });
+
+  it('without showCombos there is no combo switch and the save leaves combosEnabled alone', async () => {
+    render(<DiscountSettings />);
+    expect(screen.queryByLabelText(/Combos on the menu/)).toBeNull();
+    fireEvent.click(screen.getByText('Save discounts'));
+    await waitFor(() => expect(setDoc).toHaveBeenCalled());
+    expect('combosEnabled' in setDoc.mock.calls[0][1]).toBe(false);
+  });
+
+  it('with showCombos (Maroon) the switch saves combosEnabled', async () => {
+    render(<DiscountSettings showCombos />);
+    const combos = screen.getByLabelText(/Combos on the menu/);
+    expect(combos.checked).toBe(false);
+    fireEvent.click(combos);
+    fireEvent.click(screen.getByText('Save discounts'));
+    await waitFor(() => expect(setDoc).toHaveBeenCalled());
+    expect(setDoc.mock.calls[0][1]).toMatchObject({ combosEnabled: true });
   });
 });

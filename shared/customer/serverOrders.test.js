@@ -8,7 +8,7 @@ vi.mock("firebase/functions", () => ({
   httpsCallableFromURL: vi.fn(),
 }));
 
-const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, confirmCounterCodeOnServer, cancelUnpaidOrdersOnServer, rememberServerOrder } = await import("./serverOrders.js");
+const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, confirmCounterCodeOnServer, cancelUnpaidOrdersOnServer, rememberServerOrder, callOrderFunction } = await import("./serverOrders.js");
 
 describe("server orders", () => {
   beforeEach(() => { calls.length = 0; sessionStorage.clear(); localStorage.clear(); });
@@ -22,6 +22,38 @@ describe("server orders", () => {
       selectedOptions: [{ group: "Size", label: "Large", price: 20 }] }]);
     expect(items).toEqual([{ id: "dosa", quantity: 2, instructions: "crispy", selectedOptions: [{ group: "Size", label: "Large" }] }]);
     expect(JSON.stringify(items)).not.toMatch(/price/i);
+  });
+
+  it("a combo line sends the combo and the picks, never a price", () => {
+    const items = cartToOrderItems([{
+      kind: "combo", id: "party", comboId: "party", cartKey: "combo:party:x", name: "Party Combo", price: 699, effectivePrice: 699,
+      quantity: 2, instructions: "", combo: { originalUnit: 836, discountUnit: 137 },
+      picks: [{ slotId: "drinks", itemId: "coke", selectedOptions: [{ group: "Ice", label: "No ice", price: 5 }] }],
+    }]);
+    expect(items).toEqual([{
+      kind: "combo", id: "party", quantity: 2, instructions: "",
+      picks: [{ slotId: "drinks", itemId: "coke", selectedOptions: [{ group: "Ice", label: "No ice" }] }],
+    }]);
+    expect(JSON.stringify(items)).not.toMatch(/price|836|137|699/i);
+  });
+
+  it("sends clientCaps only when the app gives them", async () => {
+    reply = { order: { id: "ORD-1" } };
+    await placeOrderOnServer({ app: {}, rid: "r1", cartItems: [], paymentMethod: "Online", clientCaps: ["combos"] });
+    expect(calls[0].data.clientCaps).toEqual(["combos"]);
+    await placeOrderOnServer({ app: {}, rid: "r1", cartItems: [], paymentMethod: "Online" });
+    expect("clientCaps" in calls[1].data).toBe(false);
+  });
+
+  it("a round on a table tab sends the tab and no payment method", async () => {
+    reply = { order: { id: "ORD-1", paymentStatus: "on_tab" } };
+    await placeOrderOnServer({ app: {}, rid: "r1", cartItems: [{ id: "dosa", quantity: 1 }], tableNo: "5", sessionId: "TS-5", clientCaps: ["combos", "tabs"] });
+    expect(calls[0].data).toMatchObject({ rid: "r1", sessionId: "TS-5", paymentMethod: "", clientCaps: ["combos", "tabs"] });
+    await placeOrderOnServer({ app: {}, rid: "r1", cartItems: [{ id: "dosa", quantity: 1 }], paymentMethod: "Cash" });
+    expect("sessionId" in calls[1].data).toBe(false);
+    reply = { status: "bill_requested" };
+    expect(await callOrderFunction({}, "requestBill", { rid: "r1", sessionId: "TS-5" })).toEqual({ status: "bill_requested" });
+    expect(calls[2]).toEqual({ name: "requestBill", data: { rid: "r1", sessionId: "TS-5" } });
   });
 
   it("places the order and keeps the counter code", async () => {

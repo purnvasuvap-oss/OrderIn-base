@@ -21,6 +21,12 @@
  *   pay one order only, anywhere on the platform (paymentsUsed/{paymentId}).
  *   Then marks the order paid (the order record and the diner's copy).
  *
+ * A table tab's bill (post-paid, tabs.js) is paid the same way: the page
+ * sends { rid, sessionId, billId } instead of orderId. loadPayable() is the
+ * one place that turns either into the document to pay, so the amount, Route
+ * split, idempotency and refund checks are shared. A paid bill marks every
+ * round on it paid and the tab paid.
+ *
  * Nothing here trusts an amount, restaurant or phone sent by a browser.
  */
 
@@ -28,9 +34,11 @@ const crypto = require('crypto');
 const { OrderError } = require('./errors');
 const dues = require('./platformDues');
 const { prepareInvoice, readBillingConfig } = require('./invoice');
+const { createTabService, publicBill } = require('./tabs');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const RZP_ID_RE = /^(order|pay)_[A-Za-z0-9]{6,40}$/;
+const ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
 const ACC_RE = /^acc_[A-Za-z0-9]{6,40}$/;
 const METHOD_NAMES = { upi: 'UPI', card: 'Card', netbanking: 'Net Banking', wallet: 'Wallet', emandate: 'E-Mandate' };
 
@@ -71,16 +79,57 @@ const amountDue = (order) => {
  */
 function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSecret = () => '', razorpay, engine = null, now = () => Date.now() }) {
   const orderRef = (rid, id) => db.collection('Restaurant').doc(rid).collection('orders').doc(id);
+  const tabService = createTabService({ db, engine, now });
+
+  /**
+   * What a payment is for: one order { rid, orderId }, or a table tab's bill
+   * { rid, sessionId, billId }. Checks the IDs only.
+   */
+  function payableFor(request) {
+    const billId = request?.billId;
+    if (billId == null || billId === '') {
+      const { rid, id } = checkIds(request?.rid, request?.orderId);
+      return { rid, id, kind: 'order', ref: orderRef(rid, id), notes: { rid, orderId: id } };
+    }
+    const rid = String(request?.rid || '');
+    const sessionId = String(request?.sessionId || '');
+    const id = String(billId);
+    if (!RID_RE.test(rid) || !ID_RE.test(sessionId) || !ID_RE.test(id)) throw new OrderError('invalid-argument', 'Unknown bill.');
+    const ref = db.collection('Restaurant').doc(rid).collection('tableSessions').doc(sessionId).collection('bills').doc(id);
+    return { rid, id, sessionId, kind: 'bill', ref, notes: { rid, sessionId, billId: id } };
+  }
+  const notFound = (p) => new OrderError('not-found', p.kind === 'bill' ? 'We could not find that bill.' : 'We could not find that order.');
+  /** Only what the server itself made (orders placed by the server, bills from createBill). */
+  const serverMade = (snap) => snap.exists && snap.data().placedBy === 'server';
+  /** Cancelled order, or a bill that was replaced or written off. */
+  const isCancelled = (p, d) => (p.kind === 'bill'
+    ? ['superseded', 'walkout', 'void'].includes(String(d.status || ''))
+    : String(d.status || '') === 'Cancelled');
+  const notesMatch = (p, notes) => String(notes.rid || '') === p.rid && (p.kind === 'bill'
+    ? String(notes.billId || '') === p.id && String(notes.sessionId || '') === p.sessionId
+    : String(notes.orderId || '') === p.id && !notes.billId);
+  const usedBy = (p) => (p.kind === 'bill' ? { rid: p.rid, sessionId: p.sessionId, billId: p.id } : { rid: p.rid, orderId: p.id });
+  const usedMatches = (p, used) => used.rid === p.rid && (p.kind === 'bill' ? used.billId === p.id : used.orderId === p.id && !used.billId);
+
+  /** The ONE loader (from payableFor's result, never browser data) for createPaymentOrder, confirmOnlinePayment, settlePayment and the webhook. */
+  async function loadPayable(p) {
+    const snap = await p.ref.get();
+    if (!serverMade(snap)) throw notFound(p);
+    return { p, data: snap.data() };
+  }
 
   async function createPaymentOrder(request) {
-    const { rid, id } = checkIds(request?.rid, request?.orderId);
+    const { p, data: order } = await loadPayable(payableFor(request));
+    const { rid, id } = p;
     const rest = db.collection('Restaurant').doc(rid);
-    const [orderSnap, paySnap, restSnap] = await db.getAll(orderRef(rid, id), rest.collection('private').doc('payments'), rest);
-    if (!orderSnap.exists || orderSnap.data().placedBy !== 'server') throw new OrderError('not-found', 'We could not find that order.');
-    const order = orderSnap.data();
-    if (order.paymentStatus === 'paid') throw new OrderError('failed-precondition', 'This order is already paid.');
-    if (String(order.status || '') === 'Cancelled') throw new OrderError('failed-precondition', 'This order was cancelled.');
-    if (order.paymentMethod && order.paymentMethod !== 'Online') throw new OrderError('failed-precondition', 'This order is not set to be paid online.');
+    const [paySnap, restSnap] = await db.getAll(rest.collection('private').doc('payments'), rest);
+    if (order.paymentStatus === 'paid') throw new OrderError('failed-precondition', `This ${p.kind} is already paid.`);
+    if (isCancelled(p, order)) {
+      throw new OrderError('failed-precondition', p.kind === 'bill' ? 'This bill was replaced. Please ask for the bill again.' : 'This order was cancelled.');
+    }
+    if (p.kind === 'bill' ? order.paymentMethod !== 'Online' : (order.paymentMethod && order.paymentMethod !== 'Online')) {
+      throw new OrderError('failed-precondition', `This ${p.kind} is not set to be paid online.`);
+    }
     const amount = amountDue(order);
     if (!(amount > 0)) throw new OrderError('failed-precondition', 'This order has no amount to pay.');
     const currency = String(order.bill?.currency || 'INR').toUpperCase();
@@ -100,7 +149,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
       throw new OrderError('failed-precondition', 'Online payment is not set up for this restaurant yet. Please pay at the counter.');
     }
     const transferAmount = Math.round(Number(order.restaurantAmount ?? order.bill?.restaurantAmount) * 100);
-    if (!(transferAmount > 0) || transferAmount > amount) throw new OrderError('failed-precondition', 'This order cannot be paid online.');
+    if (!(transferAmount > 0) || transferAmount > amount) throw new OrderError('failed-precondition', `This ${p.kind} cannot be paid online.`);
 
     // Optional (admin switch, off by default): keep back platform charges the
     // restaurant still owes from cash/card orders. Never reduces the payout to
@@ -117,13 +166,13 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         currency,
         receipt: `oi_${rid.slice(-8)}_${id.slice(-16)}_${now().toString(36).slice(-6)}`.slice(0, 40),
         partial_payment: false,
-        notes: { rid, orderId: id },
+        notes: p.notes,
         transfers: [{
           account,
           amount: transferAmount - held.minor,
           currency,
-          notes: { rid, orderId: id },
-          linked_account_notes: ['rid', 'orderId'],
+          notes: p.notes,
+          linked_account_notes: Object.keys(p.notes),
           on_hold: false,
         }],
       });
@@ -138,10 +187,12 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
 
     // Two taps at once: keep whichever Razorpay order was saved first.
     const saved = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(orderRef(rid, id));
+      const snap = await tx.get(p.ref);
       const cur = snap.data() || {};
       if (cur.razorpayOrderId && cur.razorpayAmountMinor === amount) return cur.razorpayOrderId;
-      tx.set(orderRef(rid, id), {
+      tx.set(p.ref, {
+        // A tab's bill: when the payment started (tabWatcher retires it after 30 minutes).
+        ...(p.kind === 'bill' ? { razorpayStartedAtMs: now() } : {}),
         razorpayOrderId: created.id,
         razorpayAmountMinor: amount,
         razorpayCurrency: currency,
@@ -157,7 +208,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
   }
 
   async function confirmOnlinePayment(request) {
-    const { rid, id } = checkIds(request?.rid, request?.orderId);
+    const p = payableFor(request);
     const rzpOrderId = String(request?.razorpay_order_id || '');
     const paymentId = String(request?.razorpay_payment_id || '');
     const signature = String(request?.razorpay_signature || '');
@@ -169,7 +220,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     if (!secret) throw new OrderError('failed-precondition', 'Online payments are not set up on the server.');
     const expected = crypto.createHmac('sha256', secret).update(`${rzpOrderId}|${paymentId}`).digest('hex');
     if (!sameText(expected, signature)) throw new OrderError('permission-denied', 'The payment could not be verified.');
-    return settlePayment({ rid, id, rzpOrderId, paymentId });
+    return settlePayment({ p, rzpOrderId, paymentId });
   }
 
   /**
@@ -178,17 +229,17 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
    * the Razorpay order the server created for this order, its amount,
    * currency and notes, and be captured.
    */
-  async function settlePayment({ rid, id, rzpOrderId, paymentId }) {
-    const orderSnap = await orderRef(rid, id).get();
-    if (!orderSnap.exists || orderSnap.data().placedBy !== 'server') throw new OrderError('not-found', 'We could not find that order.');
-    const stored = orderSnap.data();
+  async function settlePayment({ p, rzpOrderId, paymentId }) {
+    const { data: stored } = await loadPayable(p);
+    const { rid, id } = p;
+    const what = p.kind;
     // A Razorpay order retired when the diner changed the payment method
     // (Fix 8): a genuine payment against it is recorded for a refund.
     const previous = (Array.isArray(stored.previousRazorpayOrders) ? stored.previousRazorpayOrders : [])
       .find((p) => p && p.id === rzpOrderId);
     const isCurrent = Boolean(stored.razorpayOrderId) && stored.razorpayOrderId === rzpOrderId;
     if (!isCurrent && !previous) {
-      throw new OrderError('permission-denied', 'This payment is not for this order.');
+      throw new OrderError('permission-denied', `This payment is not for this ${what}.`);
     }
 
     const payment = await razorpay.fetchPayment(paymentId);
@@ -198,8 +249,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
       && payment.order_id === rzpOrderId
       && Number(payment.amount) === (isCurrent ? stored.razorpayAmountMinor : Number(previous.amountMinor))
       && String(payment.currency || '').toUpperCase() === String(stored.razorpayCurrency || 'INR').toUpperCase()
-      && String(notes.rid || '') === rid
-      && String(notes.orderId || '') === id;
+      && notesMatch(p, notes);
     if (!genuine) throw new OrderError('permission-denied', 'The payment could not be verified.');
     if (payment.status !== 'captured') throw new OrderError('failed-precondition', 'The payment has not gone through yet. Please wait a moment and try again.');
     // Real money for this order, but not for the bill as it stands now (the
@@ -209,37 +259,40 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
 
     const usedRef = db.collection('paymentsUsed').doc(paymentId);
     const rest = db.collection('Restaurant').doc(rid);
-    const customerRef = rest.collection('customers').doc(String(stored.phone || '_'));
+    const customerRef = p.kind === 'order' ? rest.collection('customers').doc(String(stored.phone || '_')) : null;
+    const ref = p.ref;
     const t = now();
     const config = engine ? await readBillingConfig(rest, engine) : null;
 
     const outcome = await db.runTransaction(async (tx) => {
-      const [snap, usedSnap, customerSnap] = await Promise.all([tx.get(orderRef(rid, id)), tx.get(usedRef), tx.get(customerRef)]);
+      const [snap, usedSnap, customerSnap] = await Promise.all([tx.get(ref), tx.get(usedRef), customerRef ? tx.get(customerRef) : null]);
       const current = snap.data() || {};
+      // A tab's bill: the diners' copies of its rounds are marked paid too.
+      const billCustomers = p.kind === 'bill' ? await tabService.readCustomers(tx, rid, current.phones) : [];
       const settleHeldDues = await dues.readReservedDues(tx, db, { rid, orderId: id, ids: current.duesDeductedIds });
       const invoice = await prepareInvoice(tx, rest, config, engine, t);
-      if (usedSnap.exists && (usedSnap.data().rid !== rid || usedSnap.data().orderId !== id)) return { error: 'reused' };
+      if (usedSnap.exists && !usedMatches(p, usedSnap.data())) return { error: 'reused' };
       const paidAt = new Date(t).toISOString();
       if (current.paymentStatus === 'paid') {
-        if (current.razorpayPaymentId === paymentId || (usedSnap.exists && usedSnap.data().orderId === id)) {
+        if (current.razorpayPaymentId === paymentId || (usedSnap.exists && usedMatches(p, usedSnap.data()))) {
           return current.razorpayPaymentId === paymentId ? { order: current } : { error: 'paid-twice' };
         }
         // Paid at the counter (staff marked it) and then online as well:
         // record the online payment and flag it for a refund.
-        tx.set(orderRef(rid, id), {
+        tx.set(ref, {
           needsRefund: true,
           duplicatePayment: {
             razorpayPaymentId: paymentId, razorpayOrderId: rzpOrderId, amount: Number(payment.amount) / 100, at: paidAt, reason: 'paid_twice',
           },
         }, { merge: true });
-        tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt, needsRefund: true });
+        tx.set(usedRef, { ...usedBy(p), amount: Number(payment.amount), at: paidAt, needsRefund: true });
         return { error: 'paid-twice' };
       }
-      if (String(current.status || '') === 'Cancelled') {
+      if (isCancelled(p, current)) {
         // The money arrived for an order that was cancelled meanwhile. Record
         // the payment and flag it for a refund; never mark it paid.
         if (current.needsRefund && current.razorpayPaymentId === paymentId) return { error: 'cancelled' };
-        tx.set(orderRef(rid, id), {
+        tx.set(ref, {
           paymentStatus: 'refund_due',
           needsRefund: true,
           refundReason: 'paid_after_cancel',
@@ -251,14 +304,14 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
           razorpayCurrency: payment.currency || null,
           paymentReceivedAt: paidAt,
         }, { merge: true });
-        tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt, needsRefund: true });
+        tx.set(usedRef, { ...usedBy(p), amount: Number(payment.amount), at: paidAt, needsRefund: true });
         return { error: 'cancelled' };
       }
       if (!matchesBill) {
         // Genuine payment that no longer matches the bill: never mark the
         // order paid with it; record it so staff refund it (Fix 8).
         if (usedSnap.exists) return { error: 'mismatch' };
-        tx.set(orderRef(rid, id), {
+        tx.set(ref, {
           needsRefund: true,
           mismatchedPayments: [...(Array.isArray(current.mismatchedPayments) ? current.mismatchedPayments : []), {
             razorpayPaymentId: paymentId,
@@ -269,7 +322,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
             reason: 'bill_changed',
           }],
         }, { merge: true });
-        tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt, needsRefund: true, reason: 'bill_changed' });
+        tx.set(usedRef, { ...usedBy(p), amount: Number(payment.amount), at: paidAt, needsRefund: true, reason: 'bill_changed' });
         return { error: 'mismatch' };
       }
       const fields = {
@@ -291,23 +344,38 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         // Tax invoice number, when the restaurant turned invoices on (TODO F1).
         ...invoice.assign(current),
       };
-      tx.set(orderRef(rid, id), fields, { merge: true });
-      const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
-      const index = pastOrders.findIndex((o) => String(o?.id) === id);
-      if (index >= 0) {
-        const next = [...pastOrders];
-        next[index] = { ...pastOrders[index], ...fields };
-        tx.set(customerRef, { pastOrders: next }, { merge: true });
+      if (p.kind === 'bill') {
+        fields.status = 'paid';
+        tx.set(ref, fields, { merge: true });
+        tabService.markTabPaid(tx, {
+          rid,
+          sessionRef: ref.parent.parent,
+          bill: { ...current, ...fields },
+          customerSnaps: billCustomers,
+          fields: { paymentMethod: 'Online', PaymentMethod: 'Online', paidAt, paidVia: 'razorpay-verified', razorpayPaymentId: paymentId },
+          t,
+          by: 'razorpay',
+        });
+      } else {
+        tx.set(ref, fields, { merge: true });
+        const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
+        const index = pastOrders.findIndex((o) => String(o?.id) === id);
+        if (index >= 0) {
+          const next = [...pastOrders];
+          next[index] = { ...pastOrders[index], ...fields };
+          tx.set(customerRef, { pastOrders: next }, { merge: true });
+        }
       }
-      tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt });
+      tx.set(usedRef, { ...usedBy(p), amount: Number(payment.amount), at: paidAt });
       // The staff functions' daily settlement sync (23:30 IST) picks it up
       // from here to record when Razorpay settles it.
       tx.set(db.collection('razorpaySettlementQueue').doc(paymentId), {
         razorpayPaymentId: paymentId,
         razorpayOrderId: rzpOrderId,
         restaurantId: rid,
-        customerPhone: String(current.phone || ''),
+        customerPhone: String(current.phone || (Array.isArray(current.phones) ? current.phones[0] : '') || ''),
         orderId: id,
+        ...(p.kind === 'bill' ? { billId: id, sessionId: p.sessionId } : {}),
         status: 'pending',
         paymentStatus: payment.status,
         paymentAmount: Number(payment.amount) / 100,
@@ -324,12 +392,15 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
 
     switch (outcome.error) {
       case undefined: {
+        if (p.kind === 'bill') return { bill: publicBill(outcome.order) };
         const { phone: _p, source: _s, copiedFrom: _c, ...order } = outcome.order;
         return { order };
       }
-      case 'paid-twice': throw new OrderError('failed-precondition', 'This order was already paid. Your online payment is recorded and will be refunded.');
+      case 'paid-twice': throw new OrderError('failed-precondition', `This ${what} was already paid. Your online payment is recorded and will be refunded.`);
       case 'mismatch': throw new OrderError('failed-precondition', 'Your bill changed after this payment was started, so it was not used. Your payment is recorded and will be refunded.');
-      case 'cancelled': throw new OrderError('failed-precondition', 'This order was cancelled before the payment arrived. Your payment is recorded and will be refunded.');
+      case 'cancelled': throw new OrderError('failed-precondition', p.kind === 'bill'
+        ? 'This bill was replaced before the payment arrived. Your payment is recorded and will be refunded.'
+        : 'This order was cancelled before the payment arrived. Your payment is recorded and will be refunded.');
       default: throw new OrderError('permission-denied', 'This payment was already used for another order.');
     }
   }
@@ -450,10 +521,15 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     || (err.code === 'not-found' && fresh)
     || (err.code === 'failed-precondition' && /not gone through yet/i.test(String(err.message))));
 
-  const ourOrder = (p) => {
-    const notes = p?.notes || {};
-    if (!notes.rid || !notes.orderId) return null;
-    try { return checkIds(notes.rid, notes.orderId); } catch { return null; }
+  /** The order or tab bill a Razorpay payment's notes point at, or null. */
+  const ourPayable = (payment) => {
+    const notes = payment?.notes || {};
+    if (!notes.rid || !(notes.orderId || notes.billId)) return null;
+    try {
+      return payableFor(notes.billId
+        ? { rid: notes.rid, sessionId: notes.sessionId, billId: notes.billId }
+        : { rid: notes.rid, orderId: notes.orderId });
+    } catch { return null; }
   };
 
   async function onCaptured(event) {
@@ -461,10 +537,10 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     const paymentId = String(p.id || '');
     const rzpOrderId = String(p.order_id || event?.payload?.order?.entity?.id || '');
     const info = { paymentId, rzpOrderId };
-    const ids = ourOrder(p);
-    if (!RZP_ID_RE.test(paymentId) || !RZP_ID_RE.test(rzpOrderId) || !ids) return { text: 'not an OrderIn payment', info };
+    const payable = ourPayable(p);
+    if (!RZP_ID_RE.test(paymentId) || !RZP_ID_RE.test(rzpOrderId) || !payable) return { text: 'not an OrderIn payment', info };
     try {
-      await settlePayment({ ...ids, rzpOrderId, paymentId });
+      await settlePayment({ p: payable, rzpOrderId, paymentId });
     } catch (err) {
       if (isRetryable(err)) throw err; // handleWebhook decides: 500 (Razorpay retries) or recorded
       if (err instanceof OrderError) return { text: `${err.code}: ${err.message}`, info };
@@ -478,9 +554,9 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     const p = event?.payload?.payment?.entity || {};
     const paymentId = String(p.id || '');
     const info = { paymentId };
-    const ids = ourOrder(p);
-    if (!RZP_ID_RE.test(paymentId) || !ids) return { text: 'not an OrderIn payment', info };
-    const ref = orderRef(ids.rid, ids.id);
+    const payable = ourPayable(p);
+    if (!RZP_ID_RE.test(paymentId) || !payable) return { text: 'not an OrderIn payment', info };
+    const ref = payable.ref;
     const outcome = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists || snap.data().placedBy !== 'server') return 'no such order';
@@ -515,8 +591,11 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     const outcome = await db.runTransaction(async (tx) => {
       const used = await tx.get(usedRef);
       if (!used.exists) return 'not an OrderIn payment';
-      const { rid, orderId } = used.data();
-      const ref = orderRef(rid, orderId);
+      const u = used.data();
+      let ref;
+      try {
+        ref = (u.billId ? payableFor({ rid: u.rid, sessionId: u.sessionId, billId: u.billId }) : payableFor({ rid: u.rid, orderId: u.orderId })).ref;
+      } catch { return 'no such order'; }
       const snap = await tx.get(ref);
       if (!snap.exists) return 'no such order';
       const order = snap.data();

@@ -8,6 +8,9 @@
 //   shownDiscountEnabled        default off: a crossed-out higher price on
 //                                            dishes marked as a promotion.
 //   shownDiscountDefaultPercent default 20 : used when a dish has no own %.
+//   combosEnabled               default off: combo deals on the menu. Only
+//                                            apps that pass showCombos (Maroon)
+//                                            show or save this switch.
 // The customer apps and the server (order-functions placeOrder) read the
 // same document.
 import React, { useEffect, useMemo, useState } from 'react';
@@ -23,6 +26,7 @@ export const DISCOUNT_DEFAULTS = Object.freeze({
   realOffersEnabled: true,
   shownDiscountEnabled: false,
   shownDiscountDefaultPercent: 20,
+  combosEnabled: false,
 });
 
 export const readDiscountSettings = (d) => {
@@ -31,6 +35,7 @@ export const readDiscountSettings = (d) => {
     realOffersEnabled: d?.realOffersEnabled !== false,
     shownDiscountEnabled: d?.shownDiscountEnabled === true,
     shownDiscountDefaultPercent: Number.isFinite(p) && p >= 1 && p <= 90 ? Math.round(p) : DISCOUNT_DEFAULTS.shownDiscountDefaultPercent,
+    combosEnabled: d?.combosEnabled === true,
   };
 };
 
@@ -42,7 +47,7 @@ export const percentProblem = (value) => {
   return '';
 };
 
-export default function DiscountSettings({ restaurantId = RESTAURANT_ID }) {
+export default function DiscountSettings({ restaurantId = RESTAURANT_ID, showCombos = false }) {
   const ref = useMemo(() => doc(db, 'Restaurant', restaurantId, 'settings', 'discounts'), [restaurantId]);
   const [draft, setDraft] = useState(null);
   const [status, setStatus] = useState({ state: 'loading', message: '' });
@@ -77,6 +82,7 @@ export default function DiscountSettings({ restaurantId = RESTAURANT_ID }) {
         realOffersEnabled: draft.realOffersEnabled,
         shownDiscountEnabled: draft.shownDiscountEnabled,
         shownDiscountDefaultPercent: percent,
+        ...(showCombos ? { combosEnabled: draft.combosEnabled === true } : {}),
         updatedAt: serverTimestamp(),
         updatedBy: 'staff',
       }, { merge: true });
@@ -134,6 +140,24 @@ export default function DiscountSettings({ restaurantId = RESTAURANT_ID }) {
       <p className="billing-settings__note">
         Used when a promoted dish has no percentage of its own. The diner is still charged the dish&apos;s normal price.
       </p>
+
+      {showCombos && (
+        <>
+          <div className="billing-settings__row">
+            <label className="billing-settings__check">
+              <input
+                type="checkbox"
+                checked={draft.combosEnabled === true}
+                onChange={(e) => setDraft({ ...draft, combosEnabled: e.target.checked })}
+              />
+              &nbsp;Combos on the menu
+            </label>
+          </div>
+          <p className="billing-settings__note">
+            When on, diners see your active combos at the top of the menu. Set them up on the Menu page, Combos tab.
+          </p>
+        </>
+      )}
 
       {problem && <ul className="billing-settings__errors" role="alert"><li>{problem}</li></ul>}
       <button type="button" className="billing-settings__save" onClick={save} disabled={!!problem || status.state === 'saving'}>

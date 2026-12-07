@@ -35,6 +35,13 @@ describe('table QR codes (TODO F10)', () => {
   it('links each table with ?table=N', () => {
     expect(tableUrl('https://orderin-customers.web.app', 7)).toBe('https://orderin-customers.web.app/?table=7');
     expect(tableUrl('https://x.example/menu?lang=te', 2)).toBe('https://x.example/menu?lang=te&table=2');
+    // Pay-later tables: the table's key goes in the code too.
+    expect(tableUrl('https://a.web.app', 5, 'Ab_9-x')).toBe('https://a.web.app/?table=5&k=Ab_9-x');
+  });
+
+  it('puts each table\'s key in its code when given', async () => {
+    const html = await qrSheetHtml({ siteUrl: 'https://a.web.app', from: 1, to: 2, restaurantName: 'R', keys: { 1: 'KEYONE', 2: 'KEYTWO' } });
+    expect((html.match(/<svg/g) || []).length).toBe(2);
   });
 
   it('checks the request', () => {

@@ -49,6 +49,8 @@ export const DEFAULT_DISCOUNT_SETTINGS = Object.freeze({
   realOffersEnabled: true,
   shownDiscountEnabled: false,
   shownDiscountDefaultPercent: 20,
+  // Combo deals on the menu (Maroon reads it; other apps ignore it).
+  combosEnabled: false,
 });
 const validPercent = (v) => {
   const p = Number(v);
@@ -58,6 +60,7 @@ export const normalizeDiscountSettings = (d) => ({
   realOffersEnabled: d?.realOffersEnabled !== false,
   shownDiscountEnabled: d?.shownDiscountEnabled === true,
   shownDiscountDefaultPercent: validPercent(d?.shownDiscountDefaultPercent) || DEFAULT_DISCOUNT_SETTINGS.shownDiscountDefaultPercent,
+  combosEnabled: d?.combosEnabled === true,
 });
 let current = normalizeDiscountSettings(DEFAULT_DISCOUNT_SETTINGS);
 export const getDiscountSettings = () => current;

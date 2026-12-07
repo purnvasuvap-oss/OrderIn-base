@@ -5,6 +5,7 @@ import { getPlaceholder } from '../utils/placeholder';
 import { resolveImageUrl } from '../utils/storageResolver';
 import { createOrderTimestamp } from '../utils/orderDateTime';
 import { parsePriceValue, sumOptionPrices, buildCartKey, calculateFinalBilling } from '../utils/pricing';
+import { picksKey } from '../utils/combo';
 import { safeGetUser } from '../utils/userStorage';
 import { menuStore } from '../menu/menuStore';
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -172,6 +173,8 @@ const updateCartItemsWithMenu = (cartItems) => {
     const products = getMenuProducts();
     if (!products) return cartItems;
     return (cartItems || []).map(ci => {
+      // A combo is not a menu dish: never swap it for a dish with a similar name.
+      if (ci && ci.kind === 'combo') return ci;
       const match = findProductInWindow(ci.name || ci.productName || ci.itemName || '');
       if (match) {
         const resolvedImage = match.image || match.imageUrl || match.imageURL || match.image_url || match.img || ci.image || PLACEHOLDER_IMAGE;
@@ -308,6 +311,49 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
         }
       } catch (e) { /* ignore */ }
     })();
+  };
+
+  /**
+   * Adds a combo (Maroon). Different picks make different cart lines:
+   * cartKey is combo:<comboId>:<sorted picks>. The price here is only for
+   * showing; the server prices the combo again when the order is placed.
+   * replaceKey: the line being edited (Cart "Edit"), replaced in place.
+   */
+  const addCombo = ({ comboId, name, image = '', picks = [], quantity = 1, price, combo }, { replaceKey = null } = {}) => {
+    const cartKey = `combo:${comboId}:${picksKey(picks)}`;
+    const line = {
+      kind: 'combo',
+      id: comboId,
+      comboId,
+      name,
+      image,
+      price,
+      effectivePrice: price,
+      quantity,
+      instructions: '',
+      selectedOptions: [],
+      picks,
+      combo,
+      cartKey,
+    };
+    setCartItems(prev => {
+      const without = replaceKey && replaceKey !== cartKey ? prev.filter(ci => ci.cartKey !== replaceKey) : prev;
+      const existing = without.find(ci => ci.cartKey === cartKey);
+      if (existing) {
+        const qty = replaceKey === cartKey ? quantity : existing.quantity + quantity;
+        return without.map(ci => (ci.cartKey === cartKey ? { ...line, quantity: qty } : ci));
+      }
+      if (replaceKey && replaceKey !== cartKey) {
+        const at = prev.findIndex(ci => ci.cartKey === replaceKey);
+        if (at >= 0) {
+          const next = [...without];
+          next.splice(Math.min(at, next.length), 0, line);
+          return next;
+        }
+      }
+      return [...without, line];
+    });
+    return cartKey;
   };
 
   const updateQuantity = (cartKey, quantity) => {
@@ -526,6 +572,7 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
     <CartContext.Provider value={{
       cartItems,
       addToCart,
+      addCombo,
       updateQuantity,
       updateInstructions,
       updateSelectedOptions,
