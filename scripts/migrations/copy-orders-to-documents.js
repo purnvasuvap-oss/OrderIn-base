@@ -9,9 +9,13 @@
  *
  * This script copies each order to its own document:
  *   Restaurant/{id}/orders/{orderId}
- * with the customer's phone and a pointer back to where it came from. It is
- * safe to run more than once (same order -> same document, merged), and it
- * never changes or deletes pastOrders, so the apps keep working unchanged.
+ * with the customer's phone and a pointer back to where it came from.
+ * CREATE-ONLY: an order document that already exists (written by the server
+ * functions, or by an earlier run) is never changed; the server's copy is
+ * the newer one. Safe to run more than once. It never changes or deletes
+ * pastOrders, so the apps keep working unchanged.
+ * --log <file> (required with --apply) lists every document created, so a
+ * run can be undone by deleting exactly those.
  *
  * Step 2 (TODO F2, done): staff apps read orders from the new collection
  * and write status changes to both places (shared/staff/orderSource.js);
@@ -23,7 +27,7 @@
  *   npm install
  *   gcloud auth application-default login
  *   node copy-orders-to-documents.js            # dry run (counts only)
- *   node copy-orders-to-documents.js --apply    # writes
+ *   node copy-orders-to-documents.js --apply --log created.json   # writes
  * Options: --project <id> (default orderin-7f8bc), --restaurant <id> (one only).
  */
 'use strict';
@@ -38,6 +42,7 @@ const opt = (name, fallback) => {
 };
 const PROJECT = opt('--project', 'orderin-7f8bc');
 const ONLY = opt('--restaurant', null);
+const LOG = opt('--log', null);
 
 /** A Firestore-safe document ID for an order. */
 const orderDocId = (order, phone, index) => {
@@ -47,15 +52,26 @@ const orderDocId = (order, phone, index) => {
 };
 
 async function main() {
+  if (APPLY && !LOG) throw new Error('--apply needs --log <file> (the list of created documents, for undo).');
   admin.initializeApp({ projectId: PROJECT });
   const db = admin.firestore();
   const restaurants = ONLY ? [db.doc(`Restaurant/${ONLY}`)] : await db.collection('Restaurant').listDocuments();
   const writer = db.bulkWriter();
+  const created = [];
+  let skipped = 0;
+  // An order document that already exists is left alone (create-only).
+  writer.onWriteError((err) => {
+    if (err.code === 6) { skipped += 1; return false; } // ALREADY_EXISTS
+    return err.failedAttempts < 3;
+  });
+  writer.onWriteResult((ref) => { created.push(ref.path); });
   let total = 0;
   for (const r of restaurants) {
     const customers = await r.collection('customers').get();
     let count = 0;
     const seen = new Map();
+    const existing = new Set((await r.collection('orders').listDocuments()).map((d) => d.id));
+    let already = 0;
     for (const c of customers.docs) {
       const orders = c.get('pastOrders');
       if (!Array.isArray(orders)) continue;
@@ -66,9 +82,10 @@ async function main() {
         const n = seen.get(id) || 0;
         seen.set(id, n + 1);
         if (n > 0) id = `${id}__${n}`;
+        if (existing.has(id)) { already += 1; return; }
         count += 1;
         if (APPLY) {
-          writer.set(
+          writer.create(
             r.collection('orders').doc(id),
             {
               ...order,
@@ -78,16 +95,21 @@ async function main() {
               migratedFrom: { collection: 'customers', phone: c.id, index },
               migratedAt: admin.firestore.FieldValue.serverTimestamp(),
             },
-            { merge: true },
-          );
+          ).catch(() => {}); // reported through onWriteError
         }
       });
     }
     total += count;
-    console.log(`${r.id}: ${count} order(s) ${APPLY ? 'copied' : 'to copy'}`);
+    console.log(`${r.id}: ${count} order(s) ${APPLY ? 'sent' : 'to copy'}, ${already} already have a document (left alone)`);
   }
   await writer.close();
-  console.log(`\n${total} order(s) ${APPLY ? 'copied' : 'would be copied'}. pastOrders arrays were not changed.`);
+  if (APPLY) {
+    require('fs').writeFileSync(LOG, JSON.stringify({ project: PROJECT, at: new Date().toISOString(), created }, null, 1));
+    console.log(`\n${created.length} order document(s) created (listed in ${LOG}); ${skipped} skipped because they appeared meanwhile.`);
+  } else {
+    console.log(`\n${total} order(s) would be copied.`);
+  }
+  console.log('pastOrders arrays were not changed.');
   if (!APPLY) console.log('Dry run only. Add --apply to write.');
 }
 

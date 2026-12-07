@@ -70,7 +70,7 @@ Undo: deploy the previous `firestore.rules` from git.
 1. Console steps (01-firebase.md), secrets (03).
 2. Functions.
 3. Admin account + claim.
-4. `scripts/migrations/copy-orders-to-documents.js` (dry run, then
+4. `scripts/migrations/copy-orders-to-documents.js` (create-only; dry run, then
    `--apply`): staff apps read orders from `Restaurant/{id}/orders`, so
    older orders that exist only in `customers/{phone}.pastOrders` must be
    copied first or they won't show on staff screens. Safe to re-run.
