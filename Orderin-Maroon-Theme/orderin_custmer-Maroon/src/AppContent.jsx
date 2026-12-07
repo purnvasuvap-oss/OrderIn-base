@@ -24,6 +24,9 @@ import AcceptingOrdersModal from './components/AcceptingOrdersModal';
 import { subscribeAcceptingOrders } from './firebaseConfig';
 import { useGlobalBackButton } from './hooks/useGlobalBackButton';
 import ServiceRequestButton from "./components/ServiceRequestButton";
+import TabStarter from "./tab/TabStarter";
+import MyTab from "./tab/MyTab";
+import JoinTab from "./tab/JoinTab";
 
 /**
  * AppContent - Main routing component
@@ -243,10 +246,29 @@ function AppContent({ isLoading, setIsLoading }) {
           }
         />
 
+        {/* ===== PAY-LATER TABLES (Maroon) ===== */}
+        <Route
+          path="/tab"
+          element={
+            <ProtectedRoute>
+              <MyTab />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/tab/join"
+          element={
+            <ProtectedRoute>
+              <JoinTab />
+            </ProtectedRoute>
+          }
+        />
+
         {/* ===== CATCH-ALL (404 Redirect) ===== */}
         <Route path="*" element={<Navigate to="/menu" replace />} />
       </Routes>
       <ServiceRequestButton />
+      <TabStarter />
     </div>
   );
 }

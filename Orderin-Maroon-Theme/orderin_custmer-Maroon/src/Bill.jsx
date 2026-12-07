@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCart } from "./context/CartContext";
 import { useTableNumber } from "./hooks/useTableNumber";
 // html2pdf.js (and its jsPDF/html2canvas dependencies, ~250KB+ gzipped) is
@@ -16,8 +16,16 @@ import WhatsAppBillPrompt from "./components/WhatsAppBill/WhatsAppBillPrompt";
 import notify from "./utils/notify";
 import InvoiceHeader from "./components/Invoice/InvoiceHeader";
 import useAppBranding from "./brand/useAppBranding";
+import TabBill from "./tab/TabBill";
 
-function Bill() {
+/** /bill?tab=1: the pay-later table's bill (made by the server). Otherwise the order's bill. */
+function Bill(props) {
+  const [params] = useSearchParams();
+  if (params.get("tab") === "1") return <TabBill />;
+  return <OrderBill {...props} />;
+}
+
+function OrderBill() {
   const brand = useAppBranding(); // name on the bill (TODO F9)
   const navigate = useNavigate();
   const { orderHistory } = useCart();

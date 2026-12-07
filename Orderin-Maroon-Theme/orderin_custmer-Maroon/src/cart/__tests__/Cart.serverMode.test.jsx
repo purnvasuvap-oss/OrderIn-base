@@ -28,8 +28,31 @@ vi.mock('../../context/CartContext', () => ({ useCart: () => cart }));
 vi.mock('../../Footer/Footer', () => ({ default: () => null }));
 
 const { default: Cart } = await import('../Cart');
+const { APP_RESTAURANT_ID } = await import('../../config/appRestaurant');
 
 describe('Cart in server mode', () => {
+  it('on a pay-later table the button says "Place order, pay later" and the round goes on the tab', async () => {
+    localStorage.setItem('user', JSON.stringify({ phone: '+919800000001' }));
+    sessionStorage.setItem('orderin_tab', JSON.stringify({ rid: APP_RESTAURANT_ID, mode: 'postpaid', status: 'member', sessionId: 'TS-5', tableNo: '5' }));
+    getDocs.mockResolvedValue({ docs: [{ data: () => ({ name: 'Dosa', availability: 'Yes' }) }] });
+    placeOrderOnServer.mockReset();
+    placeOrderOnServer.mockResolvedValue({ id: 'ORD-0812261', paymentStatus: 'on_tab' });
+    render(<MemoryRouter><Cart /></MemoryRouter>);
+    expect(screen.queryByRole('button', { name: 'Checkout' })).toBeNull();
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Place order, pay later' }));
+    await waitFor(() => expect(placeOrderOnServer).toHaveBeenCalledTimes(1));
+    const sent = placeOrderOnServer.mock.calls[0][0];
+    expect(sent).toMatchObject({ sessionId: 'TS-5', tableNo: '5', clientCaps: ['combos', 'tabs'] });
+    expect(sent.paymentMethod).toBeUndefined();
+    expect(sent.confirmFirst).toBeUndefined();
+    await waitFor(() => expect(cart.clearCart).toHaveBeenCalled());
+    expect(cart.saveOrderTempState).not.toHaveBeenCalled();
+    expect(setDoc).not.toHaveBeenCalled();
+    sessionStorage.clear();
+    placeOrderOnServer.mockReset();
+    cart.clearCart.mockClear();
+  });
+
   it('places the order on the server and writes nothing from the browser', async () => {
     localStorage.setItem('user', JSON.stringify({ phone: '+919800000001' }));
     getDocs.mockResolvedValue({ docs: [{ data: () => ({ name: 'Dosa', availability: 'Yes' }) }] });

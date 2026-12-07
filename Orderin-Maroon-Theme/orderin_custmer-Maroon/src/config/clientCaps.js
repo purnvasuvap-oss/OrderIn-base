@@ -1,4 +1,6 @@
-// What this app can show, sent with every order (order-functions placeOrder).
-// The server refuses combo orders from apps without 'combos' (and, later,
-// post-paid table orders from apps without 'tabs').
-export const CLIENT_CAPS = Object.freeze(['combos']);
+// What this app can show, sent with every server order (order-functions
+// placeOrder clientCaps). The server refuses a combo order from an app that
+// doesn't send 'combos', so an older app never shows a wrong combo price.
+export const CLIENT_CAPS = ['combos'];
+// A round on a pay-later table tab: this app also knows tabs.
+export const TAB_CLIENT_CAPS = ['combos', 'tabs'];

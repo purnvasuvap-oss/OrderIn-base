@@ -6,7 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp, collection, getDocs } from "firebase/firestore";
 import { app, db, subscribeAcceptingOrders } from "../firebaseConfig";
-import { CLIENT_CAPS } from "../config/clientCaps";
+import { CLIENT_CAPS, TAB_CLIENT_CAPS } from "../config/clientCaps";
+import { readTab, onPostpaidTab } from "../tab/tabSession";
 import { serverOrdersEnabled, placeOrderOnServer } from "../utils/serverOrders";
 import "./Cart.css";
 import { getPlaceholder } from "../utils/placeholder";
@@ -37,6 +38,8 @@ function Cart({ onBackClick }) {
   const [editingCombo, setEditingCombo] = useState(null);
   const [tempCustomSelections, setTempCustomSelections] = useState({});
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // On a pay-later table tab the button says so (and the order goes on the tab).
+  const payLater = serverOrdersEnabled() && onPostpaidTab(readTab());
 
   const handleClearCart = () => {
     clearCart();
@@ -276,6 +279,25 @@ function Cart({ onBackClick }) {
 
     setIsSavingCart(true);
     let orderId = null;
+
+    // A pay-later table: the round goes on the table's tab, no payment now.
+    const tab = readTab();
+    if (serverOrdersEnabled() && onPostpaidTab(tab)) {
+      try {
+        await placeOrderOnServer({
+          app, rid: APP_RESTAURANT_ID, cartItems, tableNo: tab.tableNo, sessionId: tab.sessionId, clientCaps: [...TAB_CLIENT_CAPS],
+        });
+        clearCart();
+        notify("Order placed. You pay at the end.", "success");
+        navigate("/tab");
+      } catch (err) {
+        setCheckoutBlockedMessage(err?.message || "Couldn't place your order. Please try again.");
+      } finally {
+        setIsSavingCart(false);
+        isSavingCartRef.current = false;
+      }
+      return;
+    }
 
     try {
       const user = safeGetUser();
@@ -721,7 +743,7 @@ function Cart({ onBackClick }) {
                   disabled={!acceptingOrders || isSavingCart}
                   title={!acceptingOrders ? "Restaurant is not accepting orders right now" : undefined}
                 >
-                  {isSavingCart ? "Placing Order…" : "Checkout"}
+                  {isSavingCart ? "Placing Order…" : payLater ? "Place order, pay later" : "Checkout"}
                 </button>
               </div>
             </section>

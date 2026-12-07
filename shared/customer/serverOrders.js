@@ -57,7 +57,7 @@ const savedOrder = (res) => {
  * confirmFirst (Olive): no payment method yet; staff confirm the order first,
  * then the diner picks how to pay with choosePaymentOnServer.
  */
-export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, tableNo, confirmFirst = false, clientCaps = null }) {
+export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, tableNo, confirmFirst = false, clientCaps = null, sessionId = null }) {
   const fn = orderFunction(app, "placeOrder");
   return savedOrder(await fn({
     rid,
@@ -65,10 +65,18 @@ export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, t
     paymentMethod: paymentMethod || "",
     tableNo: String(tableNo || "1"),
     ...(confirmFirst ? { confirmFirst: true } : {}),
+    // A round on a pay-later table tab (Maroon): no payment method; the tab is paid at the end.
+    ...(sessionId ? { sessionId: String(sessionId) } : {}),
     // What this app can show (Maroon: ['combos']). Apps that don't send it
     // are refused combo orders by the server, so they never show a wrong price.
     ...(Array.isArray(clientCaps) && clientCaps.length ? { clientCaps: clientCaps.map(String) } : {}),
   }));
+}
+
+/** Any other order-functions callable (Maroon table tabs): returns the reply's data. */
+export async function callOrderFunction(app, name, data) {
+  const res = await orderFunction(app, name)(data);
+  return res?.data;
 }
 
 /** Olive: sets the payment method of a confirmed order; the server redoes the bill. */

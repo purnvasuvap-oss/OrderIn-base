@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { saveScan, readTab, onPostpaidTab } from '../tab/tabSession';
 
 /**
  * Custom hook to manage table number parameter across the app.
@@ -12,7 +13,15 @@ export const useTableNumber = () => {
   useEffect(() => {
     // Get table from URL params
     const table = searchParams.get('table');
-    if (table) {
+    // A table QR with its key (?table=5&k=...): the server decides whether the
+    // table is pay-later (tab/TabStarter.jsx sends it once the diner is in).
+    const key = searchParams.get('k');
+    if (table && key) saveScan(table, key);
+    // On a pay-later tab the table is the one the server gave, never the old saved one.
+    const tab = readTab();
+    if (onPostpaidTab(tab) && !(table && key)) {
+      setTableNumber(tab.tableNo);
+    } else if (table) {
       setTableNumber(table);
       localStorage.setItem('tableNumber', table);
     } else {
