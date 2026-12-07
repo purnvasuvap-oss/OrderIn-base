@@ -474,9 +474,10 @@ npm run deploy:razorpay-functions
 ```
 
 Per `BILLING_GUARD.md`, keep the function set minimal for cost —
-`syncRazorpayPayment` / `razorpayWebhook` stay **deleted** unless settlement
-reconciliation is explicitly needed and the billing impact is accepted. **Verify
-this is still the policy** before deploying.
+`syncRazorpayPayment` stays **deleted** unless settlement reconciliation is
+explicitly needed and the billing impact is accepted. `razorpayWebhook` (in
+`/order-functions`) is **required** for online payments and needs the
+`RAZORPAY_WEBHOOK_SECRET` secret: do not delete it.
 
 Pre-deploy checklist per app:
 1. `npm run build` exits **0** (admin: watch the `tsc -b` step).

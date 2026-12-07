@@ -12,7 +12,8 @@ Allowed deployed functions:
 
 - `createRazorpayOrder`
 - `verifyRazorpayPayment`
-- `syncRazorpayPayment` and `razorpayWebhook` are optional reconciliation helpers. Keep them deleted unless exact Razorpay settlement reconciliation is explicitly needed and the billing impact is accepted.
+- `razorpayWebhook` in `/order-functions` (codebase `orders`) is **required**: it marks an online order paid when the diner closes the page before it confirms, records refunds and failed payments, and needs the `RAZORPAY_WEBHOOK_SECRET` secret. It runs only when Razorpay calls it (no schedules) and is capped at 10 instances. Do not delete it.
+- `syncRazorpayPayment` (old root functions) is an optional reconciliation helper. Keep it deleted unless exact Razorpay settlement reconciliation is explicitly needed and the billing impact is accepted.
 - The daily settlement sync (`scheduledRazorpaySettlementSync`, once a day at 23:30 India time) was approved by the owner on 2026-12-06. It is the only allowed scheduled function: one run a day, nothing more frequent.
 
 Pending billing review (written and tested, **not allowed to deploy yet**):
@@ -54,7 +55,7 @@ Avoid plain `firebase deploy` because it deploys every configured product in `fi
 
 To stop existing billing sources in Google Cloud Console:
 
-1. Cloud Run Functions: keep only `createRazorpayOrder` and `verifyRazorpayPayment`. Delete `syncRazorpayPayment`, `razorpayWebhook`, `api`, `getSignedPromotionUploadUrl`, and `onPromotionDelete` if they exist and automatic reconciliation is not explicitly needed.
+1. Cloud Run Functions: keep `createRazorpayOrder`, `verifyRazorpayPayment` and `razorpayWebhook` (needed for online payments). Delete `syncRazorpayPayment`, `api`, `getSignedPromotionUploadUrl`, and `onPromotionDelete` if they exist and automatic reconciliation is not explicitly needed.
 2. App Engine: open App Engine > Versions. Stop or delete any running versions after confirming they are not serving a live URL.
 3. Cloud SQL: open SQL. If any instance exists and Data Connect is not used, export/backup it, then stop or delete it.
 4. Billing: set budget alerts at low thresholds before deploying new backend services.
