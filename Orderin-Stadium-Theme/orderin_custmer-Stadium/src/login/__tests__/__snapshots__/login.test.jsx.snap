@@ -118,6 +118,29 @@ exports[`Login > matches the snapshot 1`] = `
         Checking status...
       </button>
     </div>
+    <nav
+      aria-label="Legal pages"
+      style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 12px; opacity: 0.8; margin: 16px 0px;"
+    >
+      <a
+        href="/privacy"
+        style="color: inherit;"
+      >
+        Privacy policy
+      </a>
+      <a
+        href="/terms"
+        style="color: inherit;"
+      >
+        Terms of use
+      </a>
+      <a
+        href="/refunds"
+        style="color: inherit;"
+      >
+        Cancellations and refunds
+      </a>
+    </nav>
   </div>
 </DocumentFragment>
 `;

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Login from './login/login';
+import LegalPage from './components/Legal/LegalPage';
 const PublicMenu = lazy(() => import('./publicMenu/PublicMenu'));
 import Menu from './menu/Menu';
 import Help from './help/Help';
@@ -101,6 +102,10 @@ function AppContent({ isLoading, setIsLoading }) {
 
         {/* Login - now at /login */}
         <Route path="/login" element={<Login setIsLoading={setIsLoading} />} />
+        {/* Privacy, terms and refunds: public (TODO F7) */}
+        <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+        <Route path="/terms" element={<LegalPage kind="terms" />} />
+        <Route path="/refunds" element={<LegalPage kind="refunds" />} />
 
         {/* ===== PROTECTED ROUTES (Auth Required) ===== */}
         

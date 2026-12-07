@@ -4,6 +4,7 @@ import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db, auth, subscribeAcceptingOrders } from "../firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import "./login.css";
+import { LegalLinks } from "../components/Legal/LegalPage";
 import { dinerOtpEnabled, lastDiner, normalizePhone, rememberLastDiner, requireDinerSession } from "../utils/dinerAuth";
 import { FiUser } from "react-icons/fi";
 import { sanitizePhoneInput, isValidPhoneNumber } from "../utils/phoneValidation";
@@ -593,6 +594,7 @@ const Login = () => {
 
         {/* recaptcha-container removed */}
       </div>
+      <LegalLinks />
     </div>
   );
 };

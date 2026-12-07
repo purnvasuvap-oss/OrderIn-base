@@ -75,6 +75,10 @@ const COPIES = [
     ['dinerAuth.test.jsx', 'utils/dinerAuth.test.jsx'],
     ['DinerPasswordSection.jsx', 'components/DinerAuth/DinerPasswordSection.jsx'],
     ['DinerPasswordSection.test.jsx', 'components/DinerAuth/DinerPasswordSection.test.jsx'],
+    // Privacy, terms and refunds pages (TODO F7).
+    ['legal/legalText.js', 'components/Legal/legalText.js'],
+    ['legal/LegalPage.jsx', 'components/Legal/LegalPage.jsx'],
+    ['legal/LegalPage.test.jsx', 'components/Legal/LegalPage.test.jsx'],
     // Server-side order placement (VITE_ORDER_API=server).
     ['serverOrders.js', 'utils/serverOrders.js'],
     ['serverOrders.test.js', 'utils/serverOrders.test.js'],
