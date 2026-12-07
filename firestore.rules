@@ -64,7 +64,18 @@ service cloud.firestore {
     // Collections with their own rules below.
     function hasOwnRules(coll) {
       return coll in ['menu', 'promotions', 'settings', 'customers', 'orders',
-        'dailyOrderCounters', 'serviceRequests', 'private', 'counterCodes', 'invoiceCounters'];
+        'dailyOrderCounters', 'serviceRequests', 'private', 'counterCodes', 'invoiceCounters', 'combos'];
+    }
+
+    // A combo's shape, checked again on the server when it is ordered.
+    function validCombo(d) {
+      return d.discount is map
+        && d.discount.type in ['flat', 'percent']
+        && d.discount.value is number
+        && (d.discount.type == 'flat'
+          ? d.discount.value > 0
+          : d.discount.value >= 1 && d.discount.value <= 90)
+        && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= 10;
     }
 
     // Green runs on orderin_restaurant_6 after the ID rename and on the
@@ -162,6 +173,14 @@ service cloud.firestore {
       allow update: if canManage(rid);
       allow create, delete: if isAdmin()
         || (isStaffOf(rid) && (sectionOpen('menuAccess') || request.auth.token.get('payrollAccess', false) == true));
+    }
+    // Combos (Maroon first): public to read; adding, changing or removing one
+    // needs the Menu section passcode, like adding a dish.
+    match /Restaurant/{rid}/combos/{comboId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || (isStaffOf(rid) && sectionOpen('menuAccess')))
+        && validCombo(request.resource.data);
+      allow delete: if isAdmin() || (isStaffOf(rid) && sectionOpen('menuAccess'));
     }
     match /Restaurant/{rid}/promotions/{rest=**} {
       allow read: if true;

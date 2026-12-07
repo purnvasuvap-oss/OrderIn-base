@@ -145,3 +145,19 @@ test('the restaurant\'s signed-in staff (staffSignIn) can work service requests 
   // Staff still cannot change a server order's money fields (they use markOrderPaid).
   await rut.assertFails(staff.doc(`Restaurant/${R}/orders/SRV`).update({ paymentStatus: 'paid' }));
 });
+
+test('combos: public to read; anonymous staff and diners cannot write', { skip }, async () => {
+  const combo = { name: 'Party', active: true, slots: [{ id: 'a', type: 'fixed', itemId: 'x', quantity: 2 }], discount: { type: 'flat', value: 137 } };
+  const ref = `Restaurant/${R}/combos/party`;
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(ref).set(combo));
+  for (const db of [anon(), nobody(), diner('+919800000001')]) {
+    await rut.assertSucceeds(db.doc(ref).get());
+    await rut.assertFails(db.doc(ref).set(combo));
+    await rut.assertFails(db.doc(ref).update({ discount: { type: 'flat', value: 1 } }));
+    await rut.assertFails(db.doc(ref).delete());
+    await rut.assertFails(db.doc(`Restaurant/${R}/combos/new`).set(combo));
+  }
+  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
+  await rut.assertSucceeds(admin.doc(ref).update({ name: 'Renamed' }));
+  await rut.assertFails(admin.doc(ref).update({ discount: { type: 'percent', value: 95 } }));
+});

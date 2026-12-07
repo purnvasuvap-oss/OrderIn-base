@@ -14,6 +14,7 @@ rules_version = '2';
 //     cash counter codes, invoice counters and hashed credentials. Only the
 //     Cloud Functions (which bypass rules) and admins use these.
 //   - settings: only an admin may change the platform charge.
+//   - combos: public to read; only admins and Menu-unlocked staff write.
 // Still open until the strict rules (the live staff apps need them):
 // customers (incl. pastOrders), accessControl, users and the rest.
 // Replace with firestore.rules once staff sign-in works (AUTH_ROLLOUT.md).
@@ -63,7 +64,29 @@ service cloud.firestore {
     // Every Restaurant subcollection except the two below: open, as before.
     match /Restaurant/{rid}/{coll}/{rest=**} {
       allow read, write: if !(coll in ['serviceRequests', 'orders', 'settings', 'private', 'counterCodes',
-        'invoiceCounters', 'secureCredentials', 'razorpayPayments']);
+        'invoiceCounters', 'secureCredentials', 'razorpayPayments', 'combos']);
+    }
+
+    // A combo's shape, checked again on the server when it is ordered.
+    function validCombo(d) {
+      return d.discount is map
+        && d.discount.type in ['flat', 'percent']
+        && d.discount.value is number
+        && (d.discount.type == 'flat'
+          ? d.discount.value > 0
+          : d.discount.value >= 1 && d.discount.value <= 90)
+        && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= 10;
+    }
+    // Combos: public to read. The staff apps here sign in anonymously, so only
+    // an admin (or staff signed in through staffSignIn with the Menu passcode
+    // open) may write them.
+    match /Restaurant/{rid}/combos/{comboId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || (isStaffOf(rid)
+          && request.auth.token.get('sections', {}).get('menuAccess', 0) > request.time.toMillis() / 1000))
+        && validCombo(request.resource.data);
+      allow delete: if isAdmin() || (isStaffOf(rid)
+        && request.auth.token.get('sections', {}).get('menuAccess', 0) > request.time.toMillis() / 1000);
     }
 
     // Server-only (order-functions / auth-functions). The restaurant's signed-in

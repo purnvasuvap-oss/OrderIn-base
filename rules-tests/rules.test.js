@@ -328,3 +328,31 @@ test('data deletion requests and webhook events: server only (TODO F3, F4)', { s
     await no(adminUser().doc(path).set({ status: 'done' }));
   }
 });
+
+test('combos: anyone reads; only Menu-unlocked staff of the restaurant and admins write', { skip }, async () => {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const combo = { name: 'Party', active: true, slots: [{ id: 'a', type: 'fixed', itemId: 'x', quantity: 2 }], discount: { type: 'flat', value: 137 } };
+  const ref = `Restaurant/${R1}/combos/party`;
+  const unlocked = as({ uid: 'staff_menu_c', staff: true, rid: R1, role: 'mainLogin', sections: { menuAccess: nowSec + 600 } });
+  const elsewhere = as({ uid: 'staff_r2_c', staff: true, rid: R2, role: 'mainLogin', sections: { menuAccess: nowSec + 600 } });
+  await no(diner().doc(ref).set(combo));
+  await no(staff(R1).doc(ref).set(combo));
+  await no(elsewhere.doc(ref).set(combo));
+  await ok(unlocked.doc(ref).set(combo));
+  await ok(anon().doc(ref).get());
+  await ok(diner().doc(ref).get());
+  await no(staff(R1).doc(ref).update({ name: 'Changed' }));
+  await no(staff(R1).doc(ref).delete());
+  await ok(unlocked.doc(ref).update({ name: 'Changed' }));
+  // Shape checks.
+  await no(unlocked.doc(ref).update({ discount: { type: 'percent', value: 91 } }));
+  await no(unlocked.doc(ref).update({ discount: { type: 'percent', value: 0 } }));
+  await no(unlocked.doc(ref).update({ discount: { type: 'flat', value: 0 } }));
+  await no(unlocked.doc(ref).update({ discount: { type: 'free', value: 10 } }));
+  await no(unlocked.doc(ref).update({ slots: [] }));
+  await no(unlocked.doc(ref).update({ slots: Array(11).fill({ id: 'a' }) }));
+  await ok(unlocked.doc(ref).update({ discount: { type: 'percent', value: 90 } }));
+  await ok(adminUser().doc(`Restaurant/${R1}/combos/two`).set(combo));
+  await ok(unlocked.doc(ref).delete());
+  await ok(adminUser().doc(`Restaurant/${R1}/combos/two`).delete());
+});
