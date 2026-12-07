@@ -8,15 +8,14 @@ Saved as `Restaurant/{id}.branding`; the diner app applies it when it loads:
 | --- | --- |
 | Name shown to diners | Browser tab title, top of every bill/receipt |
 | Logo link (`https://…`) | Browser tab icon |
-| Theme | A preset palette: maroon, green, stadium, black, red, olive, dessert |
-| Colours (background, surface, accent, accentDark, text) | Override single colours of the theme (`--or-*` CSS variables) |
-| Currency, number format (locale) | Also copied to `settings/billing` (bill currency) |
-| Time zone | Also copied to `settings/billing.invoice.timeZone` (invoice financial year) |
+| Theme, colours | The `--or-*` colour variables. Only the Maroon, Green and Stadium apps use them; the other four apps have their colours written into their CSS and don't change yet |
+| Time zone | Copied to `settings/billing.invoice.timeZone` (invoice financial year) |
 
 Nothing set: the app looks exactly as before.
 
-Razorpay Route pays out in INR: change the currency only for a restaurant
-that does not take online payments through it.
+Currency is not offered in the card: the diner apps print "₹" directly in
+about 40 places each. `brand.js` has `formatBrandMoney` ready for when the
+screens are moved to it (with the one-codebase work below).
 
 Code: `shared/customer/brand/` (synced to each diner app's `src/brand/`),
 admin `orderin_admin/src/components/BrandingCard.tsx`.

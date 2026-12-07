@@ -4,10 +4,14 @@ import { db } from '../config/firebase';
 
 /**
  * White-label settings for a restaurant's diner app (TODO F9), saved as
- * Restaurant/{id}.branding. The diner app applies them on load: name (page
- * title and bills), logo (tab icon), colours (a theme preset, then single
- * colours), currency, number format and time zone. Currency and time zone
- * are also copied to settings/billing so bills and invoice years match.
+ * Restaurant/{id}.branding. What the diner app really applies today:
+ * - name: browser tab title and the top of bills;
+ * - logo: browser tab icon;
+ * - theme/colours: the --or-* colour variables, which only the Maroon,
+ *   Green and Stadium apps use (the other apps' colours are written into
+ *   their CSS, so they don't change yet);
+ * - time zone: copied to settings/billing.invoice for the invoice year.
+ * Currency is not offered: most diner screens print "₹" directly.
  */
 export const THEME_NAMES = ['', 'maroon', 'green', 'stadium', 'black', 'red', 'olive', 'dessert'] as const;
 const COLOR_KEYS = ['background', 'surface', 'accent', 'accentDark', 'text'] as const;
@@ -103,9 +107,9 @@ export function BrandingCard({ restaurantId }: { restaurantId: string }) {
       const value = brandingToDoc(branding);
       const batch = writeBatch(db);
       batch.set(doc(db, 'Restaurant', restaurantId), { branding: value, brandingUpdatedAt: serverTimestamp() }, { merge: true });
-      // Bills use the same currency; invoice years use the same time zone.
+      // Invoice numbers count per financial year in this time zone.
       batch.set(doc(db, 'Restaurant', restaurantId, 'settings', 'billing'), {
-        currency: value.currency, locale: value.locale, invoice: { timeZone: value.timeZone },
+        invoice: { timeZone: value.timeZone },
       }, { merge: true });
       await batch.commit();
       setMessage({ tone: 'ok', text: 'Saved. The diner app uses it on the next page load.' });
@@ -125,11 +129,11 @@ export function BrandingCard({ restaurantId }: { restaurantId: string }) {
 
   return (
     <section style={box} aria-labelledby={`branding-${restaurantId}`}>
-      <h3 id={`branding-${restaurantId}`} style={{ color: '#e2e8f0', fontWeight: 600, marginBottom: '0.5rem' }}>White-label</h3>
+      <h3 id={`branding-${restaurantId}`} style={{ color: '#e2e8f0', fontWeight: 600, marginBottom: '0.5rem' }}>White-label: name, logo and tab title</h3>
       <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginBottom: '0.75rem' }}>
-        The diner app&apos;s name (tab title and bills), logo, colours, currency and time zone. Leave a colour empty to use the
-        theme&apos;s. Online payments through Razorpay Route are in INR: change the currency only for a restaurant that
-        does not take them.
+        Name: shown as the browser tab title and at the top of bills. Logo: the browser tab icon. Time zone: the invoice
+        year. Theme and colours change only the Maroon, Green and Stadium diner apps for now; the other apps keep their
+        built-in colours. Prices are shown in ₹.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
         <label style={field}>Name shown to diners
@@ -139,21 +143,16 @@ export function BrandingCard({ restaurantId }: { restaurantId: string }) {
           <input style={input} value={branding.logoUrl} onChange={(e) => set({ logoUrl: e.target.value })} />
         </label>
         <label style={field}>Theme
-          <select style={input} value={branding.theme} onChange={(e) => set({ theme: e.target.value })}>
+          <select style={input} value={branding.theme} onChange={(e) => set({ theme: e.target.value })} aria-describedby={`branding-colours-${restaurantId}`}>
             {THEME_NAMES.map((t) => <option key={t} value={t}>{t || 'App default'}</option>)}
           </select>
         </label>
+        <span id={`branding-colours-${restaurantId}`} style={{ fontSize: '0.75rem', color: '#94a3b8', alignSelf: 'end' }}>Maroon, Green and Stadium apps only</span>
         {COLOR_KEYS.map((k) => (
           <label key={k} style={field}>Colour: {k}
             <input style={input} value={branding.colors[k]} placeholder="#RRGGBB" onChange={(e) => set({ colors: { ...branding.colors, [k]: e.target.value } })} />
           </label>
         ))}
-        <label style={field}>Currency
-          <input style={input} value={branding.currency} onChange={(e) => set({ currency: e.target.value })} />
-        </label>
-        <label style={field}>Number format (locale)
-          <input style={input} value={branding.locale} onChange={(e) => set({ locale: e.target.value })} />
-        </label>
         <label style={field}>Time zone
           <input style={input} value={branding.timeZone} onChange={(e) => set({ timeZone: e.target.value })} />
         </label>
