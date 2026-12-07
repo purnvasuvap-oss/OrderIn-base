@@ -28,9 +28,11 @@ export function legalInfo(restaurant = {}, platformName = "OrderIn") {
   return {
     name,
     businessName: val(legal.businessName, name),
-    address: [val(restaurant.address, ""), val(restaurant.city, "")].filter(Boolean).join(", ") || "[restaurant address]",
-    email: val(legal.contactEmail, val(restaurant.email, "[contact email]")),
-    phone: val(restaurant.phone, "[contact phone]"),
+    // Missing details are left out of the text, never printed as "[...]"
+    // placeholders (Fix 9). `contact` is whichever of email/phone is set.
+    address: [val(restaurant.address, ""), val(restaurant.city, "")].filter(Boolean).join(", "),
+    email: val(legal.contactEmail, val(restaurant.email, "")),
+    phone: val(restaurant.phone, ""),
     officer: val(legal.grievanceOfficer, "the restaurant's manager"),
     jurisdiction: val(legal.jurisdiction, "the place where the restaurant is located"),
     refundDays: Number(legal.refundDays) > 0 ? Number(legal.refundDays) : 7,
@@ -44,7 +46,7 @@ export function legalSections(kind, i) {
   if (kind === "privacy") {
     return [
       { heading: "Who we are", paragraphs: [
-        `This policy explains how ${i.businessName} ("we"), ${i.address}, handles your information when you order through this website. The ordering system is provided by ${i.platform}, which processes the data for us.`,
+        `This policy explains how ${i.businessName} ("we")${i.address ? `, ${i.address},` : ""} handles your information when you order through this website. The ordering system is provided by ${i.platform}, which processes the data for us.`,
       ] },
       { heading: "What we collect", paragraphs: [
         "Your name and mobile number, to log you in, keep your orders together and contact you about an order.",
@@ -69,7 +71,7 @@ export function legalSections(kind, i) {
         "Depending on where you live, data protection law (for example India's Digital Personal Data Protection Act, 2023, or the GDPR in Europe) may give you more rights, and you may complain to the regulator.",
       ] },
       { heading: "Contact", paragraphs: [
-        `Questions or complaints: ${i.officer}, ${i.email}, ${i.phone}.`,
+        `Questions or complaints: ${[i.officer, i.email, i.phone].filter(Boolean).join(", ")}${i.email || i.phone ? "" : ", in person at the restaurant"}.`,
       ] },
     ];
   }
@@ -95,7 +97,7 @@ export function legalSections(kind, i) {
         "We prepare food with care. Tell the staff about allergies before you order; the menu notes are a guide, not a guarantee. To the extent the law allows, our liability for an order is limited to what you paid for it.",
       ] },
       { heading: "Law and disputes", paragraphs: [
-        `These terms are governed by the law of ${i.jurisdiction}. Please contact us first (${i.email}); we try to resolve every complaint quickly.`,
+        `These terms are governed by the law of ${i.jurisdiction}. Please contact us first${i.email || i.phone ? ` (${i.email || i.phone})` : ""}; we try to resolve every complaint quickly.`,
       ] },
     ];
   }
@@ -114,7 +116,7 @@ export function legalSections(kind, i) {
       "Tell the staff straight away. We will replace the item or refund it at our discretion.",
     ] },
     { heading: "Contact", paragraphs: [
-      `${i.businessName}, ${i.address}. ${i.email}, ${i.phone}.`,
+      `${[i.businessName, i.address].filter(Boolean).join(", ")}.${i.email || i.phone ? ` ${[i.email, i.phone].filter(Boolean).join(", ")}.` : ""}`,
     ] },
   ];
 }

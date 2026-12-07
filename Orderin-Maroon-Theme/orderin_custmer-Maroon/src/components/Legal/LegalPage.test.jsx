@@ -42,8 +42,12 @@ describe("legal pages (TODO F7)", () => {
       expect(text.length).toBeGreaterThan(500);
       expect(text).not.toMatch(/\[restaurant address\]|\[contact email\]|\[contact phone\]/);
     }
-    // Without a profile, placeholders show what is missing.
-    expect(JSON.stringify(legalSections("refunds", legalInfo({})))).toMatch(/\[restaurant address\]/);
+    // Without a profile, missing details are left out, never shown as "[...]" (Fix 9).
+    for (const kind of LEGAL_KINDS) {
+      const bare = JSON.stringify(legalSections(kind, legalInfo({})));
+      expect(bare).not.toMatch(/\[[a-z ]+\]|undefined|null|, ,|\(\)/);
+    }
+    expect(JSON.stringify(legalSections("privacy", legalInfo({})))).toMatch(/in person at the restaurant/);
   });
 
   it("footer links point to all three pages", () => {
