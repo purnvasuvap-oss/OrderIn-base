@@ -46,7 +46,7 @@ service cloud.firestore {
         'platformFeeTax', 'PaymentMethod', 'paymentTimestamp', 'razorpayStatus', 'razorpayMethod',
         'razorpayCurrency', 'OnlinePayMethod', 'refundReason', 'platformFeeCollectedAt', 'paymentReceivedAt',
         'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy',
-        'previousRazorpayOrders', 'mismatchedPayments'];
+        'previousRazorpayOrders', 'mismatchedPayments', 'comboSavings'];
     }
 
     // Everything outside Restaurant/ except server-only collections: open, as before.

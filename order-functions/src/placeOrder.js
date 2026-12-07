@@ -70,13 +70,15 @@ const billRecord = (bill) => ({
 });
 
 /** An order line as saved: what staff screens read, plus what re-billing needs. */
-const itemForOrder = ({ id, name, price, quantity, instructions, selectedOptions, extraCharges }) => ({
+const itemForOrder = ({ id, name, price, quantity, instructions, selectedOptions, extraCharges, kind, combo }) => ({
   id,
   name,
   price,
   effectivePrice: price,
   quantity,
   instructions,
+  ...(kind ? { kind } : {}),
+  ...(combo ? { combo } : {}),
   ...(selectedOptions.length
     ? {
       selectedOptions,
@@ -87,7 +89,34 @@ const itemForOrder = ({ id, name, price, quantity, instructions, selectedOptions
   ...(extraCharges.length ? { extraCharges } : {}),
 });
 
-function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, methods) {
+const MAX_COMBO_QTY = 20;
+const MAX_PICKS = 30;
+const CLIENT_CAPS = ['combos', 'tabs'];
+
+/** A combo line: which combo, how many, and the diner's picks. Never a price. */
+function cleanComboLine(it) {
+  const id = String(it?.id ?? '');
+  const quantity = Number(it?.quantity);
+  if (!id || id.includes('/') || id.length > 200) throw new OrderError('invalid-argument', 'A combo in your cart is not on the menu.');
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_COMBO_QTY) {
+    throw new OrderError('invalid-argument', 'Check the quantities in your cart.');
+  }
+  const picks = Array.isArray(it?.picks) ? it.picks : [];
+  if (picks.length > MAX_PICKS) throw new OrderError('invalid-argument', 'Too many choices in one combo.');
+  return {
+    kind: 'combo',
+    id,
+    quantity,
+    instructions: String(it?.instructions ?? '').slice(0, 200),
+    picks: picks.map((p) => ({
+      slotId: String(p?.slotId ?? '').slice(0, 60),
+      itemId: String(p?.itemId ?? '').slice(0, 200),
+      selectedOptions: Array.isArray(p?.selectedOptions) ? p.selectedOptions.slice(0, 10) : [],
+    })),
+  };
+}
+
+function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, clientCaps }, methods) {
   if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
   // confirmFirst (Olive): staff confirm the order before the diner picks how to pay.
   const noMethodYet = confirmFirst === true && (paymentMethod == null || paymentMethod === '');
@@ -97,6 +126,7 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, meth
   if (!Array.isArray(items) || items.length === 0) throw new OrderError('invalid-argument', 'Your cart is empty.');
   if (items.length > MAX_LINES) throw new OrderError('invalid-argument', 'Too many dishes in one order.');
   const lines = items.map((it) => {
+    if (it?.kind === 'combo') return cleanComboLine(it);
     const id = String(it?.id ?? '');
     const quantity = Number(it?.quantity);
     if (!id || id.includes('/') || id.length > 200) throw new OrderError('invalid-argument', 'A dish in your cart is not on the menu.');
@@ -110,7 +140,8 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, meth
       selectedOptions: Array.isArray(it?.selectedOptions) ? it.selectedOptions.slice(0, 10) : [],
     };
   });
-  return { rid, table, lines };
+  const caps = Array.isArray(clientCaps) ? CLIENT_CAPS.filter((c) => clientCaps.includes(c)) : [];
+  return { rid, table, lines, caps };
 }
 
 /**
@@ -123,7 +154,7 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst }, meth
  */
 function createOrderService({
   db, FieldValue, engine, now = () => Date.now(), randomCode = () => String(crypto.randomInt(0, 10000)).padStart(4, '0'),
-  limiter = null, limits = orderLimits(),
+  limiter = null, limits = orderLimits(), combo = null,
 }) {
   async function placeOrder({ caller, ...request }) {
     const phone = caller?.phone_number;
@@ -161,20 +192,99 @@ function createOrderService({
     }
   }
 
+  /**
+   * Loads the combos in the order and every dish they can contain. Refuses
+   * when combos are off, a combo is missing or off, or the app is too old to
+   * know combos (it would show a wrong price).
+   */
+  async function loadCombos({ rest, comboIds, comboSnaps, comboLines, discounts, caps }) {
+    if (!caps.includes('combos')) {
+      throw new OrderError('failed-precondition', 'Please refresh the app to order combos.');
+    }
+    if (discounts.combosEnabled !== true) {
+      throw new OrderError('failed-precondition', 'Combos are not available right now. Please remove the combo from your cart.');
+    }
+    if (!combo) throw new Error('combo module not loaded');
+    const byId = new Map();
+    comboIds.forEach((id, i) => {
+      const snap = comboSnaps[i];
+      const data = snap.exists ? snap.data() || {} : null;
+      if (!data || data.active === false) {
+        throw new OrderError('failed-precondition', `${data?.name || 'A combo in your cart'} is not available right now. Please remove it.`);
+      }
+      byId.set(id, data);
+    });
+    const itemIds = new Set();
+    for (const data of byId.values()) {
+      for (const slot of Array.isArray(data.slots) ? data.slots : []) {
+        if (slot?.itemId) itemIds.add(String(slot.itemId));
+        for (const o of Array.isArray(slot?.options) ? slot.options : []) if (o?.itemId) itemIds.add(String(o.itemId));
+      }
+    }
+    for (const l of comboLines) for (const p of l.picks) if (p.itemId && !p.itemId.includes('/')) itemIds.add(p.itemId);
+    const ids = [...itemIds].filter((id) => id && !id.includes('/'));
+    const snaps = ids.length ? await db.getAll(...ids.map((id) => rest.collection('menu').doc(id))) : [];
+    const menuById = {};
+    snaps.forEach((snap, i) => { if (snap.exists) menuById[ids[i]] = snap.data() || {}; });
+    return { byId, menuById };
+  }
+
+  /** One combo line, priced by combo.mjs, saved as ONE order line. */
+  function priceComboLine(line, { byId, menuById }, realOffersEnabled) {
+    const data = byId.get(line.id);
+    const name = String(data.name || 'Combo');
+    let result;
+    try {
+      result = combo.priceCombo(data, line.picks, menuById, { realOffersEnabled });
+    } catch (err) {
+      if (err?.code === 'combo-unavailable') {
+        throw new OrderError('failed-precondition', `${err.dish || 'A dish'} in ${name} is out of stock. Please remove the combo or pick again.`);
+      }
+      if (err?.code === 'combo-picks') throw new OrderError('failed-precondition', `${err.message} Please open the combo and pick again.`);
+      if (err?.code === 'combo-options') throw new OrderError('failed-precondition', `${err.message} Please pick again.`);
+      throw err;
+    }
+    const price = result.priceMinor / 100;
+    return {
+      id: line.id,
+      kind: 'combo',
+      name,
+      price,
+      effectivePrice: price,
+      quantity: line.quantity,
+      instructions: line.instructions,
+      selectedOptions: [],
+      extraCharges: [],
+      combo: {
+        comboId: line.id,
+        originalUnit: result.originalMinor / 100,
+        discountUnit: result.discountMinor / 100,
+        discountLabel: combo.discountLabel(data.discount),
+        items: result.items,
+      },
+    };
+  }
+
   async function createServerOrder({ request, phone, source, customerName = '', staff = null, allowNoMethod = false }) {
-    const { rid, table, lines } = cleanRequest({ ...request, confirmFirst: request.confirmFirst === true || allowNoMethod }, engine.PAYMENT_METHODS);
+    const { rid, table, lines, caps } = cleanRequest({ ...request, confirmFirst: request.confirmFirst === true || allowNoMethod }, engine.PAYMENT_METHODS);
     const confirmFirst = source === 'customer' && request.confirmFirst === true;
     if (source === 'customer') await limitDinerOrders(rid, table, phone);
     const method = engine.PAYMENT_METHODS.includes(request.paymentMethod) ? request.paymentMethod : null;
     const t = now();
 
     const rest = db.collection('Restaurant').doc(rid);
-    const [restSnap, billingSnap, discountsSnap, ...menuSnaps] = await db.getAll(
+    const dishLines = lines.filter((l) => l.kind !== 'combo');
+    const comboLines = lines.filter((l) => l.kind === 'combo');
+    const comboIds = [...new Set(comboLines.map((l) => l.id))];
+    const [restSnap, billingSnap, discountsSnap, ...docSnaps] = await db.getAll(
       rest,
       rest.collection('settings').doc('billing'),
       rest.collection('settings').doc('discounts'),
-      ...lines.map((l) => rest.collection('menu').doc(l.id)),
+      ...dishLines.map((l) => rest.collection('menu').doc(l.id)),
+      ...comboIds.map((id) => rest.collection('combos').doc(id)),
     );
+    const menuSnaps = docSnaps.slice(0, dishLines.length);
+    const comboSnaps = docSnaps.slice(dishLines.length);
     if (!restSnap.exists) throw new OrderError('not-found', 'Unknown restaurant.');
     const r = restSnap.data() || {};
     if (String(r.status || 'Active') === 'Off' || r.acceptingOrders === false) {
@@ -182,8 +292,12 @@ function createOrderService({
     }
 
     // Real offers are charged only while the restaurant has them on (default on).
-    const realOffersEnabled = !(discountsSnap.exists && discountsSnap.data().realOffersEnabled === false);
-    const priced = lines.map((line, i) => {
+    const discounts = discountsSnap.exists ? discountsSnap.data() || {} : {};
+    const realOffersEnabled = discounts.realOffersEnabled !== false;
+    const combosById = comboLines.length
+      ? await loadCombos({ rest, comboIds, comboSnaps, comboLines, discounts, caps })
+      : null;
+    const pricedDishes = dishLines.map((line, i) => {
       const snap = menuSnaps[i];
       if (!snap.exists) throw new OrderError('failed-precondition', 'A dish in your cart is no longer on the menu.');
       const item = snap.data() || {};
@@ -202,6 +316,11 @@ function createOrderService({
         extraCharges: Array.isArray(item.extraCharges) ? item.extraCharges : [],
       };
     });
+    const pricedCombos = comboLines.map((line) => priceComboLine(line, combosById, realOffersEnabled));
+    // Lines keep the order the diner put them in.
+    const queue = { combo: [...pricedCombos], dish: [...pricedDishes] };
+    const priced = lines.map((line) => queue[line.kind === 'combo' ? 'combo' : 'dish'].shift());
+    const comboSavings = round2(pricedCombos.reduce((s, l) => s + l.combo.discountUnit * l.quantity, 0));
 
     const config = engine.normalizeBillingConfig(billingSnap.exists ? billingSnap.data() : engine.DEFAULT_BILLING_CONFIG);
     const bill = engine.computeBill(priced, config, { paymentMethod: method, source });
@@ -238,6 +357,7 @@ function createOrderService({
         ...(verificationCode ? { counterCode: 'server' } : {}),
         OnlinePayMethod: '',
         placedBy: 'server',
+        ...(pricedCombos.length ? { comboSavings } : {}),
         ...(confirmFirst ? { awaitingConfirmation: true } : {}),
         ...(source === 'staff' ? {
           isManualOrder: true,

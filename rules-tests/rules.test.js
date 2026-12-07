@@ -212,7 +212,7 @@ test('server-placed orders: staff move them along but never mark them paid (TODO
   // Fix 7: the other payment fields the admin ledger reads are the server's too.
   for (const field of ['platformFeeTax', 'PaymentMethod', 'paymentTimestamp', 'razorpayStatus', 'razorpayMethod',
     'razorpayCurrency', 'OnlinePayMethod', 'refundReason', 'platformFeeCollectedAt', 'paymentReceivedAt',
-    'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy', 'previousRazorpayOrders', 'mismatchedPayments']) {
+    'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy', 'previousRazorpayOrders', 'mismatchedPayments', 'comboSavings']) {
     await no(staff(R1).doc(path).update({ [field]: 'x' }), field);
   }
   await no(staff(R1).doc(path).delete());

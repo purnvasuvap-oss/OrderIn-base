@@ -31,9 +31,10 @@ let service = null;
 const getService = async () => {
   if (!service) {
     const engine = await import('./src/billingEngine.mjs');
+    const combo = await import('./src/combo.mjs');
     const db = admin.firestore();
     // Diner order limits per phone and table (TODO C5).
-    service = createOrderService({ db, FieldValue: admin.firestore.FieldValue, engine, limiter: createRateLimiter({ db }) });
+    service = createOrderService({ db, FieldValue: admin.firestore.FieldValue, engine, combo, limiter: createRateLimiter({ db }) });
   }
   return service;
 };
