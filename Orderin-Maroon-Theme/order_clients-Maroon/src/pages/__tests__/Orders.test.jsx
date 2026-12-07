@@ -201,4 +201,19 @@ describe('Orders', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/online-orders');
     });
   });
+
+  it('shows the dishes inside a combo, indented under it', () => {
+    emitOrders([{
+      id: 'ORD-9', username: 'Asha', tableNumber: '4', phoneNumber: '999', status: 'preparing', paymentStatus: 'paid', timestamp: Date.now(),
+      items: [{ name: 'Party Combo', kind: 'combo', quantity: 1, combo: { items: [
+        { name: 'Margherita', quantity: 1, selectedOptions: [{ group: 'Crust', label: 'Thin' }] },
+        { name: 'Coke', quantity: 2 },
+      ] } }],
+    }]);
+    renderOrders();
+    const lists = screen.getAllByRole('list', { name: 'In Party Combo' });
+    expect(lists.length).toBeGreaterThan(0);
+    expect(within(lists[0]).getByText('1× Margherita (Thin)')).toBeInTheDocument();
+    expect(within(lists[0]).getByText('2× Coke')).toBeInTheDocument();
+  });
 });

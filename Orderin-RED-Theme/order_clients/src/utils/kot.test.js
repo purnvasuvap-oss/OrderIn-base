@@ -29,4 +29,22 @@ describe('kotHtml', () => {
     expect(html).not.toContain('<b>Lassi</b>');
     expect(html).toContain('&lt;b&gt;Lassi&lt;/b&gt;');
   });
+
+  it('prints the dishes inside a combo, without prices', () => {
+    const html = kotHtml({
+      id: 'ORD-9',
+      tableNo: '5',
+      items: [{
+        name: 'Party Combo', kind: 'combo', quantity: 2, price: 699,
+        combo: { discountUnit: 137, items: [
+          { name: 'Margherita', quantity: 1, unitPrice: 399, selectedOptions: [{ group: 'Crust', label: 'Thin' }] },
+          { name: 'Coke', quantity: 1, unitPrice: 129 },
+        ] },
+      }],
+    });
+    expect(html).toContain('Party Combo');
+    expect(html).toContain('1 × Margherita (Crust: Thin)');
+    expect(html).toContain('1 × Coke');
+    expect(html).not.toMatch(/699|399|129|137|₹/);
+  });
 });

@@ -39,6 +39,22 @@ const parseQty = (q) => {
 };
 
 /**
+ * A combo line (Maroon) uses the ingredients of the dishes inside it: each
+ * sub-dish, times its quantity in the combo, times the number of combos.
+ * Other lines are returned as they are.
+ */
+export const expandComboLines = (items = []) => (Array.isArray(items) ? items : []).flatMap((line) => {
+  if (line?.kind !== "combo") return [line];
+  const combos = Number(line.quantity ?? line.qty ?? 1) || 1;
+  const subs = Array.isArray(line.combo?.items) ? line.combo.items : [];
+  return subs.map((sub) => ({
+    id: sub.itemId,
+    name: sub.name,
+    quantity: (Number(sub.quantity) || 1) * combos,
+  }));
+});
+
+/**
  * Deduct the ingredients used by `order` ({ id, items }).
  * Never throws: a failed deduction must not block accepting the order.
  * Returns { deducted: [{name, qty, unit, left}], missing: [names], unmatchedDishes }.
@@ -46,7 +62,7 @@ const parseQty = (q) => {
 export const deductInventoryForOrder = async (order) => {
   const result = { deducted: [], missing: [], unmatchedDishes: [] };
   try {
-    const items = Array.isArray(order?.items) ? order.items : [];
+    const items = expandComboLines(Array.isArray(order?.items) ? order.items : []);
     if (items.length === 0) return result;
 
     const menu = await loadMenu();

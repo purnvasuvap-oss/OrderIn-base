@@ -31,6 +31,20 @@ import MarkPaidButton from "../components/MarkPaidButton/MarkPaidButton";
 import useRestaurantName from "../hooks/useRestaurantName";
 import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
 
+/** The dishes inside a combo line, indented under it (no prices). */
+export function ComboSubItems({ item }) {
+  const subs = item?.kind === "combo" && Array.isArray(item.combo?.items) ? item.combo.items : [];
+  if (!subs.length) return null;
+  return (
+    <ul className="combo-subitems" aria-label={`In ${item.name}`} style={{ listStyle: "none", margin: "2px 0 0", padding: "0 0 0 22px", fontSize: "0.85em", opacity: 0.85 }}>
+      {subs.map((sub, i) => {
+        const opts = Array.isArray(sub.selectedOptions) ? sub.selectedOptions.map((o) => o.label).filter(Boolean) : [];
+        return <li key={i}>{Number(sub.quantity) || 1}× {sub.name}{opts.length ? ` (${opts.join(", ")})` : ""}</li>;
+      })}
+    </ul>
+  );
+}
+
 /**
  * Status control — two behaviours, unified into one component (ported
  * from the Olive Green admin app's redesign):
@@ -578,6 +592,7 @@ function Orders() {
                               <span className="q">{it.quantity || 1}×</span>
                               <span className="nm">{it.name}</span>
                               {it.instructions && <span className="ins">— {it.instructions}</span>}
+                              <ComboSubItems item={it} />
                             </div>
                           ))}
                       </div>
@@ -657,6 +672,7 @@ function Orders() {
                                 <div key={i}>
                                   <span className="q">{it.quantity || 1}×</span> {it.name}
                                   {it.instructions && <span className="cins"> — {it.instructions}</span>}
+                                  <ComboSubItems item={it} />
                                 </div>
                               ))}
                             {Array.isArray(o.items) && o.items.length > 4 && (
