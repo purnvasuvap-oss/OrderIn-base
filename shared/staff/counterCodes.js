@@ -5,10 +5,14 @@
  * The server writes each code to Restaurant/{id}/counterCodes/{orderId},
  * which only staff can read, instead of into the diner's own record. Staff
  * screens keep showing the code next to the order: this watches that
- * collection alongside the customers collection and re-runs the screen's
- * handler when a code arrives or is used up.
+ * collection alongside the orders and re-runs the screen's handler when a
+ * code arrives or is used up.
+ *
+ * Orders come from Restaurant/{id}/orders (TODO F2), grouped per phone in
+ * the shape the screens were written for (see orderSource.js).
  */
 import { collection, onSnapshot } from "firebase/firestore";
+import { onOrdersByCustomer } from "./orderSource";
 
 const codes = new Map();
 
@@ -19,13 +23,14 @@ export const serverCounterCodesEnabled = () =>
 export const counterCodeFor = (orderId) => codes.get(String(orderId ?? "")) || "";
 
 /**
- * Same as onSnapshot(customersRef, next, error), plus counter codes.
- * customersRef is Restaurant/{id}/customers.
+ * Live orders grouped per customer (as onSnapshot(customersRef) used to
+ * give), plus counter codes. customersRef is Restaurant/{id}/customers.
  */
 export function onSnapshotWithCounterCodes(customersRef, next, error) {
-  if (!serverCounterCodesEnabled()) return onSnapshot(customersRef, next, error);
+  const restaurantRef = customersRef.parent;
+  if (!serverCounterCodesEnabled()) return onOrdersByCustomer(restaurantRef, next, error);
   let last = null;
-  const stopOrders = onSnapshot(customersRef, (snap) => {
+  const stopOrders = onOrdersByCustomer(restaurantRef, (snap) => {
     last = snap;
     next(snap);
   }, error);

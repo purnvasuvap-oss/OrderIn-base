@@ -1,6 +1,7 @@
 // src/services/salesTrendService.js
 import { db } from "../firebase";
 import { collection, getDocs } from "firebase/firestore";
+import { getOrdersByCustomer } from "../utils/orderSource";
 import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
@@ -17,7 +18,7 @@ export const MONTH_LABELS = [
  */
 export const fetchAllOrdersFlat = async (maxDays = 90) => {
   const customersRef = collection(db, "Restaurant", RESTAURANT_ID, "customers");
-  const snap = await getDocs(customersRef);
+  const snap = await getOrdersByCustomer(customersRef.parent); // orders/ (TODO F2)
   const orders = [];
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - maxDays);

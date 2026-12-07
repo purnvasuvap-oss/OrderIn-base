@@ -254,7 +254,12 @@ function createOrderService({
         lastOrderAt: FieldValue.serverTimestamp(),
         ...(customerName ? { username: customerName, names: FieldValue.arrayUnion(customerName) } : {}),
       }, { merge: true });
-      tx.set(rest.collection('orders').doc(id), { ...saved, phone, source, copiedFrom: 'placeOrder' });
+      // The diner's names on the order document, for staff screens (TODO F2).
+      const known = customerSnap.exists && Array.isArray(customerSnap.data().names) ? customerSnap.data().names.map(String) : [];
+      const customerNames = customerName && !known.includes(customerName) ? [...known, customerName] : known;
+      tx.set(rest.collection('orders').doc(id), {
+        ...saved, phone, source, copiedFrom: 'placeOrder', ...(customerNames.length ? { customerNames: customerNames.slice(-5) } : {}),
+      });
       if (verificationCode) tx.set(rest.collection('counterCodes').doc(id), codeRecord(verificationCode, phone, t));
       return saved;
     });

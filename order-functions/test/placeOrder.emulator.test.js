@@ -57,11 +57,15 @@ test('prices from the menu, bill from the engine, order saved in both places', {
   assert.equal(customer.pastOrders.at(-1).id, 'ORD-0612261');
   const doc = (await db.doc(`Restaurant/${RID}/orders/ORD-0612261`).get()).data();
   assert.equal(doc.phone, PHONE);
+  assert.equal(doc.customerNames, undefined); // no name known yet
   assert.equal(doc.total, 220);
 });
 
 test('order numbers count up', { skip }, async () => {
+  await db.doc(`Restaurant/${RID}/customers/${PHONE}`).set({ names: ['Asha'] }, { merge: true });
   const { order } = await service.placeOrder(req({ paymentMethod: 'Online' }));
+  // Staff screens read the diner's name from the order document (TODO F2).
+  assert.deepEqual((await db.doc(`Restaurant/${RID}/orders/${order.id}`).get()).data().customerNames, ['Asha']);
   assert.equal(order.id, 'ORD-0612262');
   assert.equal(order.verificationCode, null);
   assert.equal((await db.doc(`Restaurant/${RID}/counterCodes/ORD-0612262`).get()).exists, false);

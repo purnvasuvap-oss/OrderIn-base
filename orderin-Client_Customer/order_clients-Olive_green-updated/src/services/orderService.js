@@ -5,6 +5,7 @@ import { deductInventoryForOrder } from "./inventoryDeductionService";
 import { isConsumingStatus } from "../utils/expiryOffers";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { counterCodeFor, onSnapshotWithCounterCodes } from "../utils/counterCodes";
+import { getOrdersByCustomer, mutateOrder } from "../utils/orderSource";
 
 const RESTAURANT_ID = APP_RESTAURANT_ID;
 
@@ -446,7 +447,7 @@ export const fetchTodaysOrders = async () => {
       "customers"
     );
 
-    const customersSnapshot = await getDocs(customersRef);
+    const customersSnapshot = await getOrdersByCustomer(customersRef.parent); // orders/ (TODO F2)
     console.log(`Found ${customersSnapshot.docs.length} customer document(s)`);
     
     const ordersWithTimestamp = [];
@@ -956,56 +957,26 @@ export const subscribeOnlineCustomerOrders = (onUpdate) => {
  */
 export const updateOrderStatus = async (phoneNumber, orderIdOrIndex, newStatus, restaurantId = RESTAURANT_ID) => {
   try {
-    const customerRef = doc(
-      db,
-      "Restaurant",
-      restaurantId,
-      "customers",
-      phoneNumber
-    );
-
-    // Use getDoc instead of getDocs for a single document
-    const customerSnap = await getDoc(customerRef);
-    if (!customerSnap.exists()) {
-      throw new Error("Customer not found");
-    }
-
-    const customerData = customerSnap.data();
-    const pastOrders = [...(customerData.pastOrders || [])];
-
-    // Try to find order by ID first (robust), fall back to index (legacy)
-    const idsMatch = (a, b) => String(a) === String(b);
-    let foundIndex = pastOrders.findIndex(o => idsMatch(o.id, orderIdOrIndex));
-    
-    // If not found by ID, try using as index (for backward compatibility)
-    if (foundIndex === -1) {
-      foundIndex = Number(orderIdOrIndex);
-    }
-
-    // Update the status of the specific order
-    if (foundIndex >= 0 && pastOrders[foundIndex]) {
+    // The order document and the diner's copy, in one transaction (TODO F2).
+    let claimDeduction = false;
+    const order = await mutateOrder(db, restaurantId, phoneNumber, orderIdOrIndex, (o) => {
       // First time the kitchen starts this order: take its recipe ingredients
       // out of inventory (once; the flag is saved in the same write).
-      const claimDeduction = !pastOrders[foundIndex].inventoryDeducted && isConsumingStatus(newStatus);
+      claimDeduction = !o.inventoryDeducted && isConsumingStatus(newStatus);
       if (claimDeduction) {
-        pastOrders[foundIndex].inventoryDeducted = true;
-        pastOrders[foundIndex].inventoryDeductedAt = new Date().toISOString();
+        o.inventoryDeducted = true;
+        o.inventoryDeductedAt = new Date().toISOString();
       }
-      pastOrders[foundIndex].status = newStatus;
+      o.status = newStatus;
       // Clear awaitingConfirmation flag when order is confirmed or rejected (Fix #3)
       if (newStatus === "Confirmed" || newStatus === "Rejected" || newStatus === "Cancelled") {
-        pastOrders[foundIndex].awaitingConfirmation = false;
+        o.awaitingConfirmation = false;
       }
-
-      // Update the document
-      await updateDoc(customerRef, {
-        pastOrders: pastOrders,
+    });
+    if (claimDeduction && order) {
+      deductInventoryForOrder({ ...order }).then((res) => {
+        if (res.missing.length) console.warn(`Order ${order.id}: no inventory item for ${res.missing.join(", ")}`);
       });
-      if (claimDeduction) {
-        deductInventoryForOrder({ ...pastOrders[foundIndex] }).then((res) => {
-          if (res.missing.length) console.warn(`Order ${pastOrders[foundIndex].id}: no inventory item for ${res.missing.join(", ")}`);
-        });
-      }
     }
   } catch (error) {
     console.error("Error updating order status:", error);
@@ -1025,26 +996,10 @@ export const updateOrderStatus = async (phoneNumber, orderIdOrIndex, newStatus, 
  */
 export const acceptOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RESTAURANT_ID) => {
   try {
-    const customerRef = doc(db, "Restaurant", restaurantId, "customers", phoneNumber);
-    const customerSnap = await getDoc(customerRef);
-    if (!customerSnap.exists()) {
-      throw new Error("Customer not found");
-    }
-
-    const customerData = customerSnap.data();
-    const pastOrders = [...(customerData.pastOrders || [])];
-
-    const idsMatch = (a, b) => String(a) === String(b);
-    let foundIndex = pastOrders.findIndex((o) => idsMatch(o.id, orderIdOrIndex));
-    if (foundIndex === -1) {
-      foundIndex = Number(orderIdOrIndex);
-    }
-
-    if (foundIndex >= 0 && pastOrders[foundIndex]) {
-      pastOrders[foundIndex].awaitingConfirmation = false;
-      pastOrders[foundIndex].status = "Confirmed";
-      await updateDoc(customerRef, { pastOrders });
-    }
+    await mutateOrder(db, restaurantId, phoneNumber, orderIdOrIndex, (o) => {
+      o.awaitingConfirmation = false;
+      o.status = "Confirmed";
+    });
   } catch (error) {
     console.error("Error accepting order:", error);
     throw error;
@@ -1069,27 +1024,11 @@ export const acceptOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RE
  */
 export const rejectOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RESTAURANT_ID, reason = null) => {
   try {
-    const customerRef = doc(db, "Restaurant", restaurantId, "customers", phoneNumber);
-    const customerSnap = await getDoc(customerRef);
-    if (!customerSnap.exists()) {
-      throw new Error("Customer not found");
-    }
-
-    const customerData = customerSnap.data();
-    const pastOrders = [...(customerData.pastOrders || [])];
-
-    const idsMatch = (a, b) => String(a) === String(b);
-    let foundIndex = pastOrders.findIndex((o) => idsMatch(o.id, orderIdOrIndex));
-    if (foundIndex === -1) {
-      foundIndex = Number(orderIdOrIndex);
-    }
-
-    if (foundIndex >= 0 && pastOrders[foundIndex]) {
-      pastOrders[foundIndex].status = "Rejected";
-      pastOrders[foundIndex].awaitingConfirmation = false;
-      pastOrders[foundIndex].rejectionReason = reason;
-      await updateDoc(customerRef, { pastOrders });
-    }
+    await mutateOrder(db, restaurantId, phoneNumber, orderIdOrIndex, (o) => {
+      o.status = "Rejected";
+      o.awaitingConfirmation = false;
+      o.rejectionReason = reason;
+    });
   } catch (error) {
     console.error("Error rejecting order:", error);
     throw error;

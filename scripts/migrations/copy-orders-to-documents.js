@@ -13,9 +13,11 @@
  * safe to run more than once (same order -> same document, merged), and it
  * never changes or deletes pastOrders, so the apps keep working unchanged.
  *
- * Step 2 (not done yet, needs a release of all apps): read and write orders in
- * the new collection, then stop writing pastOrders. Until then, re-run this
- * script to refresh the copies.
+ * Step 2 (TODO F2, done): staff apps read orders from the new collection
+ * and write status changes to both places (shared/staff/orderSource.js);
+ * the server writes new orders to both. Run this once with --apply before
+ * releasing those staff apps, so older orders show up. pastOrders is still
+ * written for the customer apps' order history.
  *
  * Usage (from this folder):
  *   npm install

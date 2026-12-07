@@ -4,6 +4,7 @@ import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { deductInventoryForOrderItems } from "./inventoryRecipeService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { counterCodeFor, onSnapshotWithCounterCodes } from "../utils/counterCodes";
+import { getOrdersByCustomer, mutateOrder } from "../utils/orderSource";
 
 const RESTAURANT_ID = APP_RESTAURANT_ID;
 
@@ -380,7 +381,7 @@ export const fetchTodaysOrders = async () => {
       "customers"
     );
 
-    const customersSnapshot = await getDocs(customersRef);
+    const customersSnapshot = await getOrdersByCustomer(customersRef.parent); // orders/ (TODO F2)
     console.log(`Found ${customersSnapshot.docs.length} customer document(s)`);
     
     const ordersWithTimestamp = [];
@@ -895,35 +896,9 @@ export const subscribeOnlineCustomerOrders = (onUpdate) => {
  *    it had succeeded, so staff would see a status that reverted on refresh.
  *    This now always throws when the order can't be resolved.
  */
-const mutateOrderByIdOrIndex = async (phoneNumber, orderIdOrIndex, restaurantId, mutate) => {
-  const customerRef = doc(db, "Restaurant", restaurantId, "customers", phoneNumber);
-  const idsMatch = (a, b) => String(a) === String(b);
-
-  await runTransaction(db, async (tx) => {
-    const customerSnap = await tx.get(customerRef);
-    if (!customerSnap.exists()) {
-      throw new Error("Customer not found");
-    }
-
-    const customerData = customerSnap.data();
-    const pastOrders = [...(customerData.pastOrders || [])];
-
-    // Try to find the order by its stable ID first (robust), falling back
-    // to using the argument as a raw array index for backward compatibility.
-    let foundIndex = pastOrders.findIndex((o) => idsMatch(o.id, orderIdOrIndex));
-    if (foundIndex === -1) {
-      const asIndex = Number(orderIdOrIndex);
-      foundIndex = Number.isInteger(asIndex) && asIndex >= 0 && asIndex < pastOrders.length ? asIndex : -1;
-    }
-
-    if (foundIndex === -1 || !pastOrders[foundIndex]) {
-      throw new Error(`Order not found: ${orderIdOrIndex}`);
-    }
-
-    mutate(pastOrders[foundIndex]);
-    tx.update(customerRef, { pastOrders });
-  });
-};
+const mutateOrderByIdOrIndex = (phoneNumber, orderIdOrIndex, restaurantId, mutate) =>
+  // The order document and the diner's copy, in one transaction (TODO F2).
+  mutateOrder(db, restaurantId, phoneNumber, orderIdOrIndex, mutate);
 
 /**
  * Update order status in Firebase
@@ -1109,7 +1084,7 @@ export const fetchDailyTransitOrders = async () => {
       "customers"
     );
 
-    const customersSnapshot = await getDocs(customersRef);
+    const customersSnapshot = await getOrdersByCustomer(customersRef.parent); // orders/ (TODO F2)
     console.log(`Found ${customersSnapshot.docs.length} customer document(s)`);
     
     const dailyTransitOrders = [];

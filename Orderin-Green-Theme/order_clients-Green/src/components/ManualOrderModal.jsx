@@ -192,6 +192,12 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated, initialT
         },
         { merge: true },
       );
+      // Its own order document too: staff screens read orders/ (TODO F2).
+      await setDoc(doc(db, "Restaurant", APP_RESTAURANT_ID, "orders", newOrder.id), {
+        ...newOrder,
+        phone: phoneNumber,
+        customerNames: [customerName],
+      });
 
       onOrderCreated();
       onClose();

@@ -10,6 +10,13 @@ vi.mock("firebase/firestore", () => ({
     return () => {};
   }),
 }));
+// Orders come from the orders collection (TODO F2).
+vi.mock("./orderSource", () => ({
+  onOrdersByCustomer: vi.fn((restaurantRef, next) => {
+    listeners.push({ path: `${restaurantRef.path}/orders`, next });
+    return () => {};
+  }),
+}));
 
 const { counterCodeFor, onSnapshotWithCounterCodes } = await import("./counterCodes.js");
 const customersRef = { path: "Restaurant/r1/customers", parent: { path: "Restaurant/r1" } };
@@ -18,9 +25,9 @@ describe("counter codes for staff screens", () => {
   beforeEach(() => { listeners.length = 0; });
   afterEach(() => { vi.unstubAllEnvs(); });
 
-  it("is just onSnapshot when the flag is off", () => {
+  it("is just the orders listener when the flag is off", () => {
     onSnapshotWithCounterCodes(customersRef, () => {}, () => {});
-    expect(listeners.map((l) => l.path)).toEqual(["Restaurant/r1/customers"]);
+    expect(listeners.map((l) => l.path)).toEqual(["Restaurant/r1/orders"]);
     expect(counterCodeFor("ORD-1")).toBe("");
   });
 

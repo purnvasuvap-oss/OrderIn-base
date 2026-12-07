@@ -70,7 +70,11 @@ Undo: deploy the previous `firestore.rules` from git.
 1. Console steps (01-firebase.md), secrets (03).
 2. Functions.
 3. Admin account + claim.
-4. All apps.
-5. `scripts/migrations/migrate-credentials.js` (dry run, then `--apply`).
-6. Indexes/TTL.
-7. Rules.
+4. `scripts/migrations/copy-orders-to-documents.js` (dry run, then
+   `--apply`): staff apps read orders from `Restaurant/{id}/orders`, so
+   older orders that exist only in `customers/{phone}.pastOrders` must be
+   copied first or they won't show on staff screens. Safe to re-run.
+5. All apps.
+6. `scripts/migrations/migrate-credentials.js` (dry run, then `--apply`).
+7. Indexes/TTL.
+8. Rules.
