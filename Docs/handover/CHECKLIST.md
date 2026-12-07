@@ -22,7 +22,7 @@ Seller and buyer go through this together.
 - [ ] 01–03 done for the buyer's project; `.env.production.local` per app.
 - [ ] Legal pages reviewed by the buyer's lawyer; `legal` details set per restaurant, `reviewed: true`.
 - [ ] `LICENSE` replaced with the terms of the sale contract.
-- [ ] Platform name, logo, colours, currency and time zone set (white-label settings).
+- [ ] Platform name, logo and time zone set (white-label settings; the tab title follows the name).
 - [ ] Tax names and rates set per restaurant for the buyer's country.
 
 ## Running
