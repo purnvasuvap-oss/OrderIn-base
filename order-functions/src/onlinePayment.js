@@ -348,10 +348,16 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
   }
 
   /**
-   * Razorpay webhook (payment.captured / order.paid): marks the order paid
-   * even when the diner closed the page. The body must carry Razorpay's
+   * Razorpay webhook (TODO A8, F4). The body must carry Razorpay's
    * X-Razorpay-Signature (HMAC-SHA256 of the raw body with the webhook
-   * secret). Each event is handled once (webhookEvents/{eventId}).
+   * secret, compared with timingSafeEqual). Events:
+   *   payment.captured, order.paid: mark the order paid (same checks as
+   *     confirmOnlinePayment), even when the diner closed the page;
+   *   payment.failed: note the failure on the still-unpaid order;
+   *   refund.processed: record the refund on the order it paid for.
+   * Each event is handled once: webhookEvents/{eventId} is created before
+   * the work (create() fails if another delivery got there first), and
+   * removed again if the work crashes, so Razorpay's retry runs it.
    * Returns { status, result } for the HTTP reply.
    */
   async function handleWebhook({ rawBody, signature, eventId }) {
@@ -363,30 +369,118 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     let event;
     try { event = JSON.parse(String(rawBody)); } catch { return { status: 400, result: 'bad body' }; }
     const kind = String(event?.event || '');
-    if (!['payment.captured', 'order.paid'].includes(kind)) return { status: 200, result: `ignored ${kind}` };
+    const handlers = { 'payment.captured': onCaptured, 'order.paid': onCaptured, 'payment.failed': onFailed, 'refund.processed': onRefund };
+    if (!handlers[kind]) return { status: 200, result: `ignored ${kind}` };
 
     const eventRef = eventId ? db.collection('webhookEvents').doc(String(eventId).slice(0, 100)) : null;
-    if (eventRef && (await eventRef.get()).exists) return { status: 200, result: 'already handled' };
-
-    const p = event?.payload?.payment?.entity || {};
-    const notes = p.notes || {};
-    const paymentId = String(p.id || '');
-    const rzpOrderId = String(p.order_id || event?.payload?.order?.entity?.id || '');
-    let result;
-    if (!RZP_ID_RE.test(paymentId) || !RZP_ID_RE.test(rzpOrderId) || !notes.rid || !notes.orderId) {
-      result = 'not an OrderIn payment';
-    } else {
+    if (eventRef) {
       try {
-        const { rid, id } = checkIds(notes.rid, notes.orderId);
-        await settlePayment({ rid, id, rzpOrderId, paymentId });
-        result = 'paid';
+        await eventRef.create({ event: kind, status: 'processing', at: new Date(now()).toISOString() });
       } catch (err) {
-        // Nothing Razorpay can fix by retrying: record it and say OK.
-        result = `${err.code || 'error'}: ${err.message}`;
+        if (err?.code === 6 || /already exists/i.test(String(err?.message))) return { status: 200, result: 'already handled' };
+        throw err;
       }
     }
-    if (eventRef) await eventRef.set({ event: kind, paymentId, rzpOrderId, result, at: new Date(now()).toISOString() });
-    return { status: 200, result };
+    let result;
+    try {
+      result = await handlers[kind](event);
+    } catch (err) {
+      if (err instanceof OrderError) {
+        // Nothing Razorpay can fix by retrying: record it and say OK.
+        result = { text: `${err.code}: ${err.message}`, info: {} };
+      } else {
+        if (eventRef) await eventRef.delete().catch(() => {});
+        throw err; // 500: Razorpay retries
+      }
+    }
+    if (eventRef) await eventRef.set({ status: 'done', result: result.text, ...result.info }, { merge: true });
+    return { status: 200, result: result.text };
+  }
+
+  const ourOrder = (p) => {
+    const notes = p?.notes || {};
+    if (!notes.rid || !notes.orderId) return null;
+    try { return checkIds(notes.rid, notes.orderId); } catch { return null; }
+  };
+
+  async function onCaptured(event) {
+    const p = event?.payload?.payment?.entity || {};
+    const paymentId = String(p.id || '');
+    const rzpOrderId = String(p.order_id || event?.payload?.order?.entity?.id || '');
+    const info = { paymentId, rzpOrderId };
+    const ids = ourOrder(p);
+    if (!RZP_ID_RE.test(paymentId) || !RZP_ID_RE.test(rzpOrderId) || !ids) return { text: 'not an OrderIn payment', info };
+    try {
+      await settlePayment({ ...ids, rzpOrderId, paymentId });
+    } catch (err) {
+      if (err instanceof OrderError) return { text: `${err.code}: ${err.message}`, info };
+      throw err;
+    }
+    return { text: 'paid', info };
+  }
+
+  /** A failed attempt: the order stays unpaid; staff see why on the order. */
+  async function onFailed(event) {
+    const p = event?.payload?.payment?.entity || {};
+    const paymentId = String(p.id || '');
+    const info = { paymentId };
+    const ids = ourOrder(p);
+    if (!RZP_ID_RE.test(paymentId) || !ids) return { text: 'not an OrderIn payment', info };
+    const ref = orderRef(ids.rid, ids.id);
+    const outcome = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists || snap.data().placedBy !== 'server') return 'no such order';
+      if (String(snap.data().paymentStatus || 'unpaid') !== 'unpaid') return 'order already settled';
+      tx.update(ref, {
+        lastPaymentFailure: {
+          paymentId,
+          reason: String(p.error_description || p.error_reason || 'Payment failed').slice(0, 200),
+          code: String(p.error_code || '').slice(0, 60),
+          at: new Date(now()).toISOString(),
+        },
+      });
+      return 'failure noted';
+    });
+    return { text: outcome, info };
+  }
+
+  /**
+   * A refund went through (e.g. a duplicate payment refunded from the
+   * Razorpay dashboard). Found through paymentsUsed/{paymentId}; adds it to
+   * the order's refunds once and clears needsRefund when the whole
+   * duplicate payment is back with the diner.
+   */
+  async function onRefund(event) {
+    const r = event?.payload?.refund?.entity || {};
+    const refundId = String(r.id || '');
+    const paymentId = String(r.payment_id || event?.payload?.payment?.entity?.id || '');
+    const amountMinor = Number(r.amount) || 0;
+    const info = { paymentId, refundId };
+    if (!RZP_ID_RE.test(paymentId) || !refundId) return { text: 'not an OrderIn refund', info };
+    const usedRef = db.collection('paymentsUsed').doc(paymentId);
+    const outcome = await db.runTransaction(async (tx) => {
+      const used = await tx.get(usedRef);
+      if (!used.exists) return 'not an OrderIn payment';
+      const { rid, orderId } = used.data();
+      const ref = orderRef(rid, orderId);
+      const snap = await tx.get(ref);
+      if (!snap.exists) return 'no such order';
+      const order = snap.data();
+      const refunds = Array.isArray(order.refunds) ? order.refunds : [];
+      if (refunds.some((x) => x.refundId === refundId)) return 'already recorded';
+      const entry = { refundId, paymentId, amount: amountMinor / 100, at: new Date(now()).toISOString() };
+      const refundedForPayment = refunds.filter((x) => x.paymentId === paymentId).reduce((t, x) => t + Math.round(x.amount * 100), 0) + amountMinor;
+      const paidMinor = Number(used.data().amount) || 0;
+      const fully = paidMinor > 0 && refundedForPayment >= paidMinor;
+      const fields = { refunds: [...refunds, entry], refundedAmount: Math.round(((Number(order.refundedAmount) || 0) * 100 + amountMinor)) / 100 };
+      if (fully && used.data().needsRefund) {
+        tx.update(usedRef, { needsRefund: false, refundedAt: entry.at });
+        if (order.duplicatePayment?.razorpayPaymentId === paymentId || order.razorpayPaymentId === paymentId) fields.needsRefund = false;
+      }
+      tx.update(ref, fields);
+      return fully ? 'refund recorded (full)' : 'refund recorded (part)';
+    });
+    return { text: outcome, info };
   }
 
   return { createPaymentOrder, confirmOnlinePayment, getRouteAccount, setRouteAccount, handleWebhook };

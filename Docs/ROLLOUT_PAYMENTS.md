@@ -70,8 +70,11 @@ The Razorpay settlement code lives once, in
    `verifyRazorpayPayment` from the project (`firebase functions:delete ...`),
    which are still live today with CORS `*`.
 5. **Point the Razorpay webhook** at `order-functions` `razorpayWebhook`
-   (events `payment.captured`, `order.paid`). This marks orders paid even if
-   the diner closes the page.
+   (events `payment.captured`, `order.paid`, `payment.failed`,
+   `refund.processed`). This marks orders paid even if the diner closes the
+   page, notes failed attempts on the order (`lastPaymentFailure`) and
+   records refunds (`refunds`, `refundedAmount`; a fully refunded duplicate
+   payment clears `needsRefund`).
 6. **Firestore rules last** (see `AUTH_ROLLOUT.md`): they refuse browser
    writes of orders and payments, so every app must already be on the new
    builds.

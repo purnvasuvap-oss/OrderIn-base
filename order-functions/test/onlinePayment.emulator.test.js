@@ -205,5 +205,49 @@ test('webhook: marks the order paid when the diner closed the page; signed, once
   assert.equal((await r.doc('ORD-X').get()).data().paymentStatus, 'unpaid');
   // Other events are ignored.
   const other = JSON.stringify({ event: 'refund.created', payload: {} });
+  // (refund.processed and payment.failed are handled: see the next test.)
   assert.equal((await service.handleWebhook({ rawBody: other, signature: whSign(other), eventId: 'evt_3' })).result, 'ignored refund.created');
+});
+
+test('webhook: payment.failed is noted on the unpaid order; refund.processed is recorded once (TODO F4)', { skip }, async () => {
+  const whSign = (b) => crypto.createHmac('sha256', 'whsec-test').update(b).digest('hex');
+  const send = (obj, id) => { const b = JSON.stringify(obj); return service.handleWebhook({ rawBody: b, signature: whSign(b), eventId: id }); };
+  const r = db.collection('Restaurant').doc(RID).collection('orders');
+  await r.doc('ORD-F').set(serverOrder('ORD-F', 120));
+  const failed = { id: 'pay_FFFFFFFF', status: 'failed', error_code: 'BAD_REQUEST_ERROR', error_description: 'Card declined by bank',
+    notes: { rid: RID, orderId: 'ORD-F' } };
+  assert.equal((await send({ event: 'payment.failed', payload: { payment: { entity: failed } } }, 'evt_f1')).result, 'failure noted');
+  const f = (await r.doc('ORD-F').get()).data();
+  assert.equal(f.paymentStatus, 'unpaid');
+  assert.equal(f.lastPaymentFailure.reason, 'Card declined by bank');
+
+  // A duplicate payment waiting for a refund.
+  await r.doc('ORD-R').set({ ...serverOrder('ORD-R', 100), paymentStatus: 'paid', needsRefund: true,
+    duplicatePayment: { razorpayPaymentId: 'pay_RRRRRRRR', amount: 100 } });
+  await db.doc('paymentsUsed/pay_RRRRRRRR').set({ rid: RID, orderId: 'ORD-R', amount: 10000, needsRefund: true });
+  const part = { event: 'refund.processed', payload: { refund: { entity: { id: 'rfnd_1', payment_id: 'pay_RRRRRRRR', amount: 4000 } } } };
+  assert.equal((await send(part, 'evt_r1')).result, 'refund recorded (part)');
+  assert.equal((await send(part, 'evt_r1')).result, 'already handled');
+  // Same refund in a new event id: still recorded once.
+  assert.equal((await send(part, 'evt_r1b')).result, 'already recorded');
+  assert.equal((await r.doc('ORD-R').get()).data().needsRefund, true);
+  const rest = { event: 'refund.processed', payload: { refund: { entity: { id: 'rfnd_2', payment_id: 'pay_RRRRRRRR', amount: 6000 } } } };
+  assert.equal((await send(rest, 'evt_r2')).result, 'refund recorded (full)');
+  const o = (await r.doc('ORD-R').get()).data();
+  assert.equal(o.needsRefund, false);
+  assert.equal(o.refundedAmount, 100);
+  assert.equal(o.refunds.length, 2);
+  assert.equal((await db.doc('paymentsUsed/pay_RRRRRRRR').get()).data().needsRefund, false);
+  assert.equal((await db.doc('webhookEvents/evt_r2').get()).data().status, 'done');
+});
+
+test('webhook: two deliveries of one event at the same moment run it once', { skip }, async () => {
+  const whSign = (b) => crypto.createHmac('sha256', 'whsec-test').update(b).digest('hex');
+  await db.doc('paymentsUsed/pay_SSSSSSSS').set({ rid: RID, orderId: 'ORD-S', amount: 5000, needsRefund: true });
+  await db.collection('Restaurant').doc(RID).collection('orders').doc('ORD-S').set({ ...serverOrder('ORD-S', 50), paymentStatus: 'paid' });
+  const b = JSON.stringify({ event: 'refund.processed', payload: { refund: { entity: { id: 'rfnd_s', payment_id: 'pay_SSSSSSSS', amount: 1000 } } } });
+  const results = await Promise.all([1, 2, 3].map(() => service.handleWebhook({ rawBody: b, signature: whSign(b), eventId: 'evt_same' })));
+  assert.equal(results.filter((x) => x.result === 'already handled').length, 2);
+  const o = (await db.collection('Restaurant').doc(RID).collection('orders').doc('ORD-S').get()).data();
+  assert.equal(o.refunds.length, 1);
 });

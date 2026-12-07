@@ -29,7 +29,8 @@ Checklist (each item is explained below):
 - **Webhook.** Dashboard → Webhooks → add `order-functions`'s
   `razorpayWebhook` URL
   (`https://asia-south1-<project>.cloudfunctions.net/razorpayWebhook`), with
-  events `payment.captured` and `order.paid`. Use the secret stored as
+  events `payment.captured`, `order.paid`, `payment.failed` and
+  `refund.processed`. Use the secret stored as
   `RAZORPAY_WEBHOOK_SECRET` in Secret Manager
   (`firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET`). This marks
   orders paid even when the diner closes the page. Each event is handled

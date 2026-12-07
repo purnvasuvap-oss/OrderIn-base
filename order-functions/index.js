@@ -155,9 +155,11 @@ exports.platformDuesStatement = adminDuesCallable('platformDuesStatement');
 exports.settlePlatformDues = adminDuesCallable('settlePlatformDues');
 
 // Razorpay webhook (Dashboard -> Webhooks: this function's URL, events
-// payment.captured and order.paid, secret = RAZORPAY_WEBHOOK_SECRET). Marks
-// orders paid with the same checks as confirmOnlinePayment, even when the
-// diner closed the pay page. Server to server: no CORS.
+// payment.captured, order.paid, payment.failed and refund.processed,
+// secret = RAZORPAY_WEBHOOK_SECRET). Marks orders paid with the same checks
+// as confirmOnlinePayment, even when the diner closed the pay page; notes
+// failed attempts; records refunds. Each event runs once (webhookEvents).
+// Server to server: no CORS.
 exports.razorpayWebhook = functions
   .region(REGION)
   .runWith({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB', secrets: [RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET] })
