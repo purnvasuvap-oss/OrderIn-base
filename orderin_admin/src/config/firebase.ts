@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from 'firebase/app';
-import { getAnalytics } from 'firebase/analytics';
+import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
@@ -27,8 +27,15 @@ if (import.meta.env.VITE_APPCHECK_SITE_KEY && typeof window !== "undefined") {
     .catch((err) => console.warn("App Check did not start:", err));
 }
 
-// Initialize Analytics
-const analytics = getAnalytics(app);
+// Analytics: only when this build has a measurement ID, never under tests,
+// and only where the browser supports it (otherwise it throws in the
+// background, which also failed the admin test run).
+let analytics: Analytics | null = null;
+if (firebaseConfig.measurementId && import.meta.env.MODE !== 'test' && typeof window !== 'undefined') {
+  isSupported()
+    .then((ok) => { if (ok) analytics = getAnalytics(app); })
+    .catch(() => { /* analytics is optional */ });
+}
 
 // Initialize Auth
 export const auth = getAuth(app);
