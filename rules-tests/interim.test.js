@@ -1,0 +1,74 @@
+'use strict';
+/**
+ * firestore.interim.rules (status doc Fixes 6 and 7): open as before for the
+ * live anonymous staff apps and POS, closed for service-request takeovers and
+ * browser changes to server money fields. Needs the Firestore emulator.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const HOST = process.env.FIRESTORE_EMULATOR_HOST;
+const skip = !HOST && 'set FIRESTORE_EMULATOR_HOST to run';
+const R = 'orderin_restaurant_1';
+let env; let rut;
+
+test.before(async () => {
+  if (skip) return;
+  rut = require('@firebase/rules-unit-testing');
+  const [host, port] = HOST.split(':');
+  env = await rut.initializeTestEnvironment({
+    projectId: 'demo-orderin-interim',
+    firestore: { host, port: Number(port), rules: fs.readFileSync(path.join(__dirname, '..', 'firestore.interim.rules'), 'utf8') },
+  });
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(`Restaurant/${R}/orders/SRV`).set({ placedBy: 'server', phone: '+919800000001', paymentStatus: 'unpaid', total: 105, status: 'Pending' });
+    await db.doc(`Restaurant/${R}/orders/OLD`).set({ placedBy: 'browser', total: 50 });
+    await db.doc(`Restaurant/${R}/serviceRequests/T1_waiter`).set({ phone: '+919800000001', status: 'open', table: 'T1' });
+  });
+});
+test.after(async () => { if (env) await env.cleanup(); });
+
+const anon = () => env.authenticatedContext('anon_staff', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+const diner = (phone) => env.authenticatedContext(`d${phone.slice(-4)}`, { phone_number: phone }).firestore();
+const nobody = () => env.unauthenticatedContext().firestore();
+
+test('what the live staff apps and POS do stays open', { skip }, async () => {
+  for (const db of [anon(), nobody()]) {
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}`).set({ name: 'x' }, { merge: true }));
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/customers/+919800000001`).set({ pastOrders: [] }, { merge: true }));
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/menu/dosa`).set({ price: 80 }));
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/users/u1`).get());
+    await rut.assertSucceeds(db.doc('otherCollection/a/b/c').set({ x: 1 }));
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/orders/SRV`).get());
+    // Non-money fields of a server order, and browser-made orders, as before.
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/orders/SRV`).update({ status: 'Preparing' }));
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/orders/OLD`).update({ total: 60 }));
+  }
+});
+
+test('Fix 7: no browser changes a server order\'s money fields or forges one', { skip }, async () => {
+  for (const db of [anon(), nobody(), diner('+919800000001')]) {
+    await rut.assertFails(db.doc(`Restaurant/${R}/orders/SRV`).update({ paymentStatus: 'paid' }));
+    await rut.assertFails(db.doc(`Restaurant/${R}/orders/SRV`).update({ total: 1 }));
+    await rut.assertFails(db.doc(`Restaurant/${R}/orders/SRV`).delete());
+    await rut.assertFails(db.doc(`Restaurant/${R}/orders/FAKE`).set({ placedBy: 'server', paymentStatus: 'paid' }));
+    await rut.assertFails(db.doc(`Restaurant/${R}/orders/OLD`).update({ placedBy: 'server' }));
+  }
+  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
+  await rut.assertSucceeds(admin.doc(`Restaurant/${R}/orders/SRV`).update({ refundReason: 'checked' }));
+});
+
+test('Fix 6: one diner cannot take over another diner\'s open request', { skip }, async () => {
+  const other = diner('+919800000002');
+  const ref = `Restaurant/${R}/serviceRequests/T1_waiter`;
+  await rut.assertFails(other.doc(ref).set({ phone: '+919800000002', status: 'open', table: 'T1' }));
+  await rut.assertFails(other.doc(ref).get());
+  await rut.assertFails(anon().doc(ref).set({ phone: 'x', status: 'open' }));
+  await rut.assertSucceeds(diner('+919800000001').doc(ref).set({ phone: '+919800000001', status: 'open', table: 'T1', at: 2 }));
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(ref).update({ status: 'done' }));
+  await rut.assertSucceeds(other.doc(ref).set({ phone: '+919800000002', status: 'open', table: 'T1' }));
+});

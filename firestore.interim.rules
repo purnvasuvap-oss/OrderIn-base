@@ -1,0 +1,68 @@
+rules_version = '2';
+// INTERIM rules (status doc Fixes 6 and 7), for the time BEFORE the strict
+// firestore.rules can go live. The staff apps and POS that are live today
+// sign in anonymously, so the strict rules would lock them out. These keep
+// everything exactly as open as before, except:
+//   - serviceRequests: a diner cannot take over another diner's open
+//     request (Fix 6). Only diners (and admins) use this collection today.
+//   - orders/{id} placed by the server: no browser can change the money and
+//     payment fields, or forge a server-placed order (Fix 7). Only the
+//     Cloud Functions write these, and they bypass rules.
+// Replace with firestore.rules once staff sign-in works (AUTH_ROLLOUT.md).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function dinerPhone() { return signedIn() ? request.auth.token.get('phone_number', null) : null; }
+    function isAnyDiner() { return dinerPhone() != null; }
+    function serverMoneyFields() {
+      return ['placedBy', 'source', 'paymentStatus', 'paidAt', 'paidVia', 'paymentMethod', 'total', 'subtotal',
+        'taxes', 'bill', 'platformFee', 'platformFeeCollected', 'platformFeeMonth', 'restaurantAmount',
+        'razorpayOrderId', 'razorpayPaymentId', 'razorpayAmountMinor', 'razorpayAmount', 'needsRefund',
+        'duplicatePayment', 'duesDeducted', 'duesDeductedIds', 'restaurantTransfer', 'phone', 'invoice',
+        // Also read by the admin ledger and settlements (Fix 7).
+        'platformFeeTax', 'PaymentMethod', 'paymentTimestamp', 'razorpayStatus', 'razorpayMethod',
+        'razorpayCurrency', 'OnlinePayMethod', 'refundReason', 'platformFeeCollectedAt', 'paymentReceivedAt',
+        'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy',
+        'previousRazorpayOrders', 'mismatchedPayments'];
+    }
+
+    // Everything outside Restaurant/: open, as before.
+    match /{coll}/{rest=**} {
+      allow read, write: if coll != 'Restaurant';
+    }
+    match /Restaurant/{rid} {
+      allow read, write: if true;
+    }
+    // Every Restaurant subcollection except the two below: open, as before.
+    match /Restaurant/{rid}/{coll}/{rest=**} {
+      allow read, write: if !(coll in ['serviceRequests', 'orders']);
+    }
+
+    match /Restaurant/{rid}/orders/{orderId} {
+      allow read: if true;
+      allow create: if isAdmin() || request.resource.data.get('placedBy', null) != 'server';
+      allow update: if isAdmin() || (resource.data.get('placedBy', null) == 'server'
+        ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverMoneyFields())
+        : request.resource.data.get('placedBy', null) != 'server');
+      allow delete: if isAdmin() || resource.data.get('placedBy', null) != 'server';
+    }
+    // Subcollections under an order (not the order itself: ** also matches nothing).
+    match /Restaurant/{rid}/orders/{orderId}/{sub}/{rest=**} {
+      allow read, write: if true;
+    }
+
+    match /Restaurant/{rid}/serviceRequests/{id} {
+      allow read: if isAdmin()
+        || (isAnyDiner() && (resource == null || resource.data.get('phone', null) == dinerPhone()));
+      allow create: if isAdmin() || (isAnyDiner()
+        && request.resource.data.status == 'open'
+        && request.resource.data.phone == dinerPhone());
+      allow update: if isAdmin() || (isAnyDiner()
+        && request.resource.data.status == 'open'
+        && request.resource.data.phone == dinerPhone()
+        && (resource.data.get('phone', null) == dinerPhone() || resource.data.get('status', '') != 'open'));
+      allow delete: if isAdmin();
+    }
+  }
+}
