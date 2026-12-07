@@ -5,6 +5,8 @@ import { db, auth } from "../firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import "./login.css";
 import { LegalLinks } from "../components/Legal/LegalPage";
+import LanguagePicker from "../i18n/LanguagePicker";
+import { useT } from "../i18n/i18n";
 import { dinerOtpEnabled, lastDiner, normalizePhone, rememberLastDiner, requireDinerSession } from "../utils/dinerAuth";
 import { FiUser } from "react-icons/fi";
 import { useTableNumber } from "../hooks/useTableNumber";
@@ -13,6 +15,7 @@ import notify from "../utils/notify";
 import { activateOnKey } from "../utils/a11y";
 
 const Login = () => {
+  const { t } = useT(); // diner languages (TODO F5)
   const navigate = useNavigate();
   const { tableNumber, getPathWithTable } = useTableNumber();
   const [username, setUsername] = useState("");
@@ -469,7 +472,7 @@ const Login = () => {
       {isLoading && (
         <div className="loading-overlay">
           <div className="loading-spinner"></div>
-          <p>Loading...</p>
+          <p>{t('login.loading')}</p>
         </div>
       )}
       <div className="login-box">
@@ -484,7 +487,7 @@ const Login = () => {
   <input
     type="text"
     className="name-input"
-    placeholder="Enter your name"
+    placeholder={t('login.name')}
     value={username}
     onChange={(e) => setUsername(e.target.value)}
   />
@@ -531,7 +534,7 @@ const Login = () => {
             <input
               type="tel"
               className="phone-input"
-              placeholder="Enter phone number"
+              placeholder={t('login.phone')}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />
@@ -550,12 +553,12 @@ const Login = () => {
                 style={(!!statusError || restaurantStatus === null) ? { background: '#ccc', cursor: 'not-allowed' } : {}}
               >
                 {statusError
-                  ? 'Status Error'
+                  ? t('login.statusError')
                   : restaurantStatus === null
-                    ? 'Checking status...'
+                    ? t('login.checking')
                     : isLoading
-                      ? 'Logging in...'
-                      : 'Login'}
+                      ? t('login.loggingIn')
+                      : t('login.login')}
               </button>
 
               {/* OTP input removed for direct login */}
@@ -563,6 +566,7 @@ const Login = () => {
 
         {/* recaptcha-container removed */}
       </div>
+      <LanguagePicker />
       <LegalLinks />
     </div>
   );

@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { getFunctions, httpsCallable, httpsCallableFromURL } from "firebase/functions";
 import { APP_RESTAURANT_ID } from "../../config/appRestaurant";
+import { useT } from "../../i18n/i18n";
 
 export async function requestDataDeletion(auth, reason = "") {
   const fns = getFunctions(auth.app, "asia-south1");
@@ -17,6 +18,7 @@ export async function requestDataDeletion(auth, reason = "") {
 }
 
 export default function DeleteMyDataSection({ auth }) {
+  const { t } = useT();
   const [user, setUser] = useState(auth?.currentUser || null);
   const [state, setState] = useState({ kind: "", text: "" });
   const [busy, setBusy] = useState(false);
@@ -24,18 +26,15 @@ export default function DeleteMyDataSection({ auth }) {
   useEffect(() => (auth ? onAuthStateChanged(auth, setUser) : undefined), [auth]);
 
   const ask = async () => {
-    const ok = window.confirm(
-      "Delete your data? Your profile, saved orders, reviews and login will be deleted, at every restaurant on this platform. " +
-      "Bills stay for tax records, without your name or number. This cannot be undone.",
-    );
+    const ok = window.confirm(t("del.confirm"));
     if (!ok) return;
     setBusy(true);
     setState({ kind: "", text: "" });
     try {
       await requestDataDeletion(auth);
-      setState({ kind: "ok", text: "Request received. Your data will be deleted within 30 days; you can keep using the app until then." });
+      setState({ kind: "ok", text: t("del.received") });
     } catch {
-      setState({ kind: "error", text: "Couldn't send the request. Please try again, or write to the contact on the Privacy policy page." });
+      setState({ kind: "error", text: t("del.failed") });
     } finally {
       setBusy(false);
     }
@@ -44,19 +43,19 @@ export default function DeleteMyDataSection({ auth }) {
   return (
     <section className="profile-delete-data" aria-labelledby="profile-delete-data-title"
       style={{ margin: "16px 0", padding: 16, borderRadius: 12, border: "1px solid rgba(220,38,38,0.35)" }}>
-      <h3 id="profile-delete-data-title" style={{ margin: "0 0 6px" }}>Delete my data</h3>
+      <h3 id="profile-delete-data-title" style={{ margin: "0 0 6px" }}>{t("del.title")}</h3>
       {user?.phoneNumber ? (
         <>
           <p style={{ margin: "0 0 10px", opacity: 0.8 }}>
-            Ask us to delete your profile, order history, reviews and login. See the <a href="/privacy">Privacy policy</a>.
+            {t("del.ask")} <a href="/privacy">{t("del.privacy")}</a>.
           </p>
           <button type="button" onClick={ask} disabled={busy || state.kind === "ok"} style={{ color: "#dc2626" }}>
-            {busy ? "Sending…" : "Delete my data"}
+            {busy ? t("del.sending") : t("del.button")}
           </button>
         </>
       ) : (
         <p style={{ margin: 0, opacity: 0.8 }}>
-          To have your data deleted, use the contact details in our <a href="/privacy">Privacy policy</a>.
+          {t("del.noLogin")} <a href="/privacy">{t("del.privacy")}</a>.
         </p>
       )}
       {state.text && (

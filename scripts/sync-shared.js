@@ -83,6 +83,9 @@ const COPIES = [
     // Profile → "Delete my data" (TODO F3).
     ['DeleteMyDataSection.jsx', 'components/DinerAuth/DeleteMyDataSection.jsx'],
     ['DeleteMyDataSection.test.jsx', 'components/DinerAuth/DeleteMyDataSection.test.jsx'],
+    // Diner languages and the language picker (TODO F5).
+    ...['i18n.js', 'LanguagePicker.jsx', 'i18n.test.jsx', ...['en', 'te', 'hi', 'ta', 'ml', 'de', 'ar'].map((l) => `locales/${l}.js`)]
+      .map((name) => [`i18n/${name}`, `i18n/${name}`]),
     // Privacy, terms and refunds pages (TODO F7).
     ['legal/legalText.js', 'components/Legal/legalText.js'],
     ['legal/LegalPage.jsx', 'components/Legal/LegalPage.jsx'],

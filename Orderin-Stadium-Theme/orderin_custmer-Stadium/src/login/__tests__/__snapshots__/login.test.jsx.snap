@@ -118,6 +118,63 @@ exports[`Login > matches the snapshot 1`] = `
         Checking status...
       </button>
     </div>
+    <div
+      class="language-picker"
+      style="display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0px; font-size: 14px;"
+    >
+      <label
+        for="_r_0_"
+      >
+        Language
+      </label>
+      <select
+        id="_r_0_"
+        style="min-height: 36px; padding: 4px 8px; border-radius: 8px;"
+      >
+        <option
+          lang="en"
+          value="en"
+        >
+          English
+        </option>
+        <option
+          lang="te"
+          value="te"
+        >
+          తెలుగు
+        </option>
+        <option
+          lang="hi"
+          value="hi"
+        >
+          हिन्दी
+        </option>
+        <option
+          lang="ta"
+          value="ta"
+        >
+          தமிழ்
+        </option>
+        <option
+          lang="ml"
+          value="ml"
+        >
+          മലയാളം
+        </option>
+        <option
+          lang="de"
+          value="de"
+        >
+          Deutsch
+        </option>
+        <option
+          lang="ar"
+          value="ar"
+        >
+          العربية
+        </option>
+      </select>
+    </div>
     <nav
       aria-label="Legal pages"
       style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 12px; opacity: 0.8; margin: 16px 0px;"

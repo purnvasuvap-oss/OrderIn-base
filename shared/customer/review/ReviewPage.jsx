@@ -6,8 +6,9 @@ import { googleReviewUrl, loadGooglePlaceId } from "./googleReview";
 import { AlreadyReviewedError, hasCustomerReviewed, readLoggedInUser, saveCustomerReview } from "./reviewService";
 import "../payments/PaymentSuccess.css";
 import "./ReviewPage.css";
+import { useT } from "../i18n/i18n";
 
-const LABELS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
+const LABEL_KEYS = ["", "review.l1", "review.l2", "review.l3", "review.l4", "review.l5"];
 
 /**
  * Shown after the order is complete and before the bill.
@@ -20,6 +21,7 @@ const LABELS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
  * Source: shared/customer/review/ReviewPage.jsx (synced into each app).
  */
 function ReviewPage() {
+  const { t } = useT();
   const navigate = useNavigate();
   const { getPathWithTable } = useTableNumber();
   const { orderHistory } = useCart();
@@ -85,7 +87,7 @@ function ReviewPage() {
         goToBill();
         return;
       }
-      setError(e.message || "Couldn't save your review. You can skip and see your bill.");
+      setError(e.message || t("review.saveFailed"));
       setSaving(false);
     }
   };
@@ -106,14 +108,14 @@ function ReviewPage() {
     return (
       <div className="payment-success-container">
         <div className="success-card review-card">
-          <h2>Thank you for your review</h2>
-          <p className="review-sub">Would you also like to share it on Google? It helps other diners find us.</p>
-          {copied && <p className="review-label" role="status">Your words are copied: paste them on Google.</p>}
+          <h2>{t("review.thanks")}</h2>
+          <p className="review-sub">{t("review.askGoogle")}</p>
+          {copied && <p className="review-label" role="status">{t("review.copied")}</p>}
           <button type="button" className="view-bill-btn" onClick={shareOnGoogle}>
-            Share on Google
+            {t("review.shareGoogle")}
           </button>
           <button type="button" className="back-home-btn" onClick={goToBill}>
-            {copied ? "Done, view bill" : "No thanks, view bill"}
+            {copied ? t("review.done") : t("review.noThanks")}
           </button>
         </div>
       </div>
@@ -124,7 +126,7 @@ function ReviewPage() {
     return (
       <div className="payment-success-container">
         <div className="success-card review-card">
-          <p className="order-id">Loading…</p>
+          <p className="order-id">{t("review.loading")}</p>
         </div>
       </div>
     );
@@ -133,17 +135,17 @@ function ReviewPage() {
   return (
     <div className="payment-success-container">
       <div className="success-card review-card">
-        <h2>How was your meal?</h2>
-        <p className="review-sub">Rate your experience. You can only leave one review, or skip it.</p>
+        <h2>{t("review.title")}</h2>
+        <p className="review-sub">{t("review.sub")}</p>
 
-        <div className="review-stars" role="radiogroup" aria-label="Your rating">
+        <div className="review-stars" role="radiogroup" aria-label={t("review.rating")}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               key={n}
               type="button"
               role="radio"
               aria-checked={stars === n}
-              aria-label={`${n} star${n > 1 ? "s" : ""}`}
+              aria-label={n > 1 ? t("review.stars", { n }) : t("review.star")}
               className={`review-star ${stars >= n ? "on" : ""}`}
               onClick={() => setStars(n)}
             >
@@ -153,11 +155,11 @@ function ReviewPage() {
             </button>
           ))}
         </div>
-        <p className="review-label" aria-live="polite">{LABELS[stars] || " "}</p>
+        <p className="review-label" aria-live="polite">{LABEL_KEYS[stars] ? t(LABEL_KEYS[stars]) : " "}</p>
 
         <label className="review-text">
-          <span>Anything to add? (optional)</span>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1000} placeholder="Tell us what you liked or what we can do better" />
+          <span>{t("review.add")}</span>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1000} placeholder={t("review.placeholder")} />
         </label>
 
         {error && (
@@ -167,10 +169,10 @@ function ReviewPage() {
         )}
 
         <button type="button" className="view-bill-btn" disabled={!stars || saving} onClick={submit}>
-          {saving ? "Saving…" : "Submit & view bill"}
+          {saving ? t("review.saving") : t("review.submit")}
         </button>
         <button type="button" className="back-home-btn" disabled={saving} onClick={goToBill}>
-          Skip & view bill
+          {t("review.skip")}
         </button>
       </div>
     </div>

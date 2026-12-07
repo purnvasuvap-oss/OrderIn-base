@@ -3,6 +3,7 @@
 // Split-bill calculator shown under the bill. Source: shared/customer/SplitBill.jsx.
 // It only works out each person's share; the bill is still paid as one.
 import React, { useId, useState } from 'react';
+import { useT } from '../i18n/i18n';
 
 /** Splits a total (in rupees) into n shares that add up exactly, paise-accurate. */
 export const splitAmounts = (total, people, { wholeRupees = false } = {}) => {
@@ -21,6 +22,7 @@ export const splitAmounts = (total, people, { wholeRupees = false } = {}) => {
 };
 
 export default function SplitBill({ total, paymentMethod }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [people, setPeople] = useState(2);
   const id = useId();
@@ -36,13 +38,13 @@ export default function SplitBill({ total, paymentMethod }) {
         onClick={() => setOpen((v) => !v)}
         style={{ minHeight: 40, padding: '8px 14px', borderRadius: 8, border: '1px solid currentColor', background: 'transparent', color: 'inherit', fontWeight: 600, cursor: 'pointer' }}
       >
-        {open ? 'Hide split' : 'Split the bill'}
+        {open ? t('split.hide') : t('split.show')}
       </button>
       {open && (
         <div id={`${id}-panel`} style={{ marginTop: 8 }}>
           <label htmlFor={`${id}-people`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            People
-            <button type="button" aria-label="Fewer people" onClick={() => setPeople((p) => Math.max(2, p - 1))} style={{ minWidth: 36, minHeight: 36 }}>−</button>
+            {t('split.people')}
+            <button type="button" aria-label={t('split.fewer')} onClick={() => setPeople((p) => Math.max(2, p - 1))} style={{ minWidth: 36, minHeight: 36 }}>−</button>
             <input
               id={`${id}-people`}
               type="number"
@@ -53,15 +55,18 @@ export default function SplitBill({ total, paymentMethod }) {
               onChange={(e) => setPeople(Math.max(2, Math.min(50, Number(e.target.value) || 2)))}
               style={{ width: 56, textAlign: 'center', minHeight: 36 }}
             />
-            <button type="button" aria-label="More people" onClick={() => setPeople((p) => Math.min(50, p + 1))} style={{ minWidth: 36, minHeight: 36 }}>+</button>
+            <button type="button" aria-label={t('split.more')} onClick={() => setPeople((p) => Math.min(50, p + 1))} style={{ minWidth: 36, minHeight: 36 }}>+</button>
           </label>
           <p aria-live="polite" style={{ margin: '8px 0 0' }}>
             {same
-              ? `Each person pays ₹${shares[0].toFixed(2)}.`
-              : `${shares.filter((s) => s === shares[0]).length} pay ₹${shares[0].toFixed(2)}, ${shares.filter((s) => s !== shares[0]).length} pay ₹${shares[shares.length - 1].toFixed(2)}.`}
+              ? t('split.each', { amount: `₹${shares[0].toFixed(2)}` })
+              : t('split.uneven', {
+                n1: shares.filter((s) => s === shares[0]).length, a1: `₹${shares[0].toFixed(2)}`,
+                n2: shares.filter((s) => s !== shares[0]).length, a2: `₹${shares[shares.length - 1].toFixed(2)}`,
+              })}
           </p>
           <p style={{ margin: '4px 0 0', fontSize: 12, opacity: 0.75 }}>
-            {cash ? 'Cash shares are in whole rupees. ' : ''}The bill is still paid as one; collect shares among yourselves.
+            {cash ? `${t('split.cash')} ` : ''}{t('split.note')}
           </p>
         </div>
       )}

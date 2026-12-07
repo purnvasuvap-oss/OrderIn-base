@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { RecaptchaVerifier, signInWithEmailAndPassword, signInWithPhoneNumber } from "firebase/auth";
 import { getFunctions, httpsCallable, httpsCallableFromURL } from "firebase/functions";
+import { t, useT } from "../i18n/i18n";
 
 export const dinerOtpEnabled = () =>
   String(import.meta.env?.VITE_DINER_AUTH || "").trim().toLowerCase() === "otp";
@@ -85,41 +86,42 @@ export const lastDiner = () => {
 /** First step of the login dialog: the password box only if this device has seen one for this number. */
 export const firstLoginStep = (phone) => (knownPasswordUser(phone) ? "password" : "otp-send");
 
+// Messages are translated (TODO F5): see src/i18n/locales.
 const AUTH_MESSAGES = {
-  "auth/invalid-credential": "Wrong password, or no password set yet. Use “Forgot password?” to log in with an OTP.",
-  "auth/wrong-password": "Wrong password. Use “Forgot password?” to log in with an OTP.",
-  "auth/user-not-found": "No password set yet for this number. Log in with an OTP first.",
-  "auth/invalid-verification-code": "That code is not right. Check the SMS and try again.",
-  "auth/code-expired": "That code has expired. Send a new one.",
-  "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
-  "auth/invalid-phone-number": "That phone number does not look right.",
-  "auth/weak-password": `Use at least ${MIN_PASSWORD} characters.`,
-  "auth/requires-recent-login": "For your safety, log out and log in again with an OTP, then change your password.",
-  "orderin/password-mismatch": "The two passwords do not match.",
-  "orderin/phone-mismatch": "That is not the number on the login page. Check it, or go back and change the number there.",
-  "auth/credential-already-in-use": "This password login is already linked to another account.",
+  "auth/invalid-credential": "authErr.invalidCredential",
+  "auth/wrong-password": "authErr.wrongPassword",
+  "auth/user-not-found": "authErr.noPassword",
+  "auth/invalid-verification-code": "authErr.badCode",
+  "auth/code-expired": "authErr.codeExpired",
+  "auth/too-many-requests": "authErr.tooMany",
+  "auth/invalid-phone-number": "authErr.badPhone",
+  "auth/weak-password": "authErr.short",
+  "auth/requires-recent-login": "authErr.recentLogin",
+  "orderin/password-mismatch": "authErr.mismatch",
+  "orderin/phone-mismatch": "authErr.phoneMismatch",
+  "auth/credential-already-in-use": "authErr.linked",
   // From auth-functions dinerSetPassword (TODO D1).
-  "functions/failed-precondition": "For your safety, confirm your number with an OTP first.",
-  "functions/unauthenticated": "Log in with an OTP first.",
-  "functions/invalid-argument": `Use at least ${MIN_PASSWORD} characters.`,
-  "functions/resource-exhausted": "Too many attempts. Please wait a few minutes and try again.",
+  "functions/failed-precondition": "authErr.otpFirst",
+  "functions/unauthenticated": "authErr.loginOtp",
+  "functions/invalid-argument": "authErr.short",
+  "functions/resource-exhausted": "authErr.tooMany",
 };
 
 // Refusals from the server's sign-in checks (auth-functions beforeSignIn,
 // TODO C5) arrive as auth/internal-error with the reason in the message.
 const BLOCKED_MESSAGES = {
-  RESOURCE_EXHAUSTED: "Too many sign-ins for this number. Please try again later.",
-  PERMISSION_DENIED: "This password can't be used. Use “Forgot password?” to set it again.",
+  RESOURCE_EXHAUSTED: "authErr.tooManySignIns",
+  PERMISSION_DENIED: "authErr.blocked",
 };
 const blockedMessage = (err) => {
   const text = String(err?.message || "");
   if (!text.includes("BLOCKING_FUNCTION_ERROR_RESPONSE")) return null;
   const status = Object.keys(BLOCKED_MESSAGES).find((k) => text.includes(k));
-  return status ? BLOCKED_MESSAGES[status] : null;
+  return status ? t(BLOCKED_MESSAGES[status]) : null;
 };
 
 export const authMessage = (err) =>
-  AUTH_MESSAGES[err?.code] || blockedMessage(err) || "Something went wrong. Please try again.";
+  (AUTH_MESSAGES[err?.code] && t(AUTH_MESSAGES[err.code], { min: MIN_PASSWORD })) || blockedMessage(err) || t("authErr.generic");
 
 /**
  * Sets or changes the signed-in diner's password, through the server
@@ -167,6 +169,7 @@ const link = { background: "none", border: "none", color: "#2563eb", padding: 0,
  * Exported for tests; use requireDinerSession() from pages.
  */
 export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "password", reset = false }) {
+  useT(); // re-render when the language changes
   const [step, setStep] = useState(startWith);
   // D3: "Forgot password?" runs the OTP login, then asks for a new password.
   // reset: set a new password after the OTP even if one exists (profile "Change password").
@@ -269,35 +272,35 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
     <div style={box} role="dialog" aria-modal="true" aria-labelledby="diner-auth-title">
       <div style={card}>
         <h2 id="diner-auth-title" style={{ margin: "0 0 4px", fontSize: 20 }}>
-          {step === "set-password" ? (resetting ? "Set a new password" : "Create a password")
-            : step === "forgot-phone" ? "Forgot password" : "Verify it's you"}
+          {step === "set-password" ? (resetting ? t("auth.titleReset") : t("auth.titleCreate"))
+            : step === "forgot-phone" ? t("auth.titleForgot") : t("auth.titleVerify")}
         </h2>
         <p style={{ margin: "0 0 14px", color: "#6b7280", fontSize: 14 }}>{phone}</p>
 
         {step === "password" && (
           <form onSubmit={loginWithPassword}>
-            <label htmlFor="diner-password" style={{ fontSize: 14 }}>Password</label>
+            <label htmlFor="diner-password" style={{ fontSize: 14 }}>{t("auth.password")}</label>
             <input id="diner-password" type="password" autoComplete="current-password" value={password}
               onChange={(e) => setPassword(e.target.value)} style={input} autoFocus />
-            <button type="submit" style={primary} disabled={busy || !password}>{busy ? "Checking…" : "Log in"}</button>
+            <button type="submit" style={primary} disabled={busy || !password}>{busy ? t("auth.checking") : t("auth.login")}</button>
             <p style={{ margin: "14px 0 0", fontSize: 14 }}>
-              <button type="button" style={link} onClick={() => { setError(""); setResetting(true); setTypedPhone(""); setStep("forgot-phone"); }}>Forgot password?</button>
+              <button type="button" style={link} onClick={() => { setError(""); setResetting(true); setTypedPhone(""); setStep("forgot-phone"); }}>{t("auth.forgot")}</button>
             </p>
             <p style={{ margin: "8px 0 0", fontSize: 14 }}>
-              First time here?{" "}
-              <button type="button" style={link} onClick={() => { setError(""); setResetting(false); setStep("otp-send"); }}>Register with an OTP</button>
+              {t("auth.firstTime")}{" "}
+              <button type="button" style={link} onClick={() => { setError(""); setResetting(false); setStep("otp-send"); }}>{t("auth.register")}</button>
             </p>
           </form>
         )}
 
         {step === "forgot-phone" && (
           <form onSubmit={checkForgotPhone}>
-            <label htmlFor="diner-forgot-phone" style={{ fontSize: 14 }}>Enter your phone number</label>
+            <label htmlFor="diner-forgot-phone" style={{ fontSize: 14 }}>{t("auth.enterPhone")}</label>
             <input id="diner-forgot-phone" type="tel" inputMode="tel" autoComplete="tel" value={typedPhone}
               onChange={(e) => setTypedPhone(e.target.value)} style={input} autoFocus />
-            <button type="submit" style={primary} disabled={busy || typedPhone.replace(/\D/g, "").length < 6}>Continue</button>
+            <button type="submit" style={primary} disabled={busy || typedPhone.replace(/\D/g, "").length < 6}>{t("auth.continue")}</button>
             <p style={{ margin: "14px 0 0", fontSize: 14 }}>
-              <button type="button" style={link} onClick={() => { setError(""); setResetting(false); setStep("password"); }}>Back to password</button>
+              <button type="button" style={link} onClick={() => { setError(""); setResetting(false); setStep("password"); }}>{t("auth.backToPassword")}</button>
             </p>
           </form>
         )}
@@ -306,24 +309,24 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
           <div>
             <p style={{ fontSize: 14, marginTop: 0 }}>
               {resetting
-                ? "To reset your password, we'll send a 6-digit code by SMS to this number."
-                : "New here? We'll send a 6-digit code by SMS to this number, then you create a password."}
+                ? t("auth.otpReset")
+                : t("auth.otpNew")}
             </p>
-            <button type="button" style={primary} disabled={busy} onClick={sendOtp}>{busy ? "Sending…" : "Send OTP"}</button>
+            <button type="button" style={primary} disabled={busy} onClick={sendOtp}>{busy ? t("auth.sending") : t("auth.sendOtp")}</button>
             <p style={{ margin: "14px 0 0", fontSize: 14 }}>
-              <button type="button" style={link} onClick={() => { setError(""); setResetting(false); setStep("password"); }}>Already registered? Log in with your password</button>
+              <button type="button" style={link} onClick={() => { setError(""); setResetting(false); setStep("password"); }}>{t("auth.haveAccount")}</button>
             </p>
           </div>
         )}
 
         {step === "otp-code" && (
           <form onSubmit={confirmOtp}>
-            <label htmlFor="diner-otp" style={{ fontSize: 14 }}>Code from the SMS</label>
+            <label htmlFor="diner-otp" style={{ fontSize: 14 }}>{t("auth.code")}</label>
             <input id="diner-otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} style={input} autoFocus />
-            <button type="submit" style={primary} disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Verify"}</button>
+            <button type="submit" style={primary} disabled={busy || code.length !== 6}>{busy ? t("auth.checking") : t("auth.verify")}</button>
             <p style={{ margin: "14px 0 0", fontSize: 14 }}>
-              <button type="button" style={link} disabled={busy} onClick={sendOtp}>Send a new code</button>
+              <button type="button" style={link} disabled={busy} onClick={sendOtp}>{t("auth.resend")}</button>
             </p>
           </form>
         )}
@@ -332,17 +335,17 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
           <form onSubmit={savePassword}>
             <p style={{ fontSize: 14, marginTop: 0 }}>
               {resetting
-                ? "Number confirmed. Choose a new password; it replaces the old one."
-                : "Number confirmed. Create a password: next time you log in with it, no OTP needed."}
+                ? t("auth.confirmedReset")
+                : t("auth.confirmedNew")}
             </p>
-            <label htmlFor="diner-new-password" style={{ fontSize: 14 }}>New password</label>
+            <label htmlFor="diner-new-password" style={{ fontSize: 14 }}>{t("auth.newPassword")}</label>
             <input id="diner-new-password" type="password" autoComplete="new-password" value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)} style={input} autoFocus />
-            <label htmlFor="diner-confirm-password" style={{ fontSize: 14 }}>Confirm password</label>
+            <label htmlFor="diner-confirm-password" style={{ fontSize: 14 }}>{t("auth.confirmPassword")}</label>
             <input id="diner-confirm-password" type="password" autoComplete="new-password" value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)} style={input} />
             <button type="submit" style={primary} disabled={busy || newPassword.length < MIN_PASSWORD || !confirmPassword}>
-              {busy ? "Saving…" : "Save password"}
+              {busy ? t("auth.saving") : t("auth.savePassword")}
             </button>
           </form>
         )}
@@ -350,7 +353,7 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
         {error && <p role="alert" style={{ color: "#b91c1c", fontSize: 14, margin: "12px 0 0" }}>{error}</p>}
         <div ref={recaptchaBox} />
         {step !== "set-password" && (
-          <button type="button" onClick={onCancel} style={{ ...link, color: "#6b7280", marginTop: 14 }}>Cancel</button>
+          <button type="button" onClick={onCancel} style={{ ...link, color: "#6b7280", marginTop: 14 }}>{t("auth.cancel")}</button>
         )}
       </div>
     </div>

@@ -11,14 +11,18 @@
     "**/dist/**",
     "**/__snapshots__/**",
     "**/removed_backups/**",
-    "**/billingEngine.js"
+    "**/billingEngine.js",
+    "**/i18n/locales/{te,hi,ta,ml,de,ar}.js"
   ],
   "ignoreRegExpList": [
+    "/[\\u0600-\\u06FF\\u0900-\\u0DFF]+/",
     "/AIza[0-9A-Za-z_-]{35}/",
     "/G-[A-Z0-9]{8,}/",
     "/[A-Za-z0-9+/]{40,}={0,2}/"
   ],
   "words": [
+    "Kellner",
+    "rufen",
     "Usoy",
     "FSSAI",
     "Unenforce",

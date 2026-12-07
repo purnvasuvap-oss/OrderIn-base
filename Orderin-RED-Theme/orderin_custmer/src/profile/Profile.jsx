@@ -10,6 +10,7 @@ import { menuStore } from "../menu/Menu";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
 import DinerPasswordSection from "../components/DinerAuth/DinerPasswordSection";
+import LanguagePicker from "../i18n/LanguagePicker";
 import DeleteMyDataSection from "../components/DinerAuth/DeleteMyDataSection";
 import "./Profile.css";
 import { getPlaceholder } from "../utils/placeholder";
@@ -506,6 +507,7 @@ function Profile({ onBackClick, onCartClick }) {
         </div>
       )}
 
+      <LanguagePicker style={{ justifyContent: "flex-start" }} />
       <DinerPasswordSection auth={auth} />
 
       <DeleteMyDataSection auth={auth} />

@@ -11,7 +11,8 @@ order; tick the checklist at the end.
 | 4 | [Build and deploy](04-deploy.md) |
 | 5 | [Backups](05-backups.md) |
 | 6 | [Monitoring](06-monitoring.md) |
-| 7 | [Handover checklist](CHECKLIST.md) |
+| 7 | [Diner languages](07-languages.md) |
+| 8 | [Handover checklist](CHECKLIST.md) |
 
 ## What is in the repository
 
