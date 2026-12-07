@@ -86,13 +86,15 @@ exports.posOrderDues = functions
 // linked account) and later checks the payment with Razorpay before marking
 // the order paid. No sign-in needed: the server reads everything it trusts.
 let payments = null;
-const getPayments = () => {
+const getPayments = async () => {
   if (!payments) {
+    // The billing engine also numbers tax invoices (TODO F1).
+    const engine = await import('./src/billingEngine.mjs');
     const keySecret = () => String(process.env.RAZORPAY_KEY_SECRET || '').trim();
     const keyId = () => String(process.env.RAZORPAY_KEY_ID || '').trim();
     const webhookSecret = () => String(process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
     payments = createOnlinePaymentService({
-      db: admin.firestore(), keySecret, keyId, webhookSecret, razorpay: razorpayClient({ keyId, keySecret }),
+      db: admin.firestore(), keySecret, keyId, webhookSecret, razorpay: razorpayClient({ keyId, keySecret }), engine,
     });
   }
   return payments;
@@ -102,7 +104,7 @@ const paymentCallable = (method, failMessage) => functions
   .runWith(withAppCheck({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB', secrets: [RAZORPAY_KEY_SECRET] }))
   .https.onCall(async (data) => {
     try {
-      return await getPayments()[method](data || {});
+      return await (await getPayments())[method](data || {});
     } catch (err) {
       if (err instanceof OrderError) throw new functions.https.HttpsError(err.code, err.message);
       functions.logger.error(`${method} failed`, { message: err?.message });
@@ -120,7 +122,7 @@ const adminPaymentCallable = (method) => functions
   .https.onCall(async (data, context) => {
     try {
       const { caller: _ignored, ...request } = data || {};
-      return await getPayments()[method]({ ...request, caller: context.auth?.token || null });
+      return await (await getPayments())[method]({ ...request, caller: context.auth?.token || null });
     } catch (err) {
       if (err instanceof OrderError) throw new functions.https.HttpsError(err.code, err.message);
       functions.logger.error(`${method} failed`, { message: err?.message });
@@ -166,7 +168,7 @@ exports.razorpayWebhook = functions
   .https.onRequest(async (req, res) => {
     if (req.method !== 'POST') { res.status(405).send('Method not allowed'); return; }
     try {
-      const { status, result } = await getPayments().handleWebhook({
+      const { status, result } = await (await getPayments()).handleWebhook({
         rawBody: req.rawBody ? req.rawBody.toString('utf8') : '',
         signature: req.get('X-Razorpay-Signature'),
         eventId: req.get('X-Razorpay-Event-Id'),

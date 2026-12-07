@@ -57,7 +57,64 @@ export const DEFAULT_BILLING_CONFIG = Object.freeze({
   // Off (no tax line) when rate is 0 or missing, so any country can set its own.
   // Cash has no paise in India, so cash bills in INR round to the nearest rupee.
   rounding: { cashRoundOff: true },
+  // Tax invoice details (TODO F1). Off by default; see normalizeInvoiceConfig.
+  invoice: null,
 });
+
+/**
+ * Tax invoice settings (TODO F1). Optional and country-neutral: every label
+ * is the restaurant's own. Example for India:
+ *   { enabled: true, prefix: 'INV', legalName: 'Spice Hut Pvt Ltd', address: '...',
+ *     taxIdLabel: 'GSTIN', taxId: '36ABCDE1234F1Z5', licenceLabel: 'FSSAI', licence: '1361...',
+ *     codeLabel: 'SAC', code: '996331', splitTax: true, splitLabels: ['CGST', 'SGST'],
+ *     fyStartMonth: 4, timeZone: 'Asia/Kolkata' }
+ * When enabled, the server gives every paid order an invoice number with no
+ * gaps, per restaurant per financial year: PREFIX/26-27/00001.
+ * splitTax: each tax is shown as two equal halves (India: CGST + SGST).
+ */
+export const INVOICE_PREFIX_RE = /^[A-Za-z0-9]{1,4}$/;
+export const normalizeInvoiceConfig = (raw) => {
+  if (!raw || typeof raw !== 'object' || raw.enabled !== true) return null;
+  const text = (v, max) => String(v ?? '').trim().slice(0, max);
+  const prefix = text(raw.prefix, 4).toUpperCase();
+  const month = Math.floor(num(raw.fyStartMonth));
+  const labels = Array.isArray(raw.splitLabels) ? raw.splitLabels.map((l) => text(l, 12)) : [];
+  let timeZone = text(raw.timeZone, 60) || 'Asia/Kolkata';
+  try { new Intl.DateTimeFormat('en', { timeZone }); } catch { timeZone = 'UTC'; }
+  return {
+    enabled: true,
+    prefix: INVOICE_PREFIX_RE.test(prefix) ? prefix : 'INV',
+    legalName: text(raw.legalName, 120),
+    address: text(raw.address, 300),
+    taxIdLabel: text(raw.taxIdLabel, 20) || 'Tax ID',
+    taxId: text(raw.taxId, 30),
+    licenceLabel: text(raw.licenceLabel, 20) || 'Licence',
+    licence: text(raw.licence, 30),
+    codeLabel: text(raw.codeLabel, 20) || 'Service code',
+    code: text(raw.code, 20),
+    splitTax: raw.splitTax === true,
+    splitLabels: [labels[0] || 'CGST', labels[1] || 'SGST'],
+    fyStartMonth: month >= 1 && month <= 12 ? month : 4,
+    timeZone,
+  };
+};
+
+/**
+ * The financial year a moment falls in, as a short label and counter key:
+ * '26-27' when the year starts in April (India), '2026' when it starts in January.
+ */
+export const financialYear = (ms, invoice) => {
+  const inv = invoice || { fyStartMonth: 4, timeZone: 'Asia/Kolkata' };
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: inv.timeZone, year: 'numeric', month: 'numeric' }).formatToParts(new Date(ms));
+  const year = Number(parts.find((p) => p.type === 'year').value);
+  const month = Number(parts.find((p) => p.type === 'month').value);
+  if (inv.fyStartMonth === 1) return String(year);
+  const start = month >= inv.fyStartMonth ? year : year - 1;
+  return `${String(start % 100).padStart(2, '0')}-${String((start + 1) % 100).padStart(2, '0')}`;
+};
+
+/** 'INV/26-27/00001'. At most 16 characters for sequences under 100000 (India's GST limit). */
+export const formatInvoiceNo = (prefix, fy, seq) => `${prefix}/${fy}/${String(seq).padStart(5, '0')}`;
 
 const num = (v) => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -111,6 +168,7 @@ export const normalizeBillingConfig = (raw = {}) => {
         : null,
     },
     rounding: { cashRoundOff: (r.rounding || base.rounding).cashRoundOff !== false },
+    invoice: normalizeInvoiceConfig(r.invoice),
   };
 };
 
@@ -180,12 +238,21 @@ export const computeBill = (items, config, opts = {}) => {
     if (c.taxable) taxBase += minor;
   }
 
-  // 4. Taxes
+  // 4. Taxes. With invoice.splitTax each tax shows as two halves (India:
+  //    CGST + SGST); the first half takes the odd paisa so the sum is exact.
   let taxMinor = 0;
+  const split = cfg.invoice?.splitTax ? cfg.invoice.splitLabels : null;
   for (const t of cfg.taxes) {
     const minor = pct(taxBase, t.rate);
     if (minor <= 0) continue;
-    lines.push({ code: `tax:${t.code}`, label: `${t.label} ${t.rate}%`, minor });
+    if (split) {
+      const first = Math.ceil(minor / 2);
+      const half = t.rate / 2;
+      lines.push({ code: `tax:${t.code}:${split[0]}`, label: `${split[0]} ${half}%`, minor: first });
+      lines.push({ code: `tax:${t.code}:${split[1]}`, label: `${split[1]} ${half}%`, minor: minor - first });
+    } else {
+      lines.push({ code: `tax:${t.code}`, label: `${t.label} ${t.rate}%`, minor });
+    }
     taxMinor += minor;
   }
 

@@ -12,6 +12,7 @@ import { parseOrderTimestamp } from "./utils/orderDateTime";
 import { calculateBilling } from "./utils/billing";
 import WhatsAppBillPrompt from "./components/WhatsAppBill/WhatsAppBillPrompt";
 import notify from "./utils/notify";
+import InvoiceHeader from "./components/Invoice/InvoiceHeader";
 
 function Bill() {
   const navigate = useNavigate();
@@ -211,8 +212,7 @@ function Bill() {
 
       <div className="bill-card" id="bill-content">
         <div className="receipt">
-          <div className="business">BUSINESS NAME</div>
-          <div className="address small">1234 Main Street<br/>Suite 567<br/>City Name, State 54321<br/>123-456-7890</div>
+          <InvoiceHeader invoice={order.invoice} />
           <div className="dotted" />
 
           <div className="items">

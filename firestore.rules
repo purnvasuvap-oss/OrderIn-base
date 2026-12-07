@@ -64,7 +64,7 @@ service cloud.firestore {
     // Collections with their own rules below.
     function hasOwnRules(coll) {
       return coll in ['menu', 'promotions', 'settings', 'customers', 'orders',
-        'dailyOrderCounters', 'serviceRequests', 'private', 'counterCodes'];
+        'dailyOrderCounters', 'serviceRequests', 'private', 'counterCodes', 'invoiceCounters'];
     }
 
     // Green runs on orderin_restaurant_6 after the ID rename and on the
@@ -185,6 +185,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Tax invoice counters (TODO F1): one per financial year. Only the server
+    // takes numbers, in the transaction that marks an order paid, so there
+    // are no gaps. Staff may read them.
+    match /Restaurant/{rid}/invoiceCounters/{fy} {
+      allow read: if canManage(rid);
+      allow write: if false;
+    }
+
     // Bank details and anything else only OrderIn admins may see.
     // private/payments (the restaurant's Razorpay Route account) is
     // server-only: set through order-functions setRouteAccount.
@@ -221,7 +229,7 @@ service cloud.firestore {
       return ['placedBy', 'source', 'paymentStatus', 'paidAt', 'paidVia', 'paymentMethod', 'total', 'subtotal',
         'taxes', 'bill', 'platformFee', 'platformFeeCollected', 'platformFeeMonth', 'restaurantAmount',
         'razorpayOrderId', 'razorpayPaymentId', 'razorpayAmountMinor', 'razorpayAmount', 'needsRefund',
-        'duplicatePayment', 'duesDeducted', 'duesDeductedIds', 'restaurantTransfer', 'phone'];
+        'duplicatePayment', 'duesDeducted', 'duesDeductedIds', 'restaurantTransfer', 'phone', 'invoice'];
     }
     match /Restaurant/{rid}/orders/{orderId} {
       allow read: if canManage(rid) || (resource != null && isDiner(resource.data.get('phone', null)));

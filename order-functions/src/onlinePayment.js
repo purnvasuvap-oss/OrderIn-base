@@ -27,6 +27,7 @@
 const crypto = require('crypto');
 const { OrderError } = require('./errors');
 const dues = require('./platformDues');
+const { prepareInvoice, readBillingConfig } = require('./invoice');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const RZP_ID_RE = /^(order|pay)_[A-Za-z0-9]{6,40}$/;
@@ -68,7 +69,7 @@ const amountDue = (order) => {
  * @param deps.razorpay   { createOrder(body), fetchPayment(id) }
  * @param deps.now        () => ms
  */
-function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSecret = () => '', razorpay, now = () => Date.now() }) {
+function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSecret = () => '', razorpay, engine = null, now = () => Date.now() }) {
   const orderRef = (rid, id) => db.collection('Restaurant').doc(rid).collection('orders').doc(id);
 
   async function createPaymentOrder(request) {
@@ -202,13 +203,16 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     if (payment.status !== 'captured') throw new OrderError('failed-precondition', 'The payment has not gone through yet. Please wait a moment and try again.');
 
     const usedRef = db.collection('paymentsUsed').doc(paymentId);
-    const customerRef = db.collection('Restaurant').doc(rid).collection('customers').doc(String(stored.phone || '_'));
+    const rest = db.collection('Restaurant').doc(rid);
+    const customerRef = rest.collection('customers').doc(String(stored.phone || '_'));
     const t = now();
+    const config = engine ? await readBillingConfig(rest, engine) : null;
 
     const outcome = await db.runTransaction(async (tx) => {
       const [snap, usedSnap, customerSnap] = await Promise.all([tx.get(orderRef(rid, id)), tx.get(usedRef), tx.get(customerRef)]);
       const current = snap.data() || {};
       const settleHeldDues = await dues.readReservedDues(tx, db, { rid, orderId: id, ids: current.duesDeductedIds });
+      const invoice = await prepareInvoice(tx, rest, config, engine, t);
       if (usedSnap.exists && (usedSnap.data().rid !== rid || usedSnap.data().orderId !== id)) return { error: 'reused' };
       const paidAt = new Date(t).toISOString();
       if (current.paymentStatus === 'paid') {
@@ -261,6 +265,8 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         razorpayCurrency: payment.currency || null,
         // OrderIn's share went through Route with the payment (TODO B4).
         ...dues.collectedFields(current, t),
+        // Tax invoice number, when the restaurant turned invoices on (TODO F1).
+        ...invoice.assign(current),
       };
       tx.set(orderRef(rid, id), fields, { merge: true });
       const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];

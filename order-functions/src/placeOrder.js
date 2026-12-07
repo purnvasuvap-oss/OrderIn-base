@@ -34,6 +34,7 @@ const orderLimits = (env = process.env) => ({
   perTable: limitFromEnv(env, 'ORDERS_PER_TABLE_10MIN', 15),
 });
 const dues = require('./platformDues');
+const { prepareInvoice, readBillingConfig } = require('./invoice');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const TABLE_RE = /^[A-Za-z0-9 _-]{1,20}$/;
@@ -361,9 +362,11 @@ function createOrderService({
     const t = now();
 
     const owedRef = dues.duesRef(db, rid, id);
+    const config = await readBillingConfig(rest, engine);
     const outcome = await db.runTransaction(async (tx) => {
       const [codeSnap, owedSnap] = await Promise.all([tx.get(codeRef), tx.get(owedRef)]);
       const found = await readServerOrder(tx, rest, phone, id);
+      const invoice = await prepareInvoice(tx, rest, config, engine, t);
       if (!found || found.notServer) return { error: 'not-found' };
       if (String(found.order.paymentStatus || 'unpaid') === 'paid') { const { phone: _p, source: _s, copiedFrom: _c, ...paid } = found.order; return { order: paid }; }
       // Never paid AND cancelled.
@@ -377,7 +380,9 @@ function createOrderService({
         tx.update(codeRef, { tries: (record.tries || 0) + 1 });
         return { error: 'wrong', left: MAX_CODE_TRIES - (record.tries || 0) - 1 };
       }
-      const order = writeBoth(tx, found, { paymentStatus: 'paid', paidAt: new Date(t).toISOString(), paidVia: 'counter-code' });
+      const order = writeBoth(tx, found, {
+        paymentStatus: 'paid', paidAt: new Date(t).toISOString(), paidVia: 'counter-code', ...invoice.assign(found.order),
+      });
       tx.delete(codeRef);
       // The restaurant took the money: it owes OrderIn the platform charge.
       dues.writeDuesOnce(tx, owedRef, owedSnap, dues.duesRecord({
@@ -468,6 +473,7 @@ function createOrderService({
       const order = orderSnap.data();
       const customerRef = order.phone ? rest.collection('customers').doc(String(order.phone)) : null;
       const [customerSnap, owedSnap] = await Promise.all([customerRef ? tx.get(customerRef) : null, tx.get(owedRef)]);
+      const invoice = await prepareInvoice(tx, rest, config, engine, t);
       const state = String(order.paymentStatus || 'unpaid');
       if (state === 'paid') return { order };
       if (state !== 'unpaid') return { error: 'not-unpaid' };
@@ -492,6 +498,7 @@ function createOrderService({
           restaurantAmount: bill.restaurantAmount,
           bill: billRecord(bill),
         } : {}),
+        ...invoice.assign(order),
       };
       tx.set(orderRef, fields, { merge: true });
       if (customerSnap?.exists && Array.isArray(customerSnap.data().pastOrders)) {

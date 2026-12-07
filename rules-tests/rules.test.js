@@ -113,6 +113,17 @@ test('counter codes: staff read them, no browser writes them, diners never see t
   }
 });
 
+test('invoice counters (TODO F1): staff read, only the server writes', { skip }, async () => {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`Restaurant/${R1}/invoiceCounters/26-27`).set({ next: 5 }));
+  await ok(staff(R1).doc(`Restaurant/${R1}/invoiceCounters/26-27`).get());
+  await no(staff(R1).doc(`Restaurant/${R1}/invoiceCounters/26-27`).set({ next: 1 }));
+  await no(staff(R2).doc(`Restaurant/${R1}/invoiceCounters/26-27`).get());
+  for (const db of [diner(), anon()]) {
+    await no(db.doc(`Restaurant/${R1}/invoiceCounters/26-27`).get());
+    await no(db.doc(`Restaurant/${R1}/invoiceCounters/26-27`).set({ next: 1 }));
+  }
+});
+
 test('used Razorpay payments: server only', { skip }, async () => {
   for (const db of [adminUser(), staff(R1), diner(), anon()]) {
     await no(db.doc(`Restaurant/${R1}/razorpayPayments/pay_1`).get());
@@ -197,6 +208,7 @@ test('server-placed orders: staff move them along but never mark them paid (TODO
   await no(staff(R1).doc(path).update({ platformFee: 0 }));
   await no(staff(R1).doc(path).update({ total: 1 }));
   await no(staff(R1).doc(path).update({ placedBy: 'staff' }));
+  await no(staff(R1).doc(path).update({ invoice: { no: 'X/26-27/00001' } }));
   await no(staff(R1).doc(path).delete());
   await no(staff(R1).doc(`Restaurant/${R1}/orders/FAKE`).set({ placedBy: 'server', paymentStatus: 'paid' }));
   await no(staff(R2).doc(path).update({ status: 'Served' }));

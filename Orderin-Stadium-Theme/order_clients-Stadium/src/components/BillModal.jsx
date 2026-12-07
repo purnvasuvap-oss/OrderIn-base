@@ -1,6 +1,7 @@
 import React from 'react';
 import './BillModal.css';
 import notify from "../utils/notify";
+import InvoiceHeader from "./Invoice/InvoiceHeader";
 
 const formatCurrency = (v) => {
   const n = Number(v);
@@ -103,8 +104,7 @@ export default function BillModal({ order, open, onClose }) {
         </style>
 
         <div id="bill-modal-content" className="receipt">
-          <div className="business">BUSINESS NAME</div>
-          <div className="address small">1234 Main Street<br/>Suite 567<br/>City Name, State 54321<br/>123-456-7890</div>
+          <InvoiceHeader invoice={ord.invoice} />
           <div className="dotted" />
 
           <div className="items">

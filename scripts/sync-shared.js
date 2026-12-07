@@ -50,6 +50,11 @@ const COPIES = [
     source: 'shared/billing/billing.mjs',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/billingEngine.js`),
   },
+  // Invoice details at the top of printed bills (TODO F1).
+  ...['InvoiceHeader.jsx', 'InvoiceHeader.test.jsx'].map((name) => ({
+    source: `shared/ui/${name}`,
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/components/Invoice/${name}`),
+  })),
   {
     // Server-side order pricing uses the very same engine.
     source: 'shared/billing/billing.mjs',

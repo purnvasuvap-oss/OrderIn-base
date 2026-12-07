@@ -45,3 +45,31 @@ its restaurant ID: a missing value cannot silently point at someone else's data.
   `refundDays`, `reviewed: true` once the lawyer approves).
 - Billing settings (taxes, charges), platform charge (admin only), discount
   switches, Route linked account, Google review place ID.
+
+### Tax invoices (optional, off by default)
+
+Staff turn them on in the staff app: Finance → "Extra charges & taxes" →
+"Invoice details". This saves `settings/billing.invoice`:
+
+| Field | India example | Notes |
+| --- | --- | --- |
+| `prefix` | `INV` | 1–4 letters or numbers |
+| `legalName`, `address` | the registered business | printed at the top of the bill |
+| `taxIdLabel` / `taxId` | `GSTIN` / 15 characters | any label works; GSTIN is format-checked |
+| `licenceLabel` / `licence` | `FSSAI` / licence number | |
+| `codeLabel` / `code` | `SAC` / `996331` | restaurant service |
+| `splitTax` | `true` | shows one `GST 5%` tax as `CGST 2.5%` + `SGST 2.5%` |
+| `fyStartMonth` | `4` (April) | `1` = calendar year |
+
+- Numbers look like `INV/26-27/00001`: at most 16 characters (the GST limit)
+  up to 99,999 invoices a year.
+- The server (order-functions) takes the next number in the same
+  transaction that marks the order paid: online (Razorpay), counter code,
+  or staff "mark paid". So there are no gaps and no duplicates. Unpaid or
+  cancelled orders never use a number.
+- Counters: `Restaurant/{rid}/invoiceCounters/{FY}` (`next`). Staff can read
+  them; only the server writes them. Never edit or reset one by hand.
+- The seller details are copied onto the order (`order.invoice`) when the
+  number is given, so old invoices don't change when settings change.
+- Not numbered: bills the POS app saves by itself (offline / till sales).
+  Use the POS's own bill numbers for those.

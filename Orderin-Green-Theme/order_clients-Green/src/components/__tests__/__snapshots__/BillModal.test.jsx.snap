@@ -32,21 +32,9 @@ exports[`BillModal > matches the snapshot when open 1`] = `
         id="bill-modal-content"
       >
         <div
-          class="business"
-        >
-          BUSINESS NAME
-        </div>
-        <div
-          class="address small"
-        >
-          1234 Main Street
-          <br />
-          Suite 567
-          <br />
-          City Name, State 54321
-          <br />
-          123-456-7890
-        </div>
+          class="invoice-header"
+          data-testid="invoice-header"
+        />
         <div
           class="dotted"
         />

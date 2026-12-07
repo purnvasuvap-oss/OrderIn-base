@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateBillingSettings, applyPreset, cleanExtraCharges } from './billingSettingsModel';
+import { validateBillingSettings, applyPreset, cleanExtraCharges, blankInvoice, validateInvoice } from './billingSettingsModel';
 
 describe('validateBillingSettings', () => {
   it('drops blank rows and normalises values', () => {
@@ -38,5 +38,37 @@ describe('cleanExtraCharges', () => {
   it('keeps named, positive charges only', () => {
     expect(cleanExtraCharges([{ label: 'Box', amount: '15' }, { label: '', amount: 3 }, { label: 'Free', amount: 0 }]))
       .toEqual([{ label: 'Box', amount: 15, taxable: false }]);
+  });
+});
+
+describe('invoice details (TODO F1)', () => {
+  it('is off by default and saved without checks while off', () => {
+    const { errors, value } = validateBillingSettings({ charges: [], taxes: [], invoice: blankInvoice() });
+    expect(errors).toEqual([]);
+    expect(value.invoice.enabled).toBe(false);
+    expect(validateBillingSettings({ charges: [], taxes: [] }).value.invoice).toBeUndefined();
+  });
+
+  it('checks the prefix, the business name and an Indian GSTIN', () => {
+    const { errors } = validateInvoice({ ...blankInvoice(), enabled: true, prefix: "TOO-LONG", taxId: '12345' });
+    expect(errors).toHaveLength(3);
+    const ok = validateInvoice({ ...blankInvoice(), enabled: true, prefix: 'sh', legalName: 'Spice Hut', taxId: '36abcde1234f1z5' });
+    expect(ok.errors).toEqual([]);
+    expect(ok.value.prefix).toBe('SH');
+    expect(ok.value.taxId).toBe('36ABCDE1234F1Z5');
+  });
+
+  it('other countries: any tax ID label, no GSTIN check', () => {
+    const { errors } = validateInvoice({ ...blankInvoice(), enabled: true, legalName: 'Cafe', taxIdLabel: 'VAT no.', taxId: 'GB123' });
+    expect(errors).toEqual([]);
+  });
+
+  it('refuses split tax on top of CGST/SGST rows', () => {
+    const { errors } = validateBillingSettings({
+      charges: [],
+      taxes: [{ label: 'CGST', rate: '2.5' }, { label: 'SGST', rate: '2.5' }],
+      invoice: { ...blankInvoice(), enabled: true, legalName: 'X', splitTax: true },
+    });
+    expect(errors).toEqual(['Split tax halves each tax: use one GST tax (e.g. GST 5%), not CGST and SGST rows.']);
   });
 });

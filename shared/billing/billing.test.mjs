@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeBill, normalizeBillingConfig, DEFAULT_BILLING_CONFIG } from './billing.mjs';
+import { computeBill, normalizeBillingConfig, DEFAULT_BILLING_CONFIG, normalizeInvoiceConfig, financialYear, formatInvoiceNo } from './billing.mjs';
 
 const items = [
   { name: 'Dosa', price: '120', quantity: 2 },
@@ -186,4 +186,43 @@ test('the fee applies to cash and card too; cash rounds to the rupee', () => {
   const card = computeBill(items, { platformFee: { value: 5 } }, { paymentMethod: 'Card' });
   assert.ok(cash.platformFee > 0 && card.platformFee > 0);
   assert.equal(cash.total, Math.round(cash.total));
+});
+
+test('invoice details are off unless enabled (TODO F1)', () => {
+  assert.equal(normalizeBillingConfig({}).invoice, null);
+  assert.equal(normalizeInvoiceConfig({ prefix: 'ABC' }), null);
+  const inv = normalizeInvoiceConfig({ enabled: true, prefix: 'bad prefix!', fyStartMonth: 13, timeZone: 'Nowhere/City' });
+  assert.equal(inv.prefix, 'INV');
+  assert.equal(inv.fyStartMonth, 4);
+  assert.equal(inv.timeZone, 'UTC');
+  assert.equal(inv.taxIdLabel, 'Tax ID');
+  assert.deepEqual(inv.splitLabels, ['CGST', 'SGST']);
+});
+
+test('financial year: April start in India time, or the calendar year', () => {
+  const india = normalizeInvoiceConfig({ enabled: true });
+  // 31 Mar 2027 20:00 UTC is 1 Apr 2027 01:30 in India: the new year.
+  assert.equal(financialYear(Date.UTC(2027, 2, 31, 20, 0), india), '27-28');
+  assert.equal(financialYear(Date.UTC(2027, 2, 31, 10, 0), india), '26-27');
+  assert.equal(financialYear(Date.UTC(2026, 11, 7), india), '26-27');
+  const calendar = normalizeInvoiceConfig({ enabled: true, fyStartMonth: 1, timeZone: 'UTC' });
+  assert.equal(financialYear(Date.UTC(2026, 11, 31, 23), calendar), '2026');
+});
+
+test('invoice numbers fit India\'s 16-character limit', () => {
+  const no = formatInvoiceNo('ABCD', '26-27', 99999);
+  assert.equal(no, 'ABCD/26-27/99999');
+  assert.ok(no.length <= 16);
+  assert.equal(formatInvoiceNo('INV', '2026', 7), 'INV/2026/00007');
+});
+
+test('split tax: GST 5% shows as CGST 2.5% + SGST 2.5%, exact to the paisa', () => {
+  const cfg = { taxes: [{ code: 'GST', label: 'GST', rate: 5 }], platformFee: { enabled: false }, invoice: { enabled: true, splitTax: true } };
+  const bill = computeBill([{ price: 100.1, quantity: 1 }], cfg, { paymentMethod: 'Card' });
+  const taxLines = bill.lines.filter((l) => l.code.startsWith('tax:'));
+  assert.deepEqual(taxLines.map((l) => l.label), ['CGST 2.5%', 'SGST 2.5%']);
+  assert.equal(Math.round((taxLines[0].amount + taxLines[1].amount) * 100), Math.round(bill.taxes * 100));
+  assert.equal(bill.taxes, 5.01);
+  const plain = computeBill([{ price: 100.1, quantity: 1 }], { ...cfg, invoice: null }, { paymentMethod: 'Card' });
+  assert.equal(plain.total, bill.total);
 });

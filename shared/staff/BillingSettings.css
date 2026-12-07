@@ -27,3 +27,8 @@
 .extra-charges-editor { display: flex; flex-direction: column; gap: 6px; }
 .extra-charges-editor__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .extra-charges-editor__row input:not([type="checkbox"]) { min-height: 34px; padding: 4px 8px; }
+.billing-settings__invoice { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 12px; border: 0; padding: 0; margin: 0 0 12px; }
+.billing-settings__invoice > label:not(.billing-settings__check) { display: flex; flex-direction: column; gap: 4px; }
+.billing-settings__invoice input:not([type="checkbox"]), .billing-settings__invoice select { min-height: 34px; padding: 4px 8px; }
+.billing-settings__invoice .billing-settings__check, .billing-settings__invoice .billing-settings__note { grid-column: 1 / -1; }
+.billing-settings__visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -16,6 +16,7 @@ import { parsePriceValue } from "./utils/pricing";
 import WhatsAppBillPrompt from "./components/WhatsAppBill/WhatsAppBillPrompt";
 import { APP_RESTAURANT_ID } from "./config/appRestaurant";
 import notify from "./utils/notify";
+import InvoiceHeader from "./components/Invoice/InvoiceHeader";
 
 function Bill() {
   const navigate = useNavigate();
@@ -288,8 +289,7 @@ function Bill() {
     <div className="bill-container">
       <div className="bill-card" id="bill-content">
         <div className="receipt">
-          {restaurantName && <div className="business">{restaurantName}</div>}
-          {restaurantAddress && <div className="address small">{restaurantAddress}</div>}
+          <InvoiceHeader invoice={order.invoice} name={restaurantName} address={restaurantAddress} />
           <div className="dotted" />
 
           <div className="items">

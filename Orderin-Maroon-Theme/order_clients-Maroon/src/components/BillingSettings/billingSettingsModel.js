@@ -113,7 +113,63 @@ export const validateBillingSettings = (draft = {}) => {
     taxes.push({ code, label, rate: Math.round(rate * 1000) / 1000, enabled: t.enabled !== false });
   });
 
-  return { errors, value: { charges, taxes } };
+  const value = { charges, taxes };
+  if (draft.invoice) {
+    const inv = validateInvoice(draft.invoice, taxes);
+    errors.push(...inv.errors);
+    value.invoice = inv.value;
+  }
+  return { errors, value };
+};
+
+/**
+ * Tax invoice details (TODO F1). Optional: off by default. Labels are the
+ * restaurant's own so it works in any country; India's are filled in.
+ */
+export const blankInvoice = () => ({
+  enabled: false,
+  prefix: 'INV',
+  legalName: '',
+  address: '',
+  taxIdLabel: 'GSTIN',
+  taxId: '',
+  licenceLabel: 'FSSAI',
+  licence: '',
+  codeLabel: 'SAC',
+  code: '996331',
+  splitTax: false,
+  fyStartMonth: 4,
+});
+
+const GSTIN_RE = /^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]Z[0-9A-Z]$/;
+
+export const validateInvoice = (draft = {}, taxes = []) => {
+  const errors = [];
+  const text = (v, max) => String(v ?? '').trim().slice(0, max);
+  const value = {
+    enabled: draft.enabled === true,
+    prefix: text(draft.prefix, 10).toUpperCase(),
+    legalName: text(draft.legalName, 120),
+    address: text(draft.address, 300),
+    taxIdLabel: text(draft.taxIdLabel, 20),
+    taxId: text(draft.taxId, 30).toUpperCase(),
+    licenceLabel: text(draft.licenceLabel, 20),
+    licence: text(draft.licence, 30),
+    codeLabel: text(draft.codeLabel, 20),
+    code: text(draft.code, 20),
+    splitTax: draft.splitTax === true,
+    fyStartMonth: Math.min(12, Math.max(1, Math.floor(num(draft.fyStartMonth)) || 4)),
+  };
+  if (!value.enabled) return { errors, value };
+  if (!/^[A-Z0-9]{1,4}$/.test(value.prefix)) errors.push('Invoice prefix: 1 to 4 letters or numbers.');
+  if (!value.legalName) errors.push('Invoice: add the business name printed on the invoice.');
+  if (value.taxIdLabel.toUpperCase() === 'GSTIN' && value.taxId && !GSTIN_RE.test(value.taxId)) {
+    errors.push('GSTIN should be 15 characters, like 36ABCDE1234F1Z5.');
+  }
+  if (value.splitTax && taxes.some((t) => /^(C|S|U|I)GST$/.test(t.code))) {
+    errors.push('Split tax halves each tax: use one GST tax (e.g. GST 5%), not CGST and SGST rows.');
+  }
+  return { errors, value };
 };
 
 /** Per-dish extras on a menu item: [{ label, amount, taxable }]. Blank rows dropped. */

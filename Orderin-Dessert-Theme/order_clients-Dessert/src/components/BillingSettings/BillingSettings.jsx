@@ -3,8 +3,9 @@
 // "Extra charges & taxes" editor for the staff Finance page.
 // Source: shared/staff/BillingSettings.jsx (synced into each staff app).
 //
-// Writes Restaurant/{id}/settings/billing: `charges` and `taxes` only. The
-// platform fee in the same document is set by OrderIn from the admin app.
+// Writes Restaurant/{id}/settings/billing: `charges`, `taxes` and the
+// optional `invoice` details (TODO F1). The platform fee in the same document
+// is set by OrderIn from the admin app.
 import React, { useEffect, useMemo, useState } from 'react';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -15,6 +16,7 @@ import {
   PRESETS,
   applyPreset,
   blankCharge,
+  blankInvoice,
   blankTax,
   validateBillingSettings,
 } from './billingSettingsModel';
@@ -22,10 +24,22 @@ import './BillingSettings.css';
 
 const SAMPLE_ORDER = 500;
 
+const INVOICE_FIELDS = [
+  ['legalName', 'Business name on the invoice', 'Spice Hut Pvt Ltd'],
+  ['address', 'Address', 'Street, city, PIN'],
+  ['taxIdLabel', 'Tax ID name', 'GSTIN'],
+  ['taxId', 'Tax ID', '36ABCDE1234F1Z5'],
+  ['licenceLabel', 'Food licence name', 'FSSAI'],
+  ['licence', 'Food licence number', ''],
+  ['codeLabel', 'Service code name', 'SAC'],
+  ['code', 'Service code', '996331'],
+  ['prefix', 'Invoice number prefix (1-4 letters)', 'INV'],
+];
+
 export default function BillingSettings({ restaurantId = RESTAURANT_ID }) {
   const ref = useMemo(() => doc(db, 'Restaurant', restaurantId, 'settings', 'billing'), [restaurantId]);
   const [stored, setStored] = useState(null);
-  const [draft, setDraft] = useState({ charges: [], taxes: [] });
+  const [draft, setDraft] = useState({ charges: [], taxes: [], invoice: blankInvoice() });
   const [status, setStatus] = useState({ state: 'loading', message: '' });
   const [errors, setErrors] = useState([]);
 
@@ -38,6 +52,7 @@ export default function BillingSettings({ restaurantId = RESTAURANT_ID }) {
         setDraft({
           charges: (data.charges || []).map((c) => ({ ...blankCharge(), ...c, value: String(c.value ?? '') })),
           taxes: (data.taxes || []).map((t) => ({ ...blankTax(), ...t, rate: String(t.rate ?? '') })),
+          invoice: { ...blankInvoice(), ...(data.invoice || {}) },
         });
         setStatus({ state: 'ready', message: '' });
       },
@@ -52,6 +67,7 @@ export default function BillingSettings({ restaurantId = RESTAURANT_ID }) {
 
   const setCharge = (i, patch) =>
     setDraft((d) => ({ ...d, charges: d.charges.map((c, idx) => (idx === i ? { ...c, ...patch } : c)) }));
+  const setInvoice = (patch) => setDraft((d) => ({ ...d, invoice: { ...d.invoice, ...patch } }));
   const setTax = (i, patch) =>
     setDraft((d) => ({ ...d, taxes: d.taxes.map((t, idx) => (idx === i ? { ...t, ...patch } : t)) }));
 
@@ -69,7 +85,7 @@ export default function BillingSettings({ restaurantId = RESTAURANT_ID }) {
     setStatus({ state: 'saving', message: '' });
     try {
       await setDoc(ref, { ...value, updatedAt: serverTimestamp(), updatedBy: 'staff' }, { merge: true });
-      setStatus({ state: 'ready', message: 'Saved. New orders use these charges.' });
+      setStatus({ state: 'ready', message: 'Saved. New orders use these settings.' });
     } catch (err) {
       setStatus({ state: 'error', message: `Couldn't save: ${err.message}` });
     }
@@ -181,6 +197,42 @@ export default function BillingSettings({ restaurantId = RESTAURANT_ID }) {
         + Add tax
       </button>
 
+      <h4>Invoice details</h4>
+      <fieldset className="billing-settings__invoice">
+        <legend className="billing-settings__visually-hidden">Invoice details</legend>
+        <label className="billing-settings__check">
+          <input type="checkbox" checked={draft.invoice.enabled === true} onChange={(e) => setInvoice({ enabled: e.target.checked })} />
+          <span>Print tax invoices (numbered with no gaps, per financial year)</span>
+        </label>
+        {draft.invoice.enabled && (
+          <>
+            {INVOICE_FIELDS.map(([key, label, placeholder]) => (
+              <label key={key}>
+                <span>{label}</span>
+                <input value={draft.invoice[key] ?? ''} placeholder={placeholder} onChange={(e) => setInvoice({ [key]: e.target.value })} />
+              </label>
+            ))}
+            <label>
+              <span>Financial year starts in</span>
+              <select value={draft.invoice.fyStartMonth} onChange={(e) => setInvoice({ fyStartMonth: Number(e.target.value) })}>
+                <option value={4}>April (India)</option>
+                <option value={1}>January</option>
+                <option value={7}>July</option>
+                <option value={10}>October</option>
+              </select>
+            </label>
+            <label className="billing-settings__check">
+              <input type="checkbox" checked={draft.invoice.splitTax === true} onChange={(e) => setInvoice({ splitTax: e.target.checked })} />
+              <span>Show each tax as two halves (CGST + SGST)</span>
+            </label>
+            <p className="billing-settings__note">
+              Paid orders get the next number, like {(draft.invoice.prefix || 'INV').toUpperCase()}/26-27/00001.
+              Bills the POS saves offline are not numbered.
+            </p>
+          </>
+        )}
+      </fieldset>
+
       <div className="billing-settings__preview" aria-live="polite">
         <h4>Example: a {formatMoney(SAMPLE_ORDER, previewConfig)} order</h4>
         <div className="billing-settings__preview-cols">
@@ -210,7 +262,7 @@ export default function BillingSettings({ restaurantId = RESTAURANT_ID }) {
         <p className={`billing-settings__status is-${status.state}`} role="status">{status.message}</p>
       )}
       <button type="button" className="billing-settings__save" onClick={save} disabled={status.state === 'saving'}>
-        {status.state === 'saving' ? 'Saving…' : 'Save charges & taxes'}
+        {status.state === 'saving' ? 'Saving…' : 'Save charges, taxes & invoice'}
       </button>
     </section>
   );
