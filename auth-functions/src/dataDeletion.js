@@ -81,7 +81,7 @@ function createDataDeletionService({ db, authAdmin, AuthError, now = () => Date.
     if (req.status !== 'pending') return { status: req.status, result: req.result || null };
     const phone = req.phone;
 
-    const result = { customerRecords: 0, ordersAnonymised: 0, serviceRequests: 0, authAccount: false };
+    const result = { customerRecords: 0, ordersAnonymised: 0, serviceRequests: 0, settlementRecords: 0, authAccount: false };
     const restaurants = await db.collection('Restaurant').listDocuments();
     for (const rest of restaurants) {
       const customer = rest.collection('customers').doc(phone);
@@ -89,21 +89,42 @@ function createDataDeletionService({ db, authAdmin, AuthError, now = () => Date.
         await db.recursiveDelete(customer);
         result.customerRecords += 1;
       }
-      const orders = await rest.collection('orders').where('phone', '==', phone).get();
-      for (let i = 0; i < orders.docs.length; i += 400) {
+      // Server orders keep the number in `phone`; orders copied by
+      // copy-orders-to-documents.js keep it in `phoneNumber`.
+      const [byPhone, byNumber] = await Promise.all([
+        rest.collection('orders').where('phone', '==', phone).get(),
+        rest.collection('orders').where('phoneNumber', '==', phone).get(),
+      ]);
+      const orderDocs = [...new Map([...byPhone.docs, ...byNumber.docs].map((d) => [d.ref.path, d])).values()];
+      for (let i = 0; i < orderDocs.length; i += 400) {
         const batch = db.batch();
-        for (const o of orders.docs.slice(i, i + 400)) {
+        for (const o of orderDocs.slice(i, i + 400)) {
           batch.update(o.ref, {
-            phone: 'deleted', phoneNumber: null, username: DELETED_NAME, customerName: DELETED_NAME, customerDeletedAt: new Date(now()).toISOString(),
+            phone: 'deleted',
+            phoneNumber: null,
+            username: DELETED_NAME,
+            customerName: DELETED_NAME,
+            customerNames: [],
+            'migratedFrom.phone': null,
+            customerDeletedAt: new Date(now()).toISOString(),
           });
         }
         await batch.commit();
-        result.ordersAnonymised += orders.size > i ? Math.min(400, orders.size - i) : 0;
       }
+      result.ordersAnonymised += orderDocs.length;
       const sr = await rest.collection('serviceRequests').where('phone', '==', phone).get();
       for (const d of sr.docs) await d.ref.delete();
       result.serviceRequests += sr.size;
     }
+
+    // Razorpay settlement records keep the diner's number: clear it.
+    const queued = await db.collection('razorpaySettlementQueue').where('customerPhone', '==', phone).get();
+    for (let i = 0; i < queued.docs.length; i += 400) {
+      const batch = db.batch();
+      for (const q of queued.docs.slice(i, i + 400)) batch.update(q.ref, { customerPhone: null });
+      await batch.commit();
+    }
+    result.settlementRecords = queued.size;
 
     try {
       const user = await authAdmin.getUserByPhoneNumber(phone);

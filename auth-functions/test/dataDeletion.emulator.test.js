@@ -32,7 +32,11 @@ test.before(async () => {
   await r1.set({ Restaurant_name: 'One' });
   await r1.collection('customers').doc(PHONE).set({ username: 'Asha', pastOrders: [{ id: 'O1' }], review: { stars: 5 } });
   await r1.collection('customers').doc('+919800000000').set({ username: 'Other' });
-  await r1.collection('orders').doc('O1').set({ phone: PHONE, username: 'Asha', total: 100 });
+  await r1.collection('orders').doc('O1').set({ phone: PHONE, username: 'Asha', customerNames: ['Asha'], total: 100 });
+  // An order copied by copy-orders-to-documents.js: the number is in phoneNumber.
+  await r1.collection('orders').doc('OLD1').set({ phoneNumber: PHONE, username: 'Asha', migratedFrom: { collection: 'customers', phone: PHONE, index: 0 }, total: 70 });
+  await db.collection('razorpaySettlementQueue').doc('pay_DELTEST01').set({ customerPhone: PHONE, orderId: 'O1', status: 'pending' });
+  await db.collection('razorpaySettlementQueue').doc('pay_DELTEST02').set({ customerPhone: '+919800000000', orderId: 'O2', status: 'pending' });
   await r1.collection('orders').doc('O2').set({ phone: '+919800000000', username: 'Other', total: 50 });
   await r1.collection('serviceRequests').doc('T1_waiter').set({ phone: PHONE, status: 'open' });
   const r2 = db.collection('Restaurant').doc('del_r2');
@@ -59,7 +63,7 @@ test('an admin carries it out: records and account gone, bills kept without the 
   await assert.rejects(service.adminProcessDeletion({ caller: diner, requestId: '919811122233' }), (e) => e.code === 'permission-denied');
   const { status, result } = await service.adminProcessDeletion({ caller: admin, requestId: '919811122233' });
   assert.equal(status, 'done');
-  assert.deepEqual(result, { customerRecords: 2, ordersAnonymised: 1, serviceRequests: 1, authAccount: true });
+  assert.deepEqual(result, { customerRecords: 2, ordersAnonymised: 2, serviceRequests: 1, settlementRecords: 1, authAccount: true });
   const r1 = db.collection('Restaurant').doc('del_r1');
   assert.equal((await r1.collection('customers').doc(PHONE).get()).exists, false);
   assert.equal((await db.collection('Restaurant').doc('del_r2').collection('customers').doc(PHONE).get()).exists, false);
@@ -67,6 +71,13 @@ test('an admin carries it out: records and account gone, bills kept without the 
   assert.equal(o1.total, 100);
   assert.equal(o1.phone, 'deleted');
   assert.equal(o1.username, 'Deleted customer');
+  assert.deepEqual(o1.customerNames, []);
+  const old1 = (await r1.collection('orders').doc('OLD1').get()).data();
+  assert.equal(old1.phoneNumber, null);
+  assert.equal(old1.migratedFrom.phone, null);
+  assert.equal(old1.total, 70);
+  assert.equal((await db.doc('razorpaySettlementQueue/pay_DELTEST01').get()).data().customerPhone, null);
+  assert.equal((await db.doc('razorpaySettlementQueue/pay_DELTEST02').get()).data().customerPhone, '+919800000000');
   // Other diners untouched.
   assert.equal((await r1.collection('orders').doc('O2').get()).data().username, 'Other');
   assert.equal((await r1.collection('customers').doc('+919800000000').get()).exists, true);
