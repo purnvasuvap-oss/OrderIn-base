@@ -10,6 +10,7 @@ import { Modal } from '../components/Modal';
 import { PlatformFeeCard } from '../components/PlatformFeeCard';
 import { PayoutAccountCard } from '../components/PayoutAccountCard';
 import { PublicDetailsCard } from '../components/PublicDetailsCard';
+import { BrandingCard } from '../components/BrandingCard';
 import { MenuToolsCard } from '../components/MenuToolsCard';
 import { loadBankDetails, type BankDetails } from '../lib/bankDetails';
 import { format } from 'date-fns';
@@ -973,6 +974,7 @@ export const RestaurantDetailsPage = () => {
             {activeTab === 'settings' && restaurant && <PlatformFeeCard restaurantId={restaurant.id} />}
             {activeTab === 'settings' && restaurant && <PayoutAccountCard restaurantId={restaurant.id} />}
             {activeTab === 'settings' && restaurant && <PublicDetailsCard restaurantId={restaurant.id} />}
+            {activeTab === 'settings' && restaurant && <BrandingCard restaurantId={restaurant.id} />}
             {activeTab === 'settings' && restaurant && <MenuToolsCard restaurantId={restaurant.id} />}
           </div>
         </div>

@@ -12,7 +12,8 @@ order; tick the checklist at the end.
 | 5 | [Backups](05-backups.md) |
 | 6 | [Monitoring](06-monitoring.md) |
 | 7 | [Diner languages](07-languages.md) |
-| 8 | [Handover checklist](CHECKLIST.md) |
+| 8 | [White-label and themes](08-white-label.md) |
+| 9 | [Handover checklist](CHECKLIST.md) |
 
 ## What is in the repository
 

@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Login from './login/login';
+import useAppBranding from './brand/useAppBranding';
 import LegalPage from './components/Legal/LegalPage';
 const PublicMenu = lazy(() => import('./publicMenu/PublicMenu'));
 import Menu from './menu/Menu';
@@ -51,6 +52,7 @@ import ServiceRequestButton from "./components/ServiceRequestButton";
  * 4. Global back button handler enforces rules across the app
  */
 function AppContent({ isLoading, setIsLoading }) {
+  useAppBranding(); // white-label name, logo and colours (TODO F9)
   // Enable strict global back button handler
   useGlobalBackButton();
 

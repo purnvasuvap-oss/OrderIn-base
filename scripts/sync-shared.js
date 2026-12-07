@@ -86,6 +86,10 @@ const COPIES = [
     // Diner languages and the language picker (TODO F5).
     ...['i18n.js', 'LanguagePicker.jsx', 'i18n.test.jsx', ...['en', 'te', 'hi', 'ta', 'ml', 'de', 'ar'].map((l) => `locales/${l}.js`)]
       .map((name) => [`i18n/${name}`, `i18n/${name}`]),
+    // White-label settings and theme config (TODO F9).
+    ['brand/brand.js', 'brand/brand.js'],
+    ['brand/brand.test.js', 'brand/brand.test.js'],
+    ['brand/useAppBranding.js', 'brand/useAppBranding.js'],
     // Privacy, terms and refunds pages (TODO F7).
     ['legal/legalText.js', 'components/Legal/legalText.js'],
     ['legal/LegalPage.jsx', 'components/Legal/LegalPage.jsx'],

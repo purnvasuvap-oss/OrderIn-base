@@ -14,8 +14,10 @@ import { safeGetUser } from "./utils/userStorage";
 import WhatsAppBillPrompt from "./components/WhatsAppBill/WhatsAppBillPrompt";
 import notify from "./utils/notify";
 import InvoiceHeader from "./components/Invoice/InvoiceHeader";
+import useAppBranding from "./brand/useAppBranding";
 
 function Bill() {
+  const brand = useAppBranding(); // name on the bill (TODO F9)
   const navigate = useNavigate();
   const { orderHistory } = useCart();
   const { getPathWithTable } = useTableNumber();
@@ -213,7 +215,7 @@ function Bill() {
 
       <div className="bill-card" id="bill-content">
         <div className="receipt">
-          <InvoiceHeader invoice={order.invoice} />
+          <InvoiceHeader invoice={order.invoice} name={brand.displayName} />
           <div className="dotted" />
 
           <div className="items">
