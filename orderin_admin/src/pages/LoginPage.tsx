@@ -326,7 +326,7 @@ export const LoginPage = () => {
                 alignItems: 'center',
                 gap: '0.5rem',
               }}>
-                <Mail size={16} /> {firebaseMode ? 'Email Address' : 'Username'}
+                <Mail size={16} /> {firebaseMode ? 'Email or username' : 'Username'}
               </label>
               <div style={{
                 position: 'relative',
@@ -354,11 +354,11 @@ export const LoginPage = () => {
                   flexShrink: 0,
                 }} />
                 <input
-                  type={firebaseMode ? 'email' : 'text'}
+                  type="text"
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={firebaseMode ? 'Enter your user mail id' : 'Enter your username'}
+                  placeholder={firebaseMode ? 'Enter your email or username' : 'Enter your username'}
                   style={{
                     width: '100%',
                     paddingLeft: '3rem',

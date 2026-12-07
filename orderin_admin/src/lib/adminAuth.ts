@@ -31,9 +31,19 @@ export class NotAdminError extends Error {
   }
 }
 
+/**
+ * A plain username (no "@") signs in as <username>@admins.orderin.invalid,
+ * a Firebase account made for that name (with the admin claim). Never emailed.
+ */
+export const ADMIN_USERNAME_DOMAIN = '@admins.orderin.invalid';
+export const adminLoginEmail = (input: string): string => {
+  const name = input.trim().toLowerCase();
+  return name.includes('@') ? input.trim() : `${name}${ADMIN_USERNAME_DOMAIN}`;
+};
+
 /** Signs in and checks the admin claim; signs back out if it is missing. */
 export async function adminSignIn(auth: Auth, email: string, password: string): Promise<void> {
-  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  const cred = await signInWithEmailAndPassword(auth, adminLoginEmail(email), password);
   const token = await cred.user.getIdTokenResult(true);
   if (token.claims.admin !== true) {
     await signOut(auth);

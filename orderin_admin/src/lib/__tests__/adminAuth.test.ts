@@ -17,7 +17,8 @@ vi.mock('firebase/auth', () => ({
   signOut: (...a: unknown[]) => signOut(...(a as [])),
 }));
 
-import { adminSignIn, NotAdminError, listCredentials, setCredential, docIdFromCredentialId, adminFirebaseAuthEnabled } from '../adminAuth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { adminSignIn, adminLoginEmail, NotAdminError, listCredentials, setCredential, docIdFromCredentialId, adminFirebaseAuthEnabled } from '../adminAuth';
 import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 
@@ -38,6 +39,13 @@ describe('adminAuth', () => {
     claims = { admin: true };
     await expect(adminSignIn(auth, ' a@b.co ', 'pw')).resolves.toBeUndefined();
     expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('signs in a plain username as its admin account; an email stays as typed', async () => {
+    claims = { admin: true };
+    await adminSignIn(auth, ' Admin ', 'pw');
+    expect(signInWithEmailAndPassword).toHaveBeenLastCalledWith(auth, 'admin@admins.orderin.invalid', 'pw');
+    expect(adminLoginEmail(' Owner@Example.com ')).toBe('Owner@Example.com');
   });
 
   it('signs out an account without the admin claim', async () => {

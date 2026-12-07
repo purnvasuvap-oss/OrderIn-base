@@ -63,11 +63,11 @@ describe('LoginPage: passcode checked on the server', () => {
     mocks.adminSignIn.mockResolvedValue(undefined);
     mocks.checkAdminPasscode.mockResolvedValue(true);
     render(<LoginPage />);
-    await user.type(screen.getByPlaceholderText('Enter your user mail id'), 'owner@example.com');
+    await user.type(screen.getByPlaceholderText('Enter your email or username'), 'owner@example.com');
     await user.type(screen.getByPlaceholderText('Enter your password'), 'pw');
     await user.click(screen.getByRole('button', { name: /Sign In/ }));
     const passcode = await screen.findByPlaceholderText('Enter the admin passcode');
-    expect(screen.queryByPlaceholderText('Enter your user mail id')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Enter your email or username')).not.toBeInTheDocument();
     expect(mocks.navigate).not.toHaveBeenCalled();
     await user.type(passcode, '123456789');
     await user.click(screen.getByRole('button', { name: /Sign In/ }));
