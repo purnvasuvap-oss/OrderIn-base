@@ -9,6 +9,7 @@ import { menuStore } from "./menuStore";
 import "./Menu.css";
 import "./MenuModern.css";
 import CartBar from "./CartBar";
+import ComboSection from "./ComboSection";
 import {
   Search,
   Mic,
@@ -537,6 +538,8 @@ function Menu({ setIsLoading }) {
           </div>
         </div>
       )}
+
+      <ComboSection products={fetchedProducts} />
 
       <div className="selection-row" role="tablist" aria-label="Menu categories">
         {categories.map((category) => (

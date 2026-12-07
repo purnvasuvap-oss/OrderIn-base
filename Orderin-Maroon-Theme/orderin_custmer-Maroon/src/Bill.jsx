@@ -7,6 +7,7 @@ import { useTableNumber } from "./hooks/useTableNumber";
 // previously a static import, which meant every visitor downloaded the PDF
 // library on page load even though it's only needed if they tap "Download".
 import "./Bill.css";
+import "./components/ComboBuilder/ComboBuilder.css";
 import { db } from "./firebaseConfig";
 import { parseOrderTimestamp } from "./utils/orderDateTime";
 import { calculateBilling } from "./utils/billing";
@@ -73,6 +74,10 @@ function Bill() {
   const id = order.id || localStorage.getItem('orderin_countercode_orderId') || localStorage.getItem('orderin_orderId') || 'unknown-order';
   const tableNo = order.tableNo || localStorage.getItem('tableNumber') || 1;
   const items = Array.isArray(order.items) ? order.items : [];
+  // What the diner saved with combos (already inside the combo prices above).
+  const comboSavings = Number(order.comboSavings) > 0
+    ? Number(order.comboSavings)
+    : items.reduce((acc, it) => acc + (it?.kind === "combo" ? (Number(it.combo?.discountUnit) || 0) * (parseInt(it.quantity ?? 1, 10) || 1) : 0), 0);
   const subtotal = order.subtotal ?? order.sub_total ?? order.subtotalAmount ?? null;
   const taxes = order.taxes ?? order.tax ?? order.taxesAmount ?? '0.00';
   const total = order.total ?? order.amount ?? order.totalAmount ?? '0.00';
@@ -224,11 +229,23 @@ function Bill() {
               const qty = parseInt(item.quantity ?? item.qty ?? 1, 10) || 1;
               const lineTotal = (unit * qty).toFixed(2);
               return (
-                <div key={idx} className="item-row">
-                  <div className="item-name">{item.name}</div>
-                  <div className="item-qty">{qty} x ₹{unit.toFixed(2)}</div>
-                  <div className="item-price">₹{lineTotal}</div>
-                </div>
+                <React.Fragment key={idx}>
+                  <div className="item-row">
+                    <div className="item-name">{item.name}</div>
+                    <div className="item-qty">{qty} x ₹{unit.toFixed(2)}</div>
+                    <div className="item-price">₹{lineTotal}</div>
+                  </div>
+                  {item.kind === "combo" && Array.isArray(item.combo?.items) && (
+                    <ul className="combo-subitems" aria-label={`In ${item.name}`}>
+                      {item.combo.items.map((sub, sIdx) => (
+                        <li key={sIdx}>
+                          {Number(sub.quantity) > 1 ? `${sub.quantity} × ` : ""}{sub.name}
+                          {Array.isArray(sub.selectedOptions) && sub.selectedOptions.length > 0 && ` (${sub.selectedOptions.map((o) => o.label).join(", ")})`}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </React.Fragment>
               );
             }) : (
               <div className="item-row item-row-empty">
@@ -254,6 +271,9 @@ function Bill() {
               </>
             )}
             <div className="total"><span>TOTAL</span><span>₹{safeTotal.toFixed(2)}</span></div>
+            {comboSavings > 0 && (
+              <div className="row combo-saving"><span>Combo savings</span><span>₹{comboSavings.toFixed(2)}</span></div>
+            )}
           </div>
 
           <div className="dotted" />

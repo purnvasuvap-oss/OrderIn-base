@@ -2,6 +2,7 @@
 
 /**
  * Server-side order placement (order-functions placeOrder).
+ * Source: shared/customer/serverOrders.js.
  *
  * Off until the build sets VITE_ORDER_API=server (after order-functions is
  * deployed and diners sign in with VITE_DINER_AUTH=otp). The browser then
@@ -14,16 +15,31 @@ import { getFunctions, httpsCallable, httpsCallableFromURL } from "firebase/func
 export const serverOrdersEnabled = () =>
   String(import.meta.env?.VITE_ORDER_API || "").trim().toLowerCase() === "server";
 
-/** Only what the diner chose; never prices. */
+const cleanOptions = (list) => (Array.isArray(list) ? list : []).map((o) => ({
+  group: String(o?.group ?? ""),
+  label: String(o?.label ?? ""),
+}));
+
+/**
+ * Only what the diner chose; never prices. A combo line (Maroon) sends the
+ * combo ID and the diner's picks; the server prices it.
+ */
 export const cartToOrderItems = (cartItems) =>
-  (Array.isArray(cartItems) ? cartItems : []).map((ci) => ({
+  (Array.isArray(cartItems) ? cartItems : []).map((ci) => (ci?.kind === "combo" ? {
+    kind: "combo",
+    id: String(ci.comboId ?? ci.id ?? ""),
+    quantity: Number(ci.quantity) || 0,
+    instructions: String(ci.instructions || ""),
+    picks: (Array.isArray(ci.picks) ? ci.picks : []).map((p) => ({
+      slotId: String(p?.slotId ?? ""),
+      itemId: String(p?.itemId ?? ""),
+      selectedOptions: cleanOptions(p?.selectedOptions),
+    })),
+  } : {
     id: String(ci.id ?? ""),
     quantity: Number(ci.quantity) || 0,
     instructions: String(ci.instructions || ""),
-    selectedOptions: (Array.isArray(ci.selectedOptions) ? ci.selectedOptions : []).map((o) => ({
-      group: String(o?.group ?? ""),
-      label: String(o?.label ?? ""),
-    })),
+    selectedOptions: cleanOptions(ci.selectedOptions),
   }));
 
 const orderFunction = (app, name) => {
@@ -43,7 +59,7 @@ const savedOrder = (res) => {
  * confirmFirst (Olive): no payment method yet; staff confirm the order first,
  * then the diner picks how to pay with choosePaymentOnServer.
  */
-export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, tableNo, confirmFirst = false }) {
+export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, tableNo, confirmFirst = false, clientCaps = null }) {
   const fn = orderFunction(app, "placeOrder");
   return savedOrder(await fn({
     rid,
@@ -51,6 +67,9 @@ export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, t
     paymentMethod: paymentMethod || "",
     tableNo: String(tableNo || "1"),
     ...(confirmFirst ? { confirmFirst: true } : {}),
+    // What this app can show (Maroon: ['combos']). Apps that don't send it
+    // are refused combo orders by the server, so they never show a wrong price.
+    ...(Array.isArray(clientCaps) && clientCaps.length ? { clientCaps: clientCaps.map(String) } : {}),
   }));
 }
 

@@ -24,6 +24,27 @@ describe("server orders", () => {
     expect(JSON.stringify(items)).not.toMatch(/price/i);
   });
 
+  it("a combo line sends the combo and the picks, never a price", () => {
+    const items = cartToOrderItems([{
+      kind: "combo", id: "party", comboId: "party", cartKey: "combo:party:x", name: "Party Combo", price: 699, effectivePrice: 699,
+      quantity: 2, instructions: "", combo: { originalUnit: 836, discountUnit: 137 },
+      picks: [{ slotId: "drinks", itemId: "coke", selectedOptions: [{ group: "Ice", label: "No ice", price: 5 }] }],
+    }]);
+    expect(items).toEqual([{
+      kind: "combo", id: "party", quantity: 2, instructions: "",
+      picks: [{ slotId: "drinks", itemId: "coke", selectedOptions: [{ group: "Ice", label: "No ice" }] }],
+    }]);
+    expect(JSON.stringify(items)).not.toMatch(/price|836|137|699/i);
+  });
+
+  it("sends clientCaps only when the app gives them", async () => {
+    reply = { order: { id: "ORD-1" } };
+    await placeOrderOnServer({ app: {}, rid: "r1", cartItems: [], paymentMethod: "Online", clientCaps: ["combos"] });
+    expect(calls[0].data.clientCaps).toEqual(["combos"]);
+    await placeOrderOnServer({ app: {}, rid: "r1", cartItems: [], paymentMethod: "Online" });
+    expect("clientCaps" in calls[1].data).toBe(false);
+  });
+
   it("places the order and keeps the counter code", async () => {
     reply = { order: { id: "ORD-0612261", total: 220, verificationCode: "0420" } };
     const order = await placeOrderOnServer({ app: {}, rid: "r1", cartItems: [{ id: "dosa", quantity: 1 }], paymentMethod: "Cash", tableNo: 4 });
