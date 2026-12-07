@@ -73,6 +73,22 @@ test('Fix 6: one diner cannot take over another diner\'s open request', { skip }
   await rut.assertSucceeds(other.doc(ref).set({ phone: '+919800000002', status: 'open', table: 'T1' }));
 });
 
+test('the live staff apps (anonymous sign-in) read open requests and only mark them done', { skip }, async () => {
+  const ref = `Restaurant/${R}/serviceRequests/T5_water`;
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(ref).set({ phone: '+919800000003', status: 'open', table: 'T5' }));
+  await rut.assertSucceeds(anon().doc(ref).get());
+  await rut.assertSucceeds(anon().collection(`Restaurant/${R}/serviceRequests`).where('status', '==', 'open').get());
+  await rut.assertFails(anon().doc(ref).update({ phone: '+919800000009' }));
+  await rut.assertFails(anon().doc(ref).update({ table: 'T6' }));
+  await rut.assertFails(anon().doc(ref).update({ status: 'done', table: 'T6' }));
+  await rut.assertSucceeds(anon().doc(ref).update({ status: 'done', doneAt: 1 }));
+  // Cannot reopen it (or open one) for someone else.
+  await rut.assertFails(anon().doc(ref).update({ status: 'open' }));
+  await rut.assertFails(anon().doc(ref).delete());
+  // Signed out: still nothing.
+  await rut.assertFails(nobody().doc(ref).get());
+});
+
 test('FINAL_CHECK N1: server-only data is closed to every browser', { skip }, async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();

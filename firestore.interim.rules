@@ -4,7 +4,8 @@ rules_version = '2';
 // sign in anonymously, so the strict rules would lock them out. These keep
 // everything exactly as open as before, except:
 //   - serviceRequests: a diner cannot take over another diner's open
-//     request (Fix 6). Only diners (and admins) use this collection today.
+//     request (Fix 6). Diners create them; the staff apps (signed in
+//     anonymously, or through staffSignIn) read them and mark them done.
 //   - orders/{id} placed by the server: no browser can change the money and
 //     payment fields, or forge a server-placed order (Fix 7). Only the
 //     Cloud Functions write these, and they bypass rules.
@@ -29,6 +30,13 @@ service cloud.firestore {
         || (request.auth.token.get('payrollAccess', false) == true && request.auth.token.get('restaurantId', '') == rid));
     }
     function canManage(rid) { return isAdmin() || isStaffOf(rid); }
+    // The live staff apps' anonymous sign-in: signed in, not a diner, and no
+    // staff claim (staff with a claim are checked against their restaurant).
+    function isAnonStaff() {
+      return signedIn() && !isAnyDiner()
+        && request.auth.token.get('staff', false) != true
+        && request.auth.token.get('payrollAccess', false) != true;
+    }
     function serverMoneyFields() {
       return ['placedBy', 'source', 'paymentStatus', 'paidAt', 'paidVia', 'paymentMethod', 'total', 'subtotal',
         'taxes', 'bill', 'platformFee', 'platformFeeCollected', 'platformFeeMonth', 'restaurantAmount',
@@ -101,12 +109,16 @@ service cloud.firestore {
     }
 
     match /Restaurant/{rid}/serviceRequests/{id} {
-      allow read: if canManage(rid)
+      allow read: if canManage(rid) || isAnonStaff()
         || (isAnyDiner() && (resource == null || resource.data.get('phone', null) == dinerPhone()));
       allow create: if canManage(rid) || (isAnyDiner()
         && request.resource.data.status == 'open'
         && request.resource.data.phone == dinerPhone());
-      allow update: if canManage(rid) || (isAnyDiner()
+      // Anonymous staff may only mark a request done.
+      allow update: if canManage(rid) || (isAnonStaff()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt'])
+          && request.resource.data.status == 'done')
+        || (isAnyDiner()
         && request.resource.data.status == 'open'
         && request.resource.data.phone == dinerPhone()
         && (resource.data.get('phone', null) == dinerPhone() || resource.data.get('status', '') != 'open'));
