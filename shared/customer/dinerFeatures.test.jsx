@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import DietMark, { dietOf } from '../components/DietMark';
 import { splitAmounts } from '../components/SplitBill';
 import { requestDocId } from './serviceRequests';
+import { helpButtonBottom } from '../components/ServiceRequestButton';
 
 describe('dietOf / DietMark', () => {
   it('reads common type and tag spellings', () => {
@@ -37,5 +38,37 @@ describe('requestDocId', () => {
   it('is one id per table and request type', () => {
     expect(requestDocId('7', 'bill')).toBe('7_bill');
     expect(requestDocId('7/../x', 'waiter')).toBe('7x_waiter');
+  });
+});
+
+describe('"Need help" button placement', () => {
+  const screen390 = { viewportWidth: 390, viewportHeight: 800, buttonWidth: 130, buttonHeight: 48 };
+  // A fixed element `bottom` px from the screen bottom, `height` tall, spanning left..right.
+  const rect = ({ bottom, height, left, right }) => ({ left, right, width: right - left, height, top: 800 - bottom - height, bottom: 800 - bottom });
+
+  it('stays in its usual spot when nothing is there', () => {
+    expect(helpButtonBottom([], screen390)).toBe(88);
+  });
+  it('moves above the menu filter button instead of covering it', () => {
+    const filter = rect({ bottom: 96, height: 44, left: 300, right: 370 });
+    const bottom = helpButtonBottom([filter], screen390);
+    expect(bottom).toBe(96 + 44 + 12);
+    // The two no longer overlap.
+    expect(800 - bottom).toBeLessThanOrEqual(filter.top);
+  });
+  it('moves above a full-width cart bar and the round Stadium filter', () => {
+    expect(helpButtonBottom([rect({ bottom: 88, height: 60, left: 16, right: 374 })], screen390)).toBe(88 + 60 + 12);
+    expect(helpButtonBottom([rect({ bottom: 96, height: 54, left: 320, right: 374 })], screen390)).toBe(96 + 54 + 12);
+  });
+  it('clears controls stacked on top of each other', () => {
+    const bar = rect({ bottom: 78, height: 60, left: 12, right: 378 });
+    const fab = rect({ bottom: 145, height: 44, left: 300, right: 370 });
+    expect(helpButtonBottom([bar, fab], screen390)).toBe(145 + 44 + 12);
+  });
+  it('ignores controls on the other side, far away or hidden', () => {
+    const leftSide = rect({ bottom: 90, height: 44, left: 16, right: 120 });
+    const high = rect({ bottom: 400, height: 44, left: 300, right: 370 });
+    const hidden = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
+    expect(helpButtonBottom([leftSide, high, hidden], screen390)).toBe(88);
   });
 });

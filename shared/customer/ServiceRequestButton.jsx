@@ -11,6 +11,36 @@ import { useT } from '../i18n/i18n';
 
 const COOLDOWN_MS = 60 * 1000;
 
+// The button floats bottom-right. These fixed controls sit in that same spot
+// on some pages (menu filter button, Maroon's cart bar, the item page's
+// bottom bar, the cart's clear button), so the button moves up above them
+// instead of covering them. While a filter sheet is open it hides.
+const BASE_BOTTOM = 88;
+const GAP = 12;
+const SIDE = 16;
+export const AVOID_SELECTOR = '.filter-fab, .mx-cart-bar, .bottom-bar, .clear-cart-fab';
+export const HIDE_SELECTOR = '.filter-sheet';
+
+/**
+ * How far from the bottom of the screen the button should sit so it clears
+ * every rect in `rects` that would otherwise sit under it. Pure, for tests.
+ */
+export function helpButtonBottom(rects, { viewportWidth, viewportHeight, buttonWidth = 140, buttonHeight = 48 }) {
+  const left = viewportWidth - SIDE - buttonWidth;
+  let bottom = BASE_BOTTOM;
+  // Lifting above one control can bring the button onto another, so repeat.
+  for (let pass = 0; pass < rects.length; pass += 1) {
+    const top = viewportHeight - bottom - buttonHeight;
+    const lower = viewportHeight - bottom;
+    const hit = rects.filter((r) => r.width > 0 && r.height > 0
+      && r.right > left && r.left < viewportWidth - SIDE
+      && r.top < lower && r.bottom > top);
+    if (!hit.length) break;
+    bottom = Math.max(bottom, ...hit.map((r) => Math.ceil(viewportHeight - r.top + GAP)));
+  }
+  return bottom;
+}
+
 // Pages where the button would get in the way or makes no sense.
 const HIDDEN_ON = [/^\/$/, /^\/login/, /^\/online-payment/, /^\/payment/, /^\/counter-code/, /^\/public/, /^\/review/];
 
@@ -31,6 +61,42 @@ export default function ServiceRequestButton() {
   const [sentAt, setSentAt] = useState({});
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
+  const [place, setPlace] = useState({ bottom: BASE_BOTTOM, hidden: false });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const btn = buttonRef.current?.getBoundingClientRect();
+      const rects = [...document.querySelectorAll(AVOID_SELECTOR)].map((el) => el.getBoundingClientRect());
+      const bottom = helpButtonBottom(rects, {
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        buttonWidth: btn?.width || 140,
+        buttonHeight: btn?.height || 48,
+      });
+      const hidden = Boolean(document.querySelector(HIDE_SELECTOR));
+      setPlace((p) => (p.bottom === bottom && p.hidden === hidden ? p : { bottom, hidden }));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    window.addEventListener('resize', schedule);
+    // Bars that slide in settle only when their animation ends.
+    document.addEventListener('animationend', schedule, true);
+    document.addEventListener('transitionend', schedule, true);
+    schedule();
+    const late = setTimeout(schedule, 400);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', schedule);
+      document.removeEventListener('animationend', schedule, true);
+      document.removeEventListener('transitionend', schedule, true);
+      clearTimeout(late);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -79,14 +145,16 @@ export default function ServiceRequestButton() {
 
   const base = {
     position: 'fixed',
-    right: 16,
-    bottom: 88,
+    right: SIDE,
+    bottom: place.bottom,
     zIndex: 1500,
     fontFamily: 'inherit',
   };
 
+  if (place.hidden) return null;
+
   return (
-    <div style={base}>
+    <div style={base} data-testid="service-request">
       {open && (
         <div
           ref={menuRef}
