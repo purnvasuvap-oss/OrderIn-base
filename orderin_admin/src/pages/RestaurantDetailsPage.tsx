@@ -9,6 +9,7 @@ import { DataTable } from '../components/DataTable';
 import { Modal } from '../components/Modal';
 import { PlatformFeeCard } from '../components/PlatformFeeCard';
 import { PayoutAccountCard } from '../components/PayoutAccountCard';
+import { PostpaidCard } from '../components/PostpaidCard';
 import { PublicDetailsCard } from '../components/PublicDetailsCard';
 import { BrandingCard } from '../components/BrandingCard';
 import { MenuToolsCard } from '../components/MenuToolsCard';
@@ -973,6 +974,7 @@ export const RestaurantDetailsPage = () => {
             )}
             {activeTab === 'settings' && restaurant && <PlatformFeeCard restaurantId={restaurant.id} />}
             {activeTab === 'settings' && restaurant && <PayoutAccountCard restaurantId={restaurant.id} />}
+            {activeTab === 'settings' && restaurant && <PostpaidCard restaurantId={restaurant.id} />}
             {activeTab === 'settings' && restaurant && <PublicDetailsCard restaurantId={restaurant.id} />}
             {activeTab === 'settings' && restaurant && <BrandingCard restaurantId={restaurant.id} />}
             {activeTab === 'settings' && restaurant && <MenuToolsCard restaurantId={restaurant.id} />}

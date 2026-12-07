@@ -28,10 +28,18 @@ export interface ServerPaymentOrder {
   restaurantName: string;
 }
 
+/** What is being paid: one order, or a table tab's bill (post-paid). */
+export type PayableIds = { rid: string; orderId?: string; sessionId?: string; billId?: string };
+
+/** Only the IDs, and only the ones for this kind of payment. */
+export const payableIds = (ids: PayableIds) => (ids.billId
+  ? { rid: ids.rid, sessionId: String(ids.sessionId || ''), billId: ids.billId }
+  : { rid: ids.rid, orderId: String(ids.orderId || '') });
+
 export async function createPaymentOrderOnServer(
-  app: FirebaseApp, ids: { rid: string; orderId: string },
+  app: FirebaseApp, ids: PayableIds,
 ): Promise<ServerPaymentOrder> {
-  const res = await orderFunction(app, 'createPaymentOrder')({ rid: ids.rid, orderId: ids.orderId });
+  const res = await orderFunction(app, 'createPaymentOrder')(payableIds(ids));
   const d = (res.data || {}) as Partial<ServerPaymentOrder>;
   if (!d.razorpayOrderId || !(Number(d.amount) > 0)) throw new Error('Could not start the payment. Please try again.');
   return {
@@ -72,7 +80,9 @@ export async function setRouteAccount(app: FirebaseApp, account: Omit<RouteAccou
 
 export interface OnlinePaymentProof {
   rid: string;
-  orderId: string;
+  orderId?: string;
+  sessionId?: string;
+  billId?: string;
   razorpay_order_id?: string;
   razorpay_payment_id?: string;
   razorpay_signature?: string;
@@ -111,8 +121,13 @@ export async function confirmOnlinePaymentOnServer(app: FirebaseApp, proof: Onli
   if (!proof.razorpay_order_id || !proof.razorpay_payment_id || !proof.razorpay_signature) {
     throw new Error('The payment could not be verified. If money was taken, please contact the restaurant.');
   }
-  const res = await orderFunction(app, 'confirmOnlinePayment')(proof);
-  const order = (res.data as { order?: Record<string, unknown> } | null)?.order;
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = proof;
+  const res = await orderFunction(app, 'confirmOnlinePayment')({
+    ...payableIds(proof), razorpay_order_id, razorpay_payment_id, razorpay_signature,
+  });
+  // An order, or a table tab's bill: both come back paid with the same fields.
+  const data = res.data as { order?: Record<string, unknown>; bill?: Record<string, unknown> } | null;
+  const order = data?.order || data?.bill;
   if (!order || order.paymentStatus !== 'paid') {
     throw new Error('The payment could not be verified. If money was taken, please contact the restaurant.');
   }

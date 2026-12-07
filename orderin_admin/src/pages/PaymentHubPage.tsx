@@ -94,6 +94,9 @@ export const PaymentHubPage = () => {
   // Order Information Parameters - Support both old and new naming
   const restaurantId = searchParams.get('rid') || searchParams.get('restaurantId');
   const orderId = searchParams.get('oid') || searchParams.get('orderId');
+  // A table tab's bill (post-paid): the page pays the bill instead of one order.
+  const billId = searchParams.get('billId') || '';
+  const sessionId = searchParams.get('sessionId') || '';
   const customerPhone = searchParams.get('phone') || searchParams.get('customerPhone');
   const amount = searchParams.get('amount') || searchParams.get('total') || '0';
   
@@ -219,13 +222,17 @@ export const PaymentHubPage = () => {
       }
       const finalRestaurantId = String(storedPaymentData?.restaurantId || restaurantId || '');
       const finalCustomerPhone = String(storedPaymentData?.customerPhone || customerPhone || '');
-      const finalOrderId = String(storedPaymentData?.orderId || orderId || '');
-      if (!finalRestaurantId || !finalOrderId) {
+      // A tab bill comes only from the URL; a stored order never replaces it.
+      const finalOrderId = billId ? '' : String(storedPaymentData?.orderId || orderId || '');
+      const payable = billId
+        ? { rid: finalRestaurantId, sessionId, billId }
+        : { rid: finalRestaurantId, orderId: finalOrderId };
+      if (!finalRestaurantId || (billId ? !sessionId : !finalOrderId)) {
         throw new Error('This payment link is incomplete. Please go back to the menu and try again.');
       }
 
       addDebugLog('Creating the Razorpay order on the server...');
-      const created = await createPaymentOrderOnServer(app, { rid: finalRestaurantId, orderId: finalOrderId });
+      const created = await createPaymentOrderOnServer(app, payable);
       const amountMinor = created.amount;
       const currency = created.currency;
       addDebugLog(`✓ Razorpay order created by the server: ${created.razorpayOrderId}`);
@@ -241,7 +248,7 @@ export const PaymentHubPage = () => {
         amount: amountMinor, // in paise
         currency,
         name: restaurantName,
-        description: `Order #${finalOrderId}`,
+        description: billId ? `Table bill ${billId}` : `Order #${finalOrderId}`,
         order_id: created.razorpayOrderId,
         customer_notification: 1,
         handler: async (response: RazorpayPaymentData) => {
@@ -252,8 +259,7 @@ export const PaymentHubPage = () => {
             // 10 seconds; anything else is shown to the diner (no success
             // message without the server's OK).
             const verifyData = await confirmWithRetry(() => confirmOnlinePaymentOnServer(app, {
-              rid: finalRestaurantId,
-              orderId: finalOrderId,
+              ...payable,
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
@@ -270,6 +276,7 @@ export const PaymentHubPage = () => {
               const messageData = {
                 type: 'PAYMENT_SUCCESS',
                 orderId: finalOrderId,
+                ...(billId ? { billId, sessionId } : {}),
                 amount: (amountMinor / 100).toFixed(2),
                 restaurantId: finalRestaurantId,
                 paymentMethod: actualPaymentMethod,
@@ -543,8 +550,8 @@ export const PaymentHubPage = () => {
                   <h3 style={{ fontWeight: '700', color: '#0f172a', marginBottom: '1rem' }}>Order Details</h3>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '1rem', borderBottom: '1px solid rgba(6, 182, 212, 0.1)' }}>
-                    <span style={{ color: '#64748b' }}>Order ID</span>
-                    <span style={{ fontWeight: '600', color: '#0f172a' }}>{orderId || 'No Order ID'}</span>
+                    <span style={{ color: '#64748b' }}>{billId ? 'Table bill' : 'Order ID'}</span>
+                    <span style={{ fontWeight: '600', color: '#0f172a' }}>{billId || orderId || 'No Order ID'}</span>
                   </div>
 
                   {customerPhone && (
