@@ -22,6 +22,13 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && request.auth.token.get('admin', false) == true; }
     function dinerPhone() { return signedIn() ? request.auth.token.get('phone_number', null) : null; }
     function isAnyDiner() { return dinerPhone() != null; }
+    // Staff signed in through auth-functions staffSignIn (same as firestore.rules).
+    function isStaffOf(rid) {
+      return signedIn() && (
+        (request.auth.token.get('staff', false) == true && request.auth.token.get('rid', '') == rid)
+        || (request.auth.token.get('payrollAccess', false) == true && request.auth.token.get('restaurantId', '') == rid));
+    }
+    function canManage(rid) { return isAdmin() || isStaffOf(rid); }
     function serverMoneyFields() {
       return ['placedBy', 'source', 'paymentStatus', 'paidAt', 'paidVia', 'paymentMethod', 'total', 'subtotal',
         'taxes', 'bill', 'platformFee', 'platformFeeCollected', 'platformFeeMonth', 'restaurantAmount',
@@ -51,15 +58,15 @@ service cloud.firestore {
         'invoiceCounters', 'secureCredentials', 'razorpayPayments']);
     }
 
-    // Server-only (order-functions / auth-functions). Admins may read the
-    // counters; private/payments (Razorpay payout account) is set only
+    // Server-only (order-functions / auth-functions). The restaurant's signed-in
+    // staff and admins may read the counters; private/payments (Razorpay payout account) is set only
     // through order-functions setRouteAccount.
     match /Restaurant/{rid}/counterCodes/{orderId} {
-      allow read: if isAdmin();
+      allow read: if canManage(rid);
       allow write: if false;
     }
     match /Restaurant/{rid}/invoiceCounters/{fy} {
-      allow read: if isAdmin();
+      allow read: if canManage(rid);
       allow write: if false;
     }
     match /Restaurant/{rid}/private/{docId} {
@@ -94,16 +101,16 @@ service cloud.firestore {
     }
 
     match /Restaurant/{rid}/serviceRequests/{id} {
-      allow read: if isAdmin()
+      allow read: if canManage(rid)
         || (isAnyDiner() && (resource == null || resource.data.get('phone', null) == dinerPhone()));
-      allow create: if isAdmin() || (isAnyDiner()
+      allow create: if canManage(rid) || (isAnyDiner()
         && request.resource.data.status == 'open'
         && request.resource.data.phone == dinerPhone());
-      allow update: if isAdmin() || (isAnyDiner()
+      allow update: if canManage(rid) || (isAnyDiner()
         && request.resource.data.status == 'open'
         && request.resource.data.phone == dinerPhone()
         && (resource.data.get('phone', null) == dinerPhone() || resource.data.get('status', '') != 'open'));
-      allow delete: if isAdmin();
+      allow delete: if canManage(rid);
     }
   }
 }

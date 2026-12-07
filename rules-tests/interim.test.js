@@ -112,3 +112,20 @@ test('FINAL_CHECK N1: server-only data is closed to every browser', { skip }, as
   await rut.assertSucceeds(anon().doc(`Restaurant/${R}/accessControl/roles`).set({ x: 1 }));
   await rut.assertSucceeds(anon().doc(`Restaurant/${R}/users/u1`).set({ x: 1 }));
 });
+
+test('the restaurant\'s signed-in staff (staffSignIn) can work service requests and read counter codes', { skip }, async () => {
+  const staff = env.authenticatedContext('staff_r1', { staff: true, rid: R, role: 'mainLogin' }).firestore();
+  const otherStaff = env.authenticatedContext('staff_r2', { staff: true, rid: 'orderin_restaurant_2' }).firestore();
+  const ref = `Restaurant/${R}/serviceRequests/T9_bill`;
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(ref).set({ phone: '+919800000001', status: 'open', table: 'T9' }));
+  await rut.assertSucceeds(staff.doc(ref).get());
+  await rut.assertSucceeds(staff.doc(ref).update({ status: 'done' }));
+  await rut.assertFails(otherStaff.doc(ref).get());
+  await rut.assertFails(otherStaff.doc(ref).update({ status: 'open' }));
+  await rut.assertSucceeds(staff.doc(`Restaurant/${R}/counterCodes/ORD-1`).get());
+  await rut.assertFails(otherStaff.doc(`Restaurant/${R}/counterCodes/ORD-1`).get());
+  await rut.assertFails(staff.doc(`Restaurant/${R}/counterCodes/ORD-1`).set({ code: '1' }));
+  await rut.assertFails(staff.doc(`Restaurant/${R}/private/payments`).get());
+  // Staff still cannot change a server order's money fields (they use markOrderPaid).
+  await rut.assertFails(staff.doc(`Restaurant/${R}/orders/SRV`).update({ paymentStatus: 'paid' }));
+});
