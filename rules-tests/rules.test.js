@@ -262,3 +262,22 @@ test('aggregator outlets: staff read their own links only', { skip }, async () =
   await no(staff(R1).doc('aggregatorOutlets/swiggy_1').update({ restaurantId: R2 }));
   await ok(staff(R1).collection('aggregatorOutlets').where('restaurantId', '==', R1).get());
 });
+
+test('adding or removing dishes needs the Menu section passcode (TODO D4)', { skip }, async () => {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const unlocked = as({ uid: 'staff_menu', staff: true, rid: R1, role: 'mainLogin', sections: { menuAccess: nowSec + 600 } });
+  const expired = as({ uid: 'staff_old', staff: true, rid: R1, role: 'mainLogin', sections: { menuAccess: nowSec - 1 } });
+  const other = as({ uid: 'staff_fin', staff: true, rid: R1, role: 'mainLogin', sections: { FinanceAccess: nowSec + 600 } });
+  await no(staff(R1).doc(`Restaurant/${R1}/menu/new1`).set({ name: 'x' }));
+  await no(expired.doc(`Restaurant/${R1}/menu/new1`).set({ name: 'x' }));
+  await no(other.doc(`Restaurant/${R1}/menu/new1`).set({ name: 'x' }));
+  await ok(unlocked.doc(`Restaurant/${R1}/menu/new1`).set({ name: 'x' }));
+  // Edits (stock, price) stay open to staff: orders and offers make them.
+  await ok(staff(R1).doc(`Restaurant/${R1}/menu/new1`).update({ stock: 3 }));
+  await no(staff(R1).doc(`Restaurant/${R1}/menu/new1`).delete());
+  await ok(unlocked.doc(`Restaurant/${R1}/menu/new1`).delete());
+  await ok(adminUser().doc(`Restaurant/${R1}/menu/new2`).set({ name: 'y' }));
+  // Another restaurant's unlock does not count.
+  const elsewhere = as({ uid: 'staff_r2', staff: true, rid: R2, role: 'mainLogin', sections: { menuAccess: nowSec + 600 } });
+  await no(elsewhere.doc(`Restaurant/${R1}/menu/new3`).set({ name: 'z' }));
+});

@@ -46,6 +46,11 @@ service cloud.firestore {
       return dinerPhone() != null && dinerPhone() == phone;
     }
 
+    // A section passcode unlocked within its 30 minutes (auth-functions unlockSection).
+    function sectionOpen(name) {
+      return signedIn() && request.auth.token.get('sections', {}).get(name, 0) > request.time.toMillis() / 1000;
+    }
+
     function isAnyDiner() {
       return dinerPhone() != null;
     }
@@ -131,9 +136,16 @@ service cloud.firestore {
     }
 
     // Menu and offers: public to read.
+    // Adding or removing dishes needs the Menu section passcode (TODO D4):
+    // unlockSection gives a 30-minute `sections.menuAccess` claim. Edits
+    // (price, stock, availability) stay open to the restaurant's staff, as
+    // orders and offers update them from other pages. Green's payroll login
+    // is unchanged (payroll is out of scope).
     match /Restaurant/{rid}/menu/{rest=**} {
       allow read: if true;
-      allow write: if canManage(rid);
+      allow update: if canManage(rid);
+      allow create, delete: if isAdmin()
+        || (isStaffOf(rid) && (sectionOpen('menuAccess') || request.auth.token.get('payrollAccess', false) == true));
     }
     match /Restaurant/{rid}/promotions/{rest=**} {
       allow read: if true;

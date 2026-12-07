@@ -50,6 +50,9 @@ also stopped after 30 wrong tries of any kind. A right passcode returns a
 new sign-in token whose `sections` claim (`{ FinanceAccess: <unix time> }`)
 opens the section for 30 minutes; the staff app signs in with it.
 
-Not done yet: the Firestore rules do not read `sections`, so the passcode
-still only decides what the staff app shows. Using it in the rules means
-deciding which collections each section guards.
+The Firestore rules read `sections` for the menu: adding or removing a dish
+needs `menuAccess` unlocked. Edits stay open to staff, because orders and
+offers change stock and prices from other pages. Finance has no collection of
+its own (it reads orders and the menu), and inventory is also written by the
+POS and by automatic stock deductions, so those passcodes still only guard
+the staff app's screens.
