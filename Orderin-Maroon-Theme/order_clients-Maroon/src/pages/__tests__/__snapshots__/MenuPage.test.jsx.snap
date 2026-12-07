@@ -52,6 +52,28 @@ exports[`MenuPage > matches the snapshot 1`] = `
       </div>
     </div>
     <div
+      aria-label="Menu sections"
+      class="menu-view-tabs"
+      role="tablist"
+    >
+      <button
+        aria-selected="true"
+        class="btn-primary"
+        role="tab"
+        type="button"
+      >
+        Dishes
+      </button>
+      <button
+        aria-selected="false"
+        class="btn-primary"
+        role="tab"
+        type="button"
+      >
+        Combos
+      </button>
+    </div>
+    <div
       class="stats-container"
     >
       <div

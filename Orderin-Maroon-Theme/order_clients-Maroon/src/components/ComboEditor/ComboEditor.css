@@ -1,0 +1,26 @@
+.combo-editor { display: grid; gap: 12px; padding: 12px 0; }
+.combo-editor h2 { margin: 0; }
+.combo-editor label { display: grid; gap: 4px; font-size: 0.9rem; }
+.combo-editor input, .combo-editor select, .combo-editor textarea { padding: 6px 8px; border: 1px solid #c9b8b8; border-radius: 8px; font: inherit; }
+.combo-editor__row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; }
+.combo-editor__form { display: grid; gap: 12px; }
+.combo-editor__slot { border: 1px solid #e3d5d5; border-radius: 12px; padding: 10px 12px; display: grid; gap: 10px; }
+.combo-editor__check { display: flex !important; flex-direction: row; align-items: center; gap: 6px; }
+.combo-editor__choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow: auto; }
+.combo-editor__choices li { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.combo-editor__choices input[type='number'] { width: 80px; }
+.combo-editor__locked { display: flex; flex-wrap: wrap; gap: 8px; }
+.combo-editor__preview { padding: 10px 12px; border-radius: 10px; background: #fbf4ef; }
+.combo-editor__preview s { color: #8a7a7a; }
+.combo-editor__save { color: #1f7a3a; font-weight: 600; }
+.combo-editor__problem { color: #9b1c1c; background: #fdecec; padding: 8px 10px; border-radius: 8px; margin: 0; }
+.combo-editor__actions { display: flex; gap: 10px; }
+.combo-editor__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.combo-editor__list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #e3d5d5; border-radius: 12px; }
+.combo-editor__list li.is-off { opacity: 0.6; }
+.combo-editor__meta { font-size: 0.85rem; color: #6b5b5b; }
+.combo-editor__link { background: none; border: 0; color: #7a1f2b; text-decoration: underline; cursor: pointer; padding: 4px 6px; font: inherit; }
+.combo-editor__link.is-danger { color: #b42318; }
+.combo-editor__note, .combo-editor__status { margin: 0; font-size: 0.9rem; }
+.menu-view-tabs { display: flex; gap: 8px; margin: 8px 0; }
+.menu-view-tabs button[aria-selected='true'] { outline: 2px solid currentColor; }
