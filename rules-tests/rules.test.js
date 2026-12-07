@@ -295,3 +295,12 @@ test('Green works under the live misspelled ID too (orderin_restuarant_6)', { sk
   await no(anon().doc(`Restaurant/${R1}/payrollConfig/settings`).get());
   await no(anon().doc(`Restaurant/${R1}/attendance/x`).get());
 });
+
+test('data deletion requests and webhook events: server only (TODO F3, F4)', { skip }, async () => {
+  for (const path of ['dataDeletionRequests/919800000001', 'webhookEvents/evt_1']) {
+    await no(diner().doc(path).get());
+    await no(diner().doc(path).set({ status: 'pending' }));
+    await no(staff(R1).doc(path).get());
+    await no(adminUser().doc(path).set({ status: 'done' }));
+  }
+});

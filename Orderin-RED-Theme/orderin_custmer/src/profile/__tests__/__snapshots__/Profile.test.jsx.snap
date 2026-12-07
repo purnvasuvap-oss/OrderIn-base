@@ -203,6 +203,29 @@ exports[`Profile > matches the snapshot 1`] = `
         </svg>
       </div>
     </div>
+    <section
+      aria-labelledby="profile-delete-data-title"
+      class="profile-delete-data"
+      style="margin: 16px 0px; padding: 16px; border-radius: 12px; border: 1px solid rgba(220, 38, 38, 0.35);"
+    >
+      <h3
+        id="profile-delete-data-title"
+        style="margin: 0px 0px 6px;"
+      >
+        Delete my data
+      </h3>
+      <p
+        style="margin: 0px; opacity: 0.8;"
+      >
+        To have your data deleted, use the contact details in our 
+        <a
+          href="/privacy"
+        >
+          Privacy policy
+        </a>
+        .
+      </p>
+    </section>
     <div
       data-testid="footer"
     />

@@ -75,6 +75,9 @@ const COPIES = [
     ['dinerAuth.test.jsx', 'utils/dinerAuth.test.jsx'],
     ['DinerPasswordSection.jsx', 'components/DinerAuth/DinerPasswordSection.jsx'],
     ['DinerPasswordSection.test.jsx', 'components/DinerAuth/DinerPasswordSection.test.jsx'],
+    // Profile → "Delete my data" (TODO F3).
+    ['DeleteMyDataSection.jsx', 'components/DinerAuth/DeleteMyDataSection.jsx'],
+    ['DeleteMyDataSection.test.jsx', 'components/DinerAuth/DeleteMyDataSection.test.jsx'],
     // Privacy, terms and refunds pages (TODO F7).
     ['legal/legalText.js', 'components/Legal/legalText.js'],
     ['legal/LegalPage.jsx', 'components/Legal/LegalPage.jsx'],

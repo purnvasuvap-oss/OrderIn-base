@@ -112,6 +112,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Diners' "Delete my data" requests (TODO F3): auth-functions only.
+    match /dataDeletionRequests/{id} {
+      allow read, write: if false;
+    }
+
+    // Razorpay webhook events handled (TODO F4): order-functions only.
+    match /webhookEvents/{id} {
+      allow read, write: if false;
+    }
+
     // Old restaurant IDs after the rename (scripts/migrations/rename-restaurant-ids.js).
     match /restaurantAliases/{rid} {
       allow read, write: if false;

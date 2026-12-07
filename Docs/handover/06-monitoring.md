@@ -11,6 +11,7 @@ Set these up once; details and filters are in `Docs/MONITORING.md` and
 | Function errors | Cloud Monitoring → Cloud Functions → error count for `placeOrder`, `confirmOnlinePayment`, `razorpayWebhook`, `staffSignIn` | > 5 in 10 min |
 | Webhook failures | Logs: `razorpayWebhook refused` / `failed` | any 5xx burst |
 | Payments needing a refund | Firestore query: `paymentsUsed` where `needsRefund == true` | check weekly; refund in Razorpay |
+| Data deletion requests | Admin panel → Data requests | answer within 30 days; check weekly |
 | Uptime | Monitoring → Uptime checks on each hosting site and `/pay` | 2 failures in a row |
 
 Daily: the admin dashboard (orders, payments). Monthly: Platform charges

@@ -10,6 +10,7 @@ import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
 import { signOut } from "firebase/auth";
 import DinerPasswordSection from "../components/DinerAuth/DinerPasswordSection";
+import DeleteMyDataSection from "../components/DinerAuth/DeleteMyDataSection";
 import { dinerOtpEnabled } from "../utils/dinerAuth";
 import "./Profile.css";
 import { getPlaceholder } from "../utils/placeholder";
@@ -652,6 +653,8 @@ function Profile({ onBackClick, onCartClick }) {
           </div>
 
           <DinerPasswordSection auth={auth} />
+
+          <DeleteMyDataSection auth={auth} />
 
           <div className="account-card logout-card">
             <button className="account-card-trigger" onClick={() => toggleSection("logout")}>

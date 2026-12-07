@@ -21,6 +21,7 @@ const { createRateLimiter } = require('./src/rateLimit');
 const { createDinerGuard, BlockedError } = require('./src/dinerGuard');
 const { createDinerPasswordService } = require('./src/dinerPassword');
 const { createPasswordStamp } = require('./src/passwordStamp');
+const { createDataDeletionService } = require('./src/dataDeletion');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -61,6 +62,11 @@ const passwordUpdatedAt = createPasswordStamp({
 });
 const dinerPasswords = createDinerPasswordService({ authAdmin: admin.auth(), AuthError, passwordUpdatedAt, logger: functions.logger });
 exports.dinerSetPassword = callable((d) => dinerPasswords.dinerSetPassword({ ...strip(d), caller: d.caller }));
+// "Delete my data": the diner asks, an admin carries it out (TODO F3).
+const dataDeletion = createDataDeletionService({ db: admin.firestore(), authAdmin: admin.auth(), AuthError, logger: functions.logger });
+exports.requestDataDeletion = callable((d) => dataDeletion.requestDataDeletion({ ...strip(d), caller: d.caller }));
+exports.adminListDeletionRequests = callable((d) => dataDeletion.adminListDeletionRequests({ ...strip(d), caller: d.caller }));
+exports.adminProcessDeletion = callable((d) => dataDeletion.adminProcessDeletion({ ...strip(d), caller: d.caller }));
 exports.staffSetLoginPassword = callable((d) => service.setLoginPassword({ ...strip(d), caller: d.caller }));
 exports.staffSyncEmployeeLogin = callable((d) => service.syncEmployeeLogin({ ...strip(d), caller: d.caller }));
 exports.staffRemoveEmployeeLogin = callable((d) => service.removeEmployeeLogin({ ...strip(d), caller: d.caller }));

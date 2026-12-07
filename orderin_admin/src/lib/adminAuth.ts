@@ -118,3 +118,23 @@ export async function setCredential(
 export async function deleteCredential(app: FirebaseApp, restaurantId: string, credentialId: string): Promise<void> {
   await call(app, 'adminDeleteCredential', { rid: restaurantId, id: credentialId });
 }
+
+// ------------------------------------------- "Delete my data" (TODO F3) --
+export interface DeletionRequest {
+  id: string;
+  phone: string;
+  rid: string;
+  reason: string;
+  status: 'pending' | 'done';
+  requestedAt: string;
+  doneAt: string | null;
+  result: { customerRecords: number; ordersAnonymised: number; serviceRequests: number; authAccount: boolean } | null;
+}
+
+export async function listDeletionRequests(app: FirebaseApp): Promise<DeletionRequest[]> {
+  return (await call<{ requests: DeletionRequest[] }>(app, 'adminListDeletionRequests', {})).requests;
+}
+
+export async function processDeletion(app: FirebaseApp, requestId: string): Promise<DeletionRequest['result']> {
+  return (await call<{ result: DeletionRequest['result'] }>(app, 'adminProcessDeletion', { requestId })).result;
+}

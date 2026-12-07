@@ -10,6 +10,7 @@ import { menuStore } from "../menu/Menu";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
 import DinerPasswordSection from "../components/DinerAuth/DinerPasswordSection";
+import DeleteMyDataSection from "../components/DinerAuth/DeleteMyDataSection";
 import "./Profile.css";
 import { getPlaceholder } from "../utils/placeholder";
 import { resolveImageUrl } from "../utils/storageResolver";
@@ -506,6 +507,8 @@ function Profile({ onBackClick, onCartClick }) {
       )}
 
       <DinerPasswordSection auth={auth} />
+
+      <DeleteMyDataSection auth={auth} />
 
       {/* TOAST */}
       {showToast && <div className="toast">{toastMessage}</div>}
