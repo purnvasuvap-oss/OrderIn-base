@@ -61,6 +61,16 @@ const COPIES = [
     targets: ['order-functions/src/billingEngine.mjs'],
   },
   {
+    // Combo prices (Maroon first): the server prices combos with this file,
+    // the Maroon apps use it for the preview.
+    source: 'shared/billing/combo.mjs',
+    targets: [
+      'order-functions/src/combo.mjs',
+      'Orderin-Maroon-Theme/orderin_custmer-Maroon/src/utils/combo.js',
+      'Orderin-Maroon-Theme/order_clients-Maroon/src/utils/combo.js',
+    ],
+  },
+  {
     source: 'shared/ui/notify.js',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/notify.js`),
   },
