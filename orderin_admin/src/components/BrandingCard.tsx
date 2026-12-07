@@ -4,55 +4,31 @@ import { db } from '../config/firebase';
 
 /**
  * White-label settings for a restaurant's diner app (TODO F9), saved as
- * Restaurant/{id}.branding. What the diner app really applies today:
+ * Restaurant/{id}.branding. What is offered for sale: the name, the logo,
+ * the browser tab title and the time zone. Each app keeps its own colours
+ * (the theme names only tell the apps apart), so no colours are offered.
  * - name: browser tab title and the top of bills;
  * - logo: browser tab icon;
- * - theme/colours: the --or-* colour variables, which only the Maroon,
- *   Green and Stadium apps use (the other apps' colours are written into
- *   their CSS, so they don't change yet);
  * - time zone: copied to settings/billing.invoice for the invoice year.
- * Currency is not offered: most diner screens print "₹" directly.
+ * Prices are shown in ₹.
  */
-export const THEME_NAMES = ['', 'maroon', 'green', 'stadium', 'black', 'red', 'olive', 'dessert'] as const;
-const COLOR_KEYS = ['background', 'surface', 'accent', 'accentDark', 'text'] as const;
-type ColorKey = typeof COLOR_KEYS[number];
-
 export interface Branding {
   displayName: string;
   logoUrl: string;
-  theme: string;
-  colors: Record<ColorKey, string>;
-  currency: string;
-  locale: string;
   timeZone: string;
 }
 
 export const EMPTY_BRANDING: Branding = {
   displayName: '',
   logoUrl: '',
-  theme: '',
-  colors: { background: '', surface: '', accent: '', accentDark: '', text: '' },
-  currency: 'INR',
-  locale: 'en-IN',
   timeZone: 'Asia/Kolkata',
 };
-
-const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /** Returns an error message, or null when the branding can be saved. */
 export function validateBranding(b: Branding): string | null {
   if (b.displayName.trim().length > 80) return 'Name: at most 80 characters.';
   const logo = b.logoUrl.trim();
   if (logo && !/^https:\/\/\S+$/.test(logo) && !/^\/\S+$/.test(logo)) return 'Logo: an https:// link (or a path like /logo.png).';
-  if (!(THEME_NAMES as readonly string[]).includes(b.theme)) return 'Pick a theme from the list.';
-  for (const k of COLOR_KEYS) {
-    const v = b.colors[k].trim();
-    if (v && !HEX_RE.test(v)) return `Colour "${k}": a hex colour like #F2BB46, or leave it empty.`;
-  }
-  const currency = b.currency.trim().toUpperCase();
-  const known = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : null;
-  if (!/^[A-Z]{3}$/.test(currency) || (known && !known.includes(currency))) return 'Currency: a 3-letter code like INR, USD or EUR.';
-  try { new Intl.NumberFormat(b.locale.trim() || 'x'); } catch { return 'Number format: a locale like en-IN or de-DE.'; }
   try { new Intl.DateTimeFormat('en', { timeZone: b.timeZone.trim() }); } catch { return 'Time zone: a name like Asia/Kolkata or Europe/Berlin.'; }
   return null;
 }
@@ -60,29 +36,22 @@ export function validateBranding(b: Branding): string | null {
 /** Reads stored values into the form, with safe defaults. */
 export function brandingFromDoc(data: Record<string, unknown> | undefined): Branding {
   const raw = (data?.branding && typeof data.branding === 'object' ? data.branding : {}) as Record<string, unknown>;
-  const colors = (raw.colors && typeof raw.colors === 'object' ? raw.colors : {}) as Record<string, unknown>;
   const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
   return {
     displayName: str(raw.displayName),
     logoUrl: str(raw.logoUrl),
-    theme: (THEME_NAMES as readonly string[]).includes(str(raw.theme)) ? str(raw.theme) : '',
-    colors: Object.fromEntries(COLOR_KEYS.map((k) => [k, str(colors[k])])) as Record<ColorKey, string>,
-    currency: str(raw.currency, 'INR'),
-    locale: str(raw.locale, 'en-IN'),
     timeZone: str(raw.timeZone, 'Asia/Kolkata'),
   };
 }
 
-/** What is stored: trimmed, empty colours left out. */
+/**
+ * What is stored. The whole branding map is replaced on save, so any theme
+ * or colours saved by an earlier version are cleared.
+ */
 export function brandingToDoc(b: Branding) {
-  const colors = Object.fromEntries(COLOR_KEYS.map((k) => [k, b.colors[k].trim()]).filter(([, v]) => v));
   return {
     displayName: b.displayName.trim(),
     logoUrl: b.logoUrl.trim(),
-    theme: b.theme || null,
-    colors,
-    currency: b.currency.trim().toUpperCase(),
-    locale: b.locale.trim(),
     timeZone: b.timeZone.trim(),
   };
 }
@@ -106,7 +75,8 @@ export function BrandingCard({ restaurantId }: { restaurantId: string }) {
     try {
       const value = brandingToDoc(branding);
       const batch = writeBatch(db);
-      batch.set(doc(db, 'Restaurant', restaurantId), { branding: value, brandingUpdatedAt: serverTimestamp() }, { merge: true });
+      // mergeFields: replaces the whole branding map (clears old theme/colours).
+      batch.set(doc(db, 'Restaurant', restaurantId), { branding: value, brandingUpdatedAt: serverTimestamp() }, { mergeFields: ['branding', 'brandingUpdatedAt'] });
       // Invoice numbers count per financial year in this time zone.
       batch.set(doc(db, 'Restaurant', restaurantId, 'settings', 'billing'), {
         invoice: { timeZone: value.timeZone },
@@ -129,11 +99,10 @@ export function BrandingCard({ restaurantId }: { restaurantId: string }) {
 
   return (
     <section style={box} aria-labelledby={`branding-${restaurantId}`}>
-      <h3 id={`branding-${restaurantId}`} style={{ color: '#e2e8f0', fontWeight: 600, marginBottom: '0.5rem' }}>White-label: name, logo and tab title</h3>
+      <h3 id={`branding-${restaurantId}`} style={{ color: '#e2e8f0', fontWeight: 600, marginBottom: '0.5rem' }}>White-label: name, logo, tab title and time zone</h3>
       <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginBottom: '0.75rem' }}>
         Name: shown as the browser tab title and at the top of bills. Logo: the browser tab icon. Time zone: the invoice
-        year. Theme and colours change only the Maroon, Green and Stadium diner apps for now; the other apps keep their
-        built-in colours. Prices are shown in ₹.
+        year. Each diner app keeps its own colours. Prices are shown in ₹.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
         <label style={field}>Name shown to diners
@@ -142,17 +111,6 @@ export function BrandingCard({ restaurantId }: { restaurantId: string }) {
         <label style={field}>Logo link (https://…)
           <input style={input} value={branding.logoUrl} onChange={(e) => set({ logoUrl: e.target.value })} />
         </label>
-        <label style={field}>Theme
-          <select style={input} value={branding.theme} onChange={(e) => set({ theme: e.target.value })} aria-describedby={`branding-colours-${restaurantId}`}>
-            {THEME_NAMES.map((t) => <option key={t} value={t}>{t || 'App default'}</option>)}
-          </select>
-        </label>
-        <span id={`branding-colours-${restaurantId}`} style={{ fontSize: '0.75rem', color: '#94a3b8', alignSelf: 'end' }}>Maroon, Green and Stadium apps only</span>
-        {COLOR_KEYS.map((k) => (
-          <label key={k} style={field}>Colour: {k}
-            <input style={input} value={branding.colors[k]} placeholder="#RRGGBB" onChange={(e) => set({ colors: { ...branding.colors, [k]: e.target.value } })} />
-          </label>
-        ))}
         <label style={field}>Time zone
           <input style={input} value={branding.timeZone} onChange={(e) => set({ timeZone: e.target.value })} />
         </label>

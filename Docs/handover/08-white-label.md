@@ -8,10 +8,16 @@ Saved as `Restaurant/{id}.branding`; the diner app applies it when it loads:
 | --- | --- |
 | Name shown to diners | Browser tab title, top of every bill/receipt |
 | Logo link (`https://…`) | Browser tab icon |
-| Theme, colours | The `--or-*` colour variables. Only the Maroon, Green and Stadium apps use them; the other four apps have their colours written into their CSS and don't change yet |
 | Time zone | Copied to `settings/billing.invoice.timeZone` (invoice financial year) |
 
 Nothing set: the app looks exactly as before.
+
+**What is sold as white-label: name, logo, browser tab title and time zone.**
+Colours are not offered (owner's decision, 2026-12-07): each diner app keeps
+its own colours, and the colour names in the folder names (Red, Black,
+Olive, Maroon, Dessert, Green, Stadium) only tell the apps apart. The theme
+presets and `--or-*` variables in `brand.js` are not used by the admin card;
+saving the card clears any theme or colours stored by an earlier version.
 
 Currency is not offered in the card: the diner apps print "₹" directly in
 about 40 places each. `brand.js` has `formatBrandMoney` ready for when the
@@ -20,25 +26,8 @@ screens are moved to it (with the one-codebase work below).
 Code: `shared/customer/brand/` (synced to each diner app's `src/brand/`),
 admin `orderin_admin/src/components/BrandingCard.tsx`.
 
-## Not done yet: one diner codebase
+## Not planned: one diner codebase
 
-The TODO asks for one customer codebase plus theme config. Today there are
-still 7 diner apps. Their pages (menu, cart, payments, profile, login) were
-copied and then changed separately; every one of those files now differs
-between the apps, and most colours are written straight into each app's
-CSS rather than as variables. Only the maroon, green and stadium apps use
-the `--or-*` variables, so colour settings fully apply there; in the
-others they reach only the parts that use the variables.
-
-The theme presets and white-label settings above are the configuration a
-single codebase would use. Suggested path to one codebase:
-
-1. Pick one app as the base (Maroon: it already uses the variables).
-2. Replace hard-coded colours in its CSS with `var(--or-…)`.
-3. Move each other restaurant to the base app with `branding.theme` set,
-   one at a time, checking each screen against the old app.
-4. Point each hosting site at the one build (`VITE_RESTAURANT_ID` per site),
-   then delete the old app folder.
-
-Each step needs the owner to look at the screens, so it was not done
-without them.
+There are 7 diner apps, one per look. Merging them into one codebase with
+colour themes is not planned, since colours are not part of the sale. The
+apps share their common code through `shared/` (`scripts/sync-shared.js`).
