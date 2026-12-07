@@ -8,8 +8,11 @@ import { app } from "../../firebase";
 import { APP_RESTAURANT_ID } from "../../config/appRestaurant";
 import { markOrderPaidOnServer, orderFunctionError, staffServerOrdersEnabled } from "../../utils/orderFunctions";
 
+// Same checks as markOrderPaid on the server: only orders the server placed
+// (older browser-placed orders are refused there), unpaid and not cancelled.
 export const canMarkPaid = (order) =>
   Boolean(order?.id)
+  && order.placedBy === "server"
   && String(order.paymentStatus || "").toLowerCase() === "unpaid"
   && !["cancelled", "rejected"].includes(String(order.status || "").toLowerCase());
 

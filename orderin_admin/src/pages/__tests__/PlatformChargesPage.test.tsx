@@ -47,7 +47,7 @@ describe('Platform charges page', () => {
 
   it('Statement downloads the month as CSV', async () => {
     render(<MemoryRouter><PlatformChargesPage /></MemoryRouter>);
-    fireEvent.click(await screen.findByText('Statement'));
+    fireEvent.click(await screen.findByText('Statement (CSV)'));
     await waitFor(() => expect(download).toHaveBeenCalledWith('platform-charges-r1-2026-12.csv', 'a,b\n'));
   });
 });

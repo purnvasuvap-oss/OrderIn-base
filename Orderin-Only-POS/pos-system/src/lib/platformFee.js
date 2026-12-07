@@ -4,7 +4,7 @@
 // before it has ever seen one it uses the platform default (5%).
 // The server works out what the restaurant owes from its own copy of the
 // setting (order-functions posOrderDues), not from what the POS saved.
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db, firebaseEnabled, RESTAURANT_ID } from "./firebase";
 
 const KEY = "orderin_pos_platform_fee";
@@ -66,4 +66,18 @@ export async function refreshPlatformFeeConfig() {
   } catch (err) {
     console.warn("Platform charge setting not refreshed:", err?.message || err);
   }
+}
+
+/**
+ * Keeps the setting current while the POS is signed in: Firestore pushes
+ * every admin change, and catches up by itself after the POS comes back
+ * online. Returns a function that stops listening.
+ */
+export function watchPlatformFeeConfig() {
+  if (!firebaseEnabled) return () => {};
+  return onSnapshot(
+    doc(db, "Restaurant", RESTAURANT_ID, "settings", "billing"),
+    (snap) => savePlatformFeeConfig(snap.exists() ? snap.data().platformFee || DEFAULT : DEFAULT),
+    (err) => console.warn("Platform charge setting not watched:", err?.message || err),
+  );
 }

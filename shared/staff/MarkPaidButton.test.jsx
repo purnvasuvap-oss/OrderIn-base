@@ -18,13 +18,15 @@ import MarkPaidButton, { canMarkPaid } from "./MarkPaidButton";
 beforeEach(() => { serverMode = true; call.mockReset(); });
 afterEach(cleanup);
 
-const unpaid = { id: "ORD-1", paymentStatus: "unpaid", status: "Pending" };
+const unpaid = { id: "ORD-1", paymentStatus: "unpaid", status: "Pending", placedBy: "server" };
 
 describe("Mark paid", () => {
   it("only for unpaid, live orders", () => {
     expect(canMarkPaid(unpaid)).toBe(true);
     expect(canMarkPaid({ ...unpaid, paymentStatus: "paid" })).toBe(false);
     expect(canMarkPaid({ ...unpaid, status: "Cancelled" })).toBe(false);
+    // Orders placed by older builds in the browser: the server refuses them, so no button.
+    expect(canMarkPaid({ ...unpaid, placedBy: undefined })).toBe(false);
   });
 
   it("is hidden without the server order flow", () => {

@@ -11,7 +11,7 @@ import { startRealtimeSync, stopRealtimeSync } from "./lib/realtime";
 import { setCloudWritesAllowed } from "./lib/syncGate";
 import { flushSyncQueue } from "./lib/sync";
 import { ensureRestaurantDoc } from "./lib/firebase";
-import { refreshPlatformFeeConfig } from "./lib/platformFee";
+import { watchPlatformFeeConfig } from "./lib/platformFee";
 
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -72,7 +72,9 @@ function CloudSyncWhenSignedIn() {
     startRealtimeSync();
     flushSyncQueue();
     ensureRestaurantDoc();
-    refreshPlatformFeeConfig();
+    // Live: an admin's change reaches the till at once, and after being
+    // offline the POS catches up as soon as it reconnects.
+    return watchPlatformFeeConfig();
   }, [signedIn]);
   return null;
 }

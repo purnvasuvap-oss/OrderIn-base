@@ -281,3 +281,17 @@ test('adding or removing dishes needs the Menu section passcode (TODO D4)', { sk
   const elsewhere = as({ uid: 'staff_r2', staff: true, rid: R2, role: 'mainLogin', sections: { menuAccess: nowSec + 600 } });
   await no(elsewhere.doc(`Restaurant/${R1}/menu/new3`).set({ name: 'z' }));
 });
+
+test('Green works under the live misspelled ID too (orderin_restuarant_6)', { skip }, async () => {
+  const OLD = 'orderin_restuarant_6';
+  // Payroll paths stay open as before, under either spelling.
+  await ok(anon().doc(`Restaurant/${OLD}/payrollConfig/settings`).get());
+  await ok(anon().doc(`Restaurant/${OLD}/staff/s1`).get());
+  // Attendance keeps its checks: reads open, no unchecked writes.
+  await ok(anon().doc(`Restaurant/${OLD}/attendance/2026-12-06_s1`).get());
+  await no(staff(OLD).doc(`Restaurant/${OLD}/attendance/2026-12-06_s1`).set({ clockInAt: new Date() }));
+  await no(anon().doc(`Restaurant/${OLD}/attendanceConfig/settings`).set({ lat: 999 }));
+  // Other restaurants get none of Green's open paths.
+  await no(anon().doc(`Restaurant/${R1}/payrollConfig/settings`).get());
+  await no(anon().doc(`Restaurant/${R1}/attendance/x`).get());
+});

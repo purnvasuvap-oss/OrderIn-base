@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppLayout } from '../layouts/AppLayout';
 import { app } from '../config/firebase';
 import {
-  currentMonth, downloadText, getDuesStatement, getPlatformLedger, settleDues, type PlatformLedger,
+  currentMonth, downloadText, getDuesStatement, getPlatformLedger, printStatement, settleDues, type PlatformLedger,
 } from '../lib/platformDues';
 
 const money = (n: number) => `₹${n.toFixed(2)}`;
@@ -11,7 +11,8 @@ const money = (n: number) => `₹${n.toFixed(2)}`;
  * Platform charges per restaurant and month (TODO B4): collected online
  * through Route, owed by the restaurant on cash/card/staff/POS orders, what
  * was settled, and what is still owed. "Mark settled" records a payment from
- * the restaurant; "Statement" downloads the month's lines as CSV.
+ * the restaurant; "Statement" downloads the month's lines as CSV, "PDF"
+ * opens the same as a printable page (Print, then Save as PDF).
  */
 export const PlatformChargesPage = () => {
   const [month, setMonth] = useState(currentMonth());
@@ -49,11 +50,12 @@ export const PlatformChargesPage = () => {
     }
   };
 
-  const statement = async (rid: string) => {
+  const statement = async (rid: string, as: 'csv' | 'pdf' = 'csv') => {
     setBusy(rid);
     try {
       const s = await getDuesStatement(app, rid, month);
-      downloadText(`platform-charges-${rid}-${month}.csv`, s.csv);
+      if (as === 'pdf') printStatement(s.csv, `platform-charges-${rid}-${month}`);
+      else downloadText(`platform-charges-${rid}-${month}.csv`, s.csv);
     } catch (err) {
       setMessage({ tone: 'error', text: `Couldn't make the statement: ${(err as Error).message}` });
     } finally {
@@ -111,7 +113,8 @@ export const PlatformChargesPage = () => {
                     {r.beingDeducted > 0 && <small style={{ display: 'block', color: '#94a3b8' }}>{money(r.beingDeducted)} being kept from online payouts</small>}
                   </td>
                   <td style={{ ...cell, whiteSpace: 'nowrap' }}>
-                    <button type="button" className="btn-secondary" disabled={busy === r.rid || r.owedOrders === 0} onClick={() => void statement(r.rid)}>Statement</button>{' '}
+                    <button type="button" className="btn-secondary" disabled={busy === r.rid || r.owedOrders === 0} onClick={() => void statement(r.rid)}>Statement (CSV)</button>{' '}
+                    <button type="button" className="btn-secondary" disabled={busy === r.rid || r.owedOrders === 0} onClick={() => void statement(r.rid, 'pdf')}>PDF</button>{' '}
                     <button type="button" className="btn-primary" disabled={busy === r.rid || r.balance - r.beingDeducted <= 0} onClick={() => void settle(r.rid, r.name, r.balance - r.beingDeducted)}>Mark settled</button>
                   </td>
                 </tr>
