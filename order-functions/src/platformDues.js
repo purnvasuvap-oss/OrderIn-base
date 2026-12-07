@@ -46,7 +46,7 @@ const feeOf = (order) => {
 };
 
 /** The dues line for an order the restaurant was paid for directly. */
-const duesRecord = ({ rid, orderId, order, method, source, at }) => {
+const duesRecord = ({ rid, orderId, order, method, source, at, extra = {} }) => {
   const { amount, fee, feeTax } = feeOf(order);
   return {
     rid,
@@ -62,6 +62,8 @@ const duesRecord = ({ rid, orderId, order, method, source, at }) => {
     month: monthOf(at),
     createdAt: new Date(at).toISOString(),
     createdAtMs: at,
+    // A table tab's bill: { billId, sessionId } (orderId is the bill ID then).
+    ...extra,
   };
 };
 

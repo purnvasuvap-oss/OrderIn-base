@@ -47,7 +47,9 @@ service cloud.firestore {
         'platformFeeTax', 'PaymentMethod', 'paymentTimestamp', 'razorpayStatus', 'razorpayMethod',
         'razorpayCurrency', 'OnlinePayMethod', 'refundReason', 'platformFeeCollectedAt', 'paymentReceivedAt',
         'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy',
-        'previousRazorpayOrders', 'mismatchedPayments', 'comboSavings'];
+        'previousRazorpayOrders', 'mismatchedPayments', 'comboSavings',
+        // Post-paid table tabs (order-functions/src/tabs.js): server only.
+        'sessionId', 'round', 'payTiming', 'billId', 'settledBillId', 'voided', 'orderedByName', 'tabHold', 'walkout'];
     }
 
     // Everything outside Restaurant/ except server-only collections: open, as before.

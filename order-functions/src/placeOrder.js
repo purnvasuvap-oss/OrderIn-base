@@ -35,6 +35,7 @@ const orderLimits = (env = process.env) => ({
 });
 const dues = require('./platformDues');
 const { prepareInvoice, readBillingConfig } = require('./invoice');
+const tabs = require('./tabs');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const TABLE_RE = /^[A-Za-z0-9 _-]{1,20}$/;
@@ -116,10 +117,13 @@ function cleanComboLine(it) {
   };
 }
 
-function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, clientCaps }, methods) {
+function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, clientCaps, sessionId }, methods) {
   if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+  // A round on a table tab (post-paid) has no payment method: the tab is paid at the end.
+  const sid = sessionId == null || sessionId === '' ? null : String(sessionId);
+  if (sid != null && !/^[A-Za-z0-9_-]{1,100}$/.test(sid)) throw new OrderError('invalid-argument', 'Unknown table tab.');
   // confirmFirst (Olive): staff confirm the order before the diner picks how to pay.
-  const noMethodYet = confirmFirst === true && (paymentMethod == null || paymentMethod === '');
+  const noMethodYet = (confirmFirst === true || sid != null) && (paymentMethod == null || paymentMethod === '');
   if (!noMethodYet && !methods.includes(paymentMethod)) throw new OrderError('invalid-argument', 'Choose a payment method.');
   const table = String(tableNo ?? '1').trim() || '1';
   if (!TABLE_RE.test(table)) throw new OrderError('invalid-argument', 'Unknown table.');
@@ -141,7 +145,7 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, client
     };
   });
   const caps = Array.isArray(clientCaps) ? CLIENT_CAPS.filter((c) => clientCaps.includes(c)) : [];
-  return { rid, table, lines, caps };
+  return { rid, table, lines, caps, sessionId: sid };
 }
 
 /**
@@ -266,20 +270,24 @@ function createOrderService({
   }
 
   async function createServerOrder({ request, phone, source, customerName = '', staff = null, allowNoMethod = false }) {
-    const { rid, table, lines, caps } = cleanRequest({ ...request, confirmFirst: request.confirmFirst === true || allowNoMethod }, engine.PAYMENT_METHODS);
-    const confirmFirst = source === 'customer' && request.confirmFirst === true;
+    const { rid, table, lines, caps, sessionId } = cleanRequest({
+      ...request, confirmFirst: request.confirmFirst === true || allowNoMethod, sessionId: source === 'customer' ? request.sessionId : null,
+    }, engine.PAYMENT_METHODS);
+    const onTab = sessionId != null;
+    const confirmFirst = source === 'customer' && !onTab && request.confirmFirst === true;
     if (source === 'customer') await limitDinerOrders(rid, table, phone);
-    const method = engine.PAYMENT_METHODS.includes(request.paymentMethod) ? request.paymentMethod : null;
+    const method = !onTab && engine.PAYMENT_METHODS.includes(request.paymentMethod) ? request.paymentMethod : null;
     const t = now();
 
     const rest = db.collection('Restaurant').doc(rid);
     const dishLines = lines.filter((l) => l.kind !== 'combo');
     const comboLines = lines.filter((l) => l.kind === 'combo');
     const comboIds = [...new Set(comboLines.map((l) => l.id))];
-    const [restSnap, billingSnap, discountsSnap, ...docSnaps] = await db.getAll(
+    const [restSnap, billingSnap, discountsSnap, diningSnap, ...docSnaps] = await db.getAll(
       rest,
       rest.collection('settings').doc('billing'),
       rest.collection('settings').doc('discounts'),
+      rest.collection('settings').doc('dining'),
       ...dishLines.map((l) => rest.collection('menu').doc(l.id)),
       ...comboIds.map((id) => rest.collection('combos').doc(id)),
     );
@@ -289,6 +297,16 @@ function createOrderService({
     const r = restSnap.data() || {};
     if (String(r.status || 'Active') === 'Off' || r.acceptingOrders === false) {
       throw new OrderError('failed-precondition', 'The restaurant is not taking orders right now.');
+    }
+
+    // Post-paid tables (tabs.js): the server decides the table's mode. An app
+    // that does not know tabs, or an order without the tab, is refused at a
+    // post-paid table; a tab order when post-paid is off is refused too.
+    const dining = tabs.readDining(diningSnap.exists ? diningSnap.data() : null);
+    if (source === 'customer') {
+      if (onTab && !caps.includes('tabs')) throw new OrderError('failed-precondition', 'Please refresh the app to order at this table.');
+      if (onTab && !dining.postpaidAllowed) throw new OrderError('failed-precondition', 'Pay-later is off at this restaurant now. Please refresh the app.');
+      if (!onTab && tabs.tableMode(dining, table) === 'postpaid') throw new OrderError('failed-precondition', 'Please refresh the app to order at this table.');
     }
 
     // Real offers are charged only while the restaurant has them on (default on).
@@ -326,17 +344,21 @@ function createOrderService({
     const bill = engine.computeBill(priced, config, { paymentMethod: method, source });
     const taxes = round2(bill.total - bill.itemsSubtotal);
     // Diners confirm Cash/Card with a counter code; staff mark their own orders paid.
-    const verificationCode = source === 'customer' && (method === 'Cash' || method === 'Card') ? randomCode() : null;
+    const verificationCode = source === 'customer' && !onTab && (method === 'Cash' || method === 'Card') ? randomCode() : null;
     const { key: dateKey, iso } = dateKeyIST(t);
     const createdAt = new Date(t).toISOString();
 
     const counterRef = rest.collection('dailyOrderCounters').doc(dateKey);
     const customerRef = rest.collection('customers').doc(phone);
+    const sessionRef = onTab ? rest.collection('tableSessions').doc(sessionId) : null;
 
     const order = await db.runTransaction(async (tx) => {
-      const [counterSnap, customerSnap] = await Promise.all([tx.get(counterRef), tx.get(customerRef)]);
+      const [counterSnap, customerSnap, sessionSnap] = await Promise.all([
+        tx.get(counterRef), tx.get(customerRef), sessionRef ? tx.get(sessionRef) : null,
+      ]);
       const seq = (counterSnap.exists ? Number(counterSnap.data().count) || 0 : 0) + 1;
       const id = `ORD-${dateKey}${seq}`;
+      const tab = onTab ? tabRound(sessionSnap, phone, bill, dining) : null;
       const saved = {
         id,
         items: priced.map(itemForOrder),
@@ -348,11 +370,18 @@ function createOrderService({
         bill: billRecord(bill),
         paymentMethod: method || '',
         status: 'Pending',
-        tableNo: table,
+        tableNo: tab ? tab.tableNo : table,
         time: createdAt,
         createdAt,
         createdAtMs: t,
-        paymentStatus: 'unpaid',
+        paymentStatus: tab ? 'on_tab' : 'unpaid',
+        ...(tab ? {
+          payTiming: 'postpaid',
+          sessionId,
+          round: tab.round,
+          orderedByName: tab.orderedByName,
+          ...(tab.hold ? { tabHold: tab.hold } : {}),
+        } : {}),
         verificationCode: null,
         ...(verificationCode ? { counterCode: 'server' } : {}),
         OnlinePayMethod: '',
@@ -381,9 +410,47 @@ function createOrderService({
         ...saved, phone, source, copiedFrom: 'placeOrder', ...(customerNames.length ? { customerNames: customerNames.slice(-5) } : {}),
       });
       if (verificationCode) tx.set(rest.collection('counterCodes').doc(id), codeRecord(verificationCode, phone, t));
+      if (tab) {
+        // The tab's totals move in the same transaction as the round.
+        const s = sessionSnap.data();
+        tx.update(sessionRef, {
+          rounds: tab.round,
+          openAmount: round2((Number(s.openAmount) || 0) + bill.itemsSubtotal),
+          orderIds: [...(Array.isArray(s.orderIds) ? s.orderIds : []), id],
+          heldOrderIds: tab.hold ? [...(Array.isArray(s.heldOrderIds) ? s.heldOrderIds : []), id] : (s.heldOrderIds || []),
+          lastActivityAtMs: t,
+          ...(tab.hold ? { alert: tab.hold === 'first_order' ? 'first_order' : 'over_limit' } : {}),
+        });
+        tx.set(sessionRef.collection('events').doc(), {
+          type: 'round', by: phone, at: createdAt, atMs: t, orderId: id, round: tab.round, amount: bill.itemsSubtotal, hold: tab.hold || null,
+        });
+      }
       return saved;
     });
     return { order };
+  }
+
+  /**
+   * Inside placeOrder's transaction: may this diner add a round to this tab?
+   * The first round waits for staff when the tab is not approved yet; a round
+   * that takes the tab over maxOpenAmount (items at their saved prices, combos
+   * at the combo price) waits for approveRound.
+   */
+  function tabRound(snap, phone, bill, dining) {
+    if (!snap || !snap.exists) throw new OrderError('failed-precondition', 'Your table tab has closed. Please scan the code on your table again.');
+    const s = snap.data();
+    if (!(Array.isArray(s.members) ? s.members : []).includes(phone)) throw new OrderError('permission-denied', 'You are not on this table\'s tab. Please scan the code on your table.');
+    if (s.status === 'billed') throw new OrderError('failed-precondition', 'Your bill is ready, so the tab is closed for new orders. Please ask the staff.');
+    if (!tabs.ORDERING.includes(s.status)) throw new OrderError('failed-precondition', 'Your table tab has closed. Please scan the code on your table again.');
+    const limit = Number(dining.postpaid.maxOpenAmount) || 0;
+    const over = limit > 0 && (Number(s.openAmount) || 0) + bill.itemsSubtotal > limit;
+    const hold = s.approved !== true ? 'first_order' : (over ? 'over_limit' : null);
+    return {
+      tableNo: String(s.tableNo || ''),
+      round: (Number(s.rounds) || 0) + 1,
+      orderedByName: String((s.memberNames || {})[phone] || 'Guest'),
+      hold,
+    };
   }
 
   /**
@@ -449,6 +516,7 @@ function createOrderService({
       const found = await readServerOrder(tx, rest, phone, id);
       if (!found) throw new OrderError('not-found', 'We could not find that order.');
       if (found.notServer) throw new OrderError('failed-precondition', 'This order was not priced by the server.');
+      if (found.order.paymentStatus === 'on_tab') throw new OrderError('failed-precondition', 'This order is on your table tab. Pay for it with the tab\'s bill.');
       if (String(found.order.paymentStatus || 'unpaid') !== 'unpaid') throw new OrderError('failed-precondition', 'This order is already paid.');
       if (String(found.order.status || '') === 'Cancelled') throw new OrderError('failed-precondition', 'This order was cancelled.');
       const bill = engine.computeBill(found.order.items || [], config, { paymentMethod, source: 'customer' });
@@ -556,7 +624,10 @@ function createOrderService({
     const cancelled = await db.runTransaction(async (tx) => {
       const customerSnap = await tx.get(customerRef);
       const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
-      const isTarget = (o) => String(o?.paymentStatus || 'unpaid') === 'unpaid' && o?.placedBy === 'server'
+      // Never a round on a table tab (paymentStatus 'on_tab', sessionId): it is
+      // paid with the tab's bill, and only staff take it off the tab.
+      const onTab = (o) => o?.paymentStatus === 'on_tab' || Boolean(o?.sessionId);
+      const isTarget = (o) => !onTab(o) && String(o?.paymentStatus || 'unpaid') === 'unpaid' && o?.placedBy === 'server'
         && (only == null || String(o.id) === only);
       const targets = pastOrders.filter(isTarget);
       if (!targets.length) return { done: [], kept: [] };
@@ -567,7 +638,7 @@ function createOrderService({
       const kept = [];
       orderSnaps.forEach((snap, i) => {
         // Only if the real record agrees it is unpaid and theirs.
-        if (snap.exists && (snap.data().phone !== phone || String(snap.data().paymentStatus || 'unpaid') !== 'unpaid')) return;
+        if (snap.exists && (snap.data().phone !== phone || onTab(snap.data()) || String(snap.data().paymentStatus || 'unpaid') !== 'unpaid')) return;
         // An online payment may already be in progress for it (the Razorpay
         // order exists): keep it, so it can never end up paid AND cancelled.
         if (snap.exists && snap.data().razorpayOrderId) { kept.push(String(targets[i].id)); return; }
@@ -611,6 +682,7 @@ function createOrderService({
       const invoice = await prepareInvoice(tx, rest, config, engine, t);
       const state = String(order.paymentStatus || 'unpaid');
       if (state === 'paid') return { order };
+      if (state === 'on_tab' || order.sessionId) return { error: 'on-tab' };
       if (state !== 'unpaid') return { error: 'not-unpaid' };
       if (String(order.status || '') === 'Cancelled') return { error: 'cancelled' };
 
@@ -658,6 +730,7 @@ function createOrderService({
       }
       case 'not-found': throw new OrderError('not-found', 'We could not find that order.');
       case 'cancelled': throw new OrderError('failed-precondition', 'This order was cancelled.');
+      case 'on-tab': throw new OrderError('failed-precondition', 'This order is on a table tab. Settle it from the tab.');
       default: throw new OrderError('failed-precondition', 'This order cannot be marked paid (a refund is due on it).');
     }
   }
@@ -670,6 +743,8 @@ function createOrderService({
    */
   async function recordPosDues({ rid, orderId, after }) {
     if (!after || after.source !== 'pos') return { written: false, reason: 'not-pos' };
+    // A round on a table tab: its dues are written once for the tab's bill.
+    if (after.sessionId) return { written: false, reason: 'tab' };
     if (String(after.paymentStatus || '').toLowerCase() !== 'paid') return { written: false, reason: 'not-paid' };
     const rest = db.collection('Restaurant').doc(rid);
     const billingSnap = await rest.collection('settings').doc('billing').get();

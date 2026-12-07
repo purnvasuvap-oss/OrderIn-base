@@ -255,7 +255,9 @@ service cloud.firestore {
         'platformFeeTax', 'PaymentMethod', 'paymentTimestamp', 'razorpayStatus', 'razorpayMethod',
         'razorpayCurrency', 'OnlinePayMethod', 'refundReason', 'platformFeeCollectedAt', 'paymentReceivedAt',
         'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy',
-        'previousRazorpayOrders', 'mismatchedPayments', 'comboSavings'];
+        'previousRazorpayOrders', 'mismatchedPayments', 'comboSavings',
+        // Post-paid table tabs (order-functions/src/tabs.js): server only.
+        'sessionId', 'round', 'payTiming', 'billId', 'settledBillId', 'voided', 'orderedByName', 'tabHold', 'walkout'];
     }
     match /Restaurant/{rid}/orders/{orderId} {
       allow read: if canManage(rid) || (resource != null && isDiner(resource.data.get('phone', null)));

@@ -14,6 +14,7 @@ const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const { createOrderService, OrderError } = require('./src/placeOrder');
 const { createPlatformDuesService } = require('./src/platformDues');
+const { createTabService } = require('./src/tabs');
 const { createRateLimiter } = require('./src/rateLimit');
 // App Check on every callable (TODO C1); not on the webhook (Razorpay's servers) or the trigger.
 const { withAppCheck } = require('./src/appCheckFunctions');
@@ -34,7 +35,12 @@ const getService = async () => {
     const combo = await import('./src/combo.mjs');
     const db = admin.firestore();
     // Diner order limits per phone and table (TODO C5).
-    service = createOrderService({ db, FieldValue: admin.firestore.FieldValue, engine, combo, limiter: createRateLimiter({ db }) });
+    const limiter = createRateLimiter({ db });
+    service = {
+      ...createOrderService({ db, FieldValue: admin.firestore.FieldValue, engine, combo, limiter }),
+      // Post-paid table tabs (tabs.js).
+      ...createTabService({ db, FieldValue: admin.firestore.FieldValue, engine, limiter }),
+    };
   }
   return service;
 };
@@ -65,6 +71,27 @@ exports.cancelUnpaidOrders = callable('cancelUnpaidOrders');
 exports.placeStaffOrder = callable('placeStaffOrder');
 exports.markOrderPaid = callable('markOrderPaid');
 
+// Post-paid table tabs (tabs.js). Diners: open or join a table's tab with the
+// key in its QR code, ask for the bill, get the bill. Staff: QR keys,
+// approvals, voids, settle at the counter, close, walkout.
+for (const name of [
+  'getTableQrKeys', 'openOrJoinTable', 'answerJoin', 'removeMember', 'approveTab', 'approveRound',
+  'cancelTabRound', 'requestBill', 'createBill', 'markBillPaid', 'closeSession', 'markWalkout',
+]) exports[name] = callable(name);
+
+// Every 5 minutes: alerts on idle and long-open tabs, expired join requests
+// and unfinished online payments, ghost tabs marked abandoned.
+exports.tabWatcher = functions
+  .region(REGION)
+  .runWith({ maxInstances: 1, timeoutSeconds: 120, memory: '256MB' })
+  .pubsub.schedule('every 5 minutes')
+  .timeZone('Asia/Kolkata')
+  .onRun(async () => {
+    const summary = await (await getService()).runTabWatcher();
+    if (summary.alerts || summary.abandoned || summary.paymentsExpired) functions.logger.info('tabWatcher', summary);
+    return null;
+  });
+
 // POS orders (source 'pos', synced by the POS app): when one is paid, record
 // the platform charge the restaurant owes (platformDues), once per order.
 exports.posOrderDues = functions
@@ -73,7 +100,7 @@ exports.posOrderDues = functions
   .firestore.document('Restaurant/{rid}/orders/{orderId}')
   .onWrite(async (change, context) => {
     const after = change.after.exists ? change.after.data() : null;
-    if (!after || after.source !== 'pos') return;
+    if (!after || after.source !== 'pos' || after.sessionId) return; // tab rounds: dues per bill
     try {
       await (await getService()).recordPosDues({ rid: context.params.rid, orderId: context.params.orderId, after });
     } catch (err) {
