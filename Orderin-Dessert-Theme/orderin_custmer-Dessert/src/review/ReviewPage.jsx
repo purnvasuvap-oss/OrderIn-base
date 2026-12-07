@@ -1,7 +1,10 @@
+// GENERATED from shared/customer/review/ReviewPage.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { useCart } from "../context/CartContext";
+import { googleReviewUrl, loadGooglePlaceId } from "./googleReview";
 import { AlreadyReviewedError, hasCustomerReviewed, readLoggedInUser, saveCustomerReview } from "./reviewService";
 import "../payments/PaymentSuccess.css";
 import "./ReviewPage.css";
@@ -13,6 +16,10 @@ const LABELS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
  * The diner can leave their one review or skip; either way they go on to the
  * bill. Customers who have already reviewed (or aren't logged in) go straight
  * to the bill.
+ *
+ * TODO F6: after saving, if the restaurant has a Google place ID, ask
+ * "Share on Google?" whatever the rating (never only for good ones).
+ * Source: shared/customer/review/ReviewPage.jsx (synced into each app).
  */
 function ReviewPage() {
   const navigate = useNavigate();
@@ -23,6 +30,9 @@ function ReviewPage() {
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [placeId, setPlaceId] = useState(null);
+  const [askGoogle, setAskGoogle] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const user = readLoggedInUser();
   const phone = user && user.phone;
@@ -34,6 +44,7 @@ function ReviewPage() {
       goToBill();
       return undefined;
     }
+    loadGooglePlaceId().then((id) => alive && setPlaceId(id));
     hasCustomerReviewed(phone)
       .then((done) => {
         if (!alive) return;
@@ -64,6 +75,12 @@ function ReviewPage() {
     setSaving(true);
     try {
       await saveCustomerReview(phone, { stars, text, orderId: latestOrderId() });
+      if (placeId) {
+        // Same question for 1 star and for 5 stars.
+        setAskGoogle(true);
+        setSaving(false);
+        return;
+      }
       goToBill();
     } catch (e) {
       if (e instanceof AlreadyReviewedError) {
@@ -74,6 +91,36 @@ function ReviewPage() {
       setSaving(false);
     }
   };
+
+  const shareOnGoogle = async () => {
+    if (text.trim()) {
+      try {
+        await navigator.clipboard.writeText(text.trim());
+        setCopied(true);
+      } catch {
+        /* no clipboard: the diner types it */
+      }
+    }
+    window.open(googleReviewUrl(placeId), "_blank", "noopener,noreferrer");
+  };
+
+  if (askGoogle) {
+    return (
+      <div className="payment-success-container">
+        <div className="success-card review-card">
+          <h2>Thank you for your review</h2>
+          <p className="review-sub">Would you also like to share it on Google? It helps other diners find us.</p>
+          {copied && <p className="review-label" role="status">Your words are copied: paste them on Google.</p>}
+          <button type="button" className="view-bill-btn" onClick={shareOnGoogle}>
+            Share on Google
+          </button>
+          <button type="button" className="back-home-btn" onClick={goToBill}>
+            {copied ? "Done, view bill" : "No thanks, view bill"}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (checking) {
     return (

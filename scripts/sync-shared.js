@@ -79,6 +79,11 @@ const COPIES = [
     ['legal/legalText.js', 'components/Legal/legalText.js'],
     ['legal/LegalPage.jsx', 'components/Legal/LegalPage.jsx'],
     ['legal/LegalPage.test.jsx', 'components/Legal/LegalPage.test.jsx'],
+    // Review page with the "Share on Google?" step (TODO F6).
+    ['review/ReviewPage.jsx', 'review/ReviewPage.jsx'],
+    ['review/ReviewPage.test.jsx', 'review/__tests__/ReviewPage.test.jsx'],
+    ['review/googleReview.js', 'review/googleReview.js'],
+    ['review/googleReview.test.js', 'review/googleReview.test.js'],
     // Server-side order placement (VITE_ORDER_API=server).
     ['serverOrders.js', 'utils/serverOrders.js'],
     ['serverOrders.test.js', 'utils/serverOrders.test.js'],

@@ -9,6 +9,7 @@ import { DataTable } from '../components/DataTable';
 import { Modal } from '../components/Modal';
 import { PlatformFeeCard } from '../components/PlatformFeeCard';
 import { PayoutAccountCard } from '../components/PayoutAccountCard';
+import { PublicDetailsCard } from '../components/PublicDetailsCard';
 import { loadBankDetails, type BankDetails } from '../lib/bankDetails';
 import { format } from 'date-fns';
 import { DollarSign, TrendingUp, Zap, Activity, ChevronLeft, Eye, EyeOff, Plus, KeyRound, Trash2 } from 'lucide-react';
@@ -970,6 +971,7 @@ export const RestaurantDetailsPage = () => {
             )}
             {activeTab === 'settings' && restaurant && <PlatformFeeCard restaurantId={restaurant.id} />}
             {activeTab === 'settings' && restaurant && <PayoutAccountCard restaurantId={restaurant.id} />}
+            {activeTab === 'settings' && restaurant && <PublicDetailsCard restaurantId={restaurant.id} />}
           </div>
         </div>
 

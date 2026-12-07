@@ -1,3 +1,6 @@
+// GENERATED from shared/customer/review/ReviewPage.test.jsx by scripts/sync-shared.js. Do not edit this copy.
+
+// Source: shared/customer/review/ReviewPage.test.jsx (synced into each app).
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,6 +14,11 @@ vi.mock('react-router-dom', async (importOriginal) => {
 });
 vi.mock('../../context/CartContext', () => ({ useCart: () => ({ orderHistory: [{ id: 'ORD-9' }] }) }));
 vi.mock('../../hooks/useTableNumber', () => ({ useTableNumber: () => ({ getPathWithTable: (p) => `${p}?table=3` }) }));
+const google = vi.hoisted(() => ({ placeId: null }));
+vi.mock('../googleReview', () => ({
+  loadGooglePlaceId: async () => google.placeId,
+  googleReviewUrl: (id) => `https://search.google.com/local/writereview?placeid=${id}`,
+}));
 vi.mock('../reviewService', () => {
   class AlreadyReviewedError extends Error {}
   return { AlreadyReviewedError, hasCustomerReviewed: vi.fn(), saveCustomerReview: vi.fn(), readLoggedInUser: vi.fn() };
@@ -31,6 +39,8 @@ describe('ReviewPage', () => {
     readLoggedInUser.mockReturnValue({ username: 'Ravi', phone: '+911' });
     hasCustomerReviewed.mockResolvedValue(false);
     saveCustomerReview.mockResolvedValue({});
+    google.placeId = null;
+    mockNavigate.mockClear();
   });
 
   it('asks a customer who has not reviewed yet', async () => {
@@ -89,5 +99,31 @@ describe('ReviewPage', () => {
     await user.click(screen.getByRole('button', { name: 'Submit & view bill' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Network error');
     expect(screen.getByRole('button', { name: 'Skip & view bill' })).toBeEnabled();
+  });
+
+  // TODO F6: the same Google question for every rating, never only good ones.
+  it.each([1, 3, 5])('after a %i-star review, offers "Share on Google" when the restaurant has a place ID', async (n) => {
+    google.placeId = 'ChIJ_test_place_id_123';
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('radio', { name: `${n} star${n > 1 ? 's' : ''}` }));
+    await user.click(screen.getByRole('button', { name: 'Submit & view bill' }));
+    expect(await screen.findByRole('heading', { name: 'Thank you for your review' })).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Share on Google' }));
+    expect(open).toHaveBeenCalledWith('https://search.google.com/local/writereview?placeid=ChIJ_test_place_id_123', '_blank', 'noopener,noreferrer');
+    await user.click(screen.getByRole('button', { name: /view bill/ }));
+    expect(mockNavigate).toHaveBeenCalledWith(...BILL);
+    open.mockRestore();
+  });
+
+  it('without a place ID there is no Google question', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('radio', { name: '2 stars' }));
+    await user.click(screen.getByRole('button', { name: 'Submit & view bill' }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(...BILL));
+    expect(screen.queryByText('Share on Google')).toBeNull();
   });
 });
