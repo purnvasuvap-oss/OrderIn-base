@@ -51,6 +51,16 @@ export async function createPaymentOrderOnServer(
   };
 }
 
+/**
+ * Pay-later tables: each table's QR key, made on the server when missing
+ * (order-functions getTableQrKeys; staff and admins only).
+ */
+export async function getTableQrKeys(app: FirebaseApp, rid: string, tables: string[]): Promise<Record<string, string>> {
+  const res = await orderFunction(app, 'getTableQrKeys')({ rid, tables });
+  const keys = (res.data as { keys?: Record<string, string> } | null)?.keys;
+  return keys && typeof keys === 'object' ? keys : {};
+}
+
 export interface RouteAccount {
   rid: string;
   routeAccountId: string;

@@ -7,10 +7,15 @@ import QRCode from 'qrcode';
 
 export const MAX_TABLES = 200;
 
-/** "https://x.web.app/" + 3 -> "https://x.web.app/?table=3" */
-export function tableUrl(siteUrl: string, table: number): string {
+/**
+ * "https://x.web.app/" + 3 -> "https://x.web.app/?table=3". With the table's
+ * key (pay-later tables, order-functions getTableQrKeys): "...?table=3&k=KEY",
+ * so only someone at the table can open its tab.
+ */
+export function tableUrl(siteUrl: string, table: number, key = ''): string {
   const u = new URL(siteUrl);
   u.searchParams.set('table', String(table));
+  if (key) u.searchParams.set('k', key);
   return u.toString();
 }
 
@@ -26,10 +31,12 @@ export function validateQrRequest(siteUrl: string, from: number, to: number): st
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
-export async function qrSheetHtml(opts: { siteUrl: string; from: number; to: number; restaurantName: string }): Promise<string> {
+type QrSheet = { siteUrl: string; from: number; to: number; restaurantName: string; keys?: Record<string, string> };
+
+export async function qrSheetHtml(opts: QrSheet): Promise<string> {
   const cards: string[] = [];
   for (let t = opts.from; t <= opts.to; t += 1) {
-    const url = tableUrl(opts.siteUrl, t);
+    const url = tableUrl(opts.siteUrl, t, opts.keys?.[String(t)] || '');
     const svg = await QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 });
     cards.push(`<div class="card"><div class="name">${esc(opts.restaurantName)}</div>${svg}<div class="table">Table ${t}</div><div class="hint">Scan to see the menu and order</div></div>`);
   }
@@ -43,7 +50,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:12mm;
 </style></head><body><div class="grid">${cards.join('')}</div></body></html>`;
 }
 
-export async function printQrSheet(opts: { siteUrl: string; from: number; to: number; restaurantName: string }) {
+export async function printQrSheet(opts: QrSheet) {
   const url = URL.createObjectURL(new Blob([await qrSheetHtml(opts)], { type: 'text/html;charset=utf-8' }));
   const w = window.open(url, '_blank');
   if (w) w.addEventListener('load', () => w.print(), { once: true });
