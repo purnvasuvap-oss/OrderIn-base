@@ -259,9 +259,15 @@ service cloud.firestore {
       // not exist yet can be read too, so `set` on a new one works.
       allow read: if canManage(rid)
         || (isAnyDiner() && (resource == null || resource.data.get('phone', null) == dinerPhone()));
-      allow create, update: if canManage(rid) || (isAnyDiner()
+      allow create: if canManage(rid) || (isAnyDiner()
         && request.resource.data.status == 'open'
         && request.resource.data.phone == dinerPhone());
+      // A diner may not take over another diner's open request (one per
+      // table and type); a closed one can be opened again by anyone at it.
+      allow update: if canManage(rid) || (isAnyDiner()
+        && request.resource.data.status == 'open'
+        && request.resource.data.phone == dinerPhone()
+        && (resource.data.get('phone', null) == dinerPhone() || resource.data.get('status', '') != 'open'));
       allow delete: if canManage(rid);
     }
 

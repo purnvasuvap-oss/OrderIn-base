@@ -65,6 +65,12 @@ export default function ServiceRequestButton() {
       notify(t('help.sent', { request: t(`help.${type}`), table }), 'success');
       setOpen(false);
     } catch (err) {
+      if (err?.code === 'permission-denied') {
+        // Someone at this table already asked and staff haven't answered yet.
+        notify(t('help.already'), 'info');
+        setOpen(false);
+        return;
+      }
       notify(t('help.failed', { error: err.message }), 'error');
     } finally {
       setSending(null);

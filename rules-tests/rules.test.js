@@ -246,7 +246,6 @@ test('table requests: diners open, staff close', { skip }, async () => {
   await no(ref(diner()).set({ ...open, phone: OTHER_PHONE }));
   await ok(ref(diner()).set(open));
   await no(ref(diner()).update({ status: 'done' }));
-  await ok(ref(staff(R1)).update({ status: 'done' }));
   await no(ref(staff(R2)).update({ status: 'open' }));
   // TODO D6: a diner reads only their own requests, never another number's.
   await ok(ref(diner()).get());
@@ -255,6 +254,13 @@ test('table requests: diners open, staff close', { skip }, async () => {
   await no(diner().collection(`Restaurant/${R1}/serviceRequests`).get());
   await ok(diner().collection(`Restaurant/${R1}/serviceRequests`).where('phone', '==', PHONE).get());
   await ok(staff(R1).collection(`Restaurant/${R1}/serviceRequests`).get());
+  // Fix 6: another diner can't overwrite an open request...
+  await ok(ref(diner()).set(open));
+  const other = () => as({ uid: 'other', phone_number: OTHER_PHONE });
+  await no(ref(other()).set({ ...open, phone: OTHER_PHONE, note: 'mine now' }));
+  await ok(ref(staff(R1)).update({ status: 'done' }));
+  // ...but can open it again once staff closed it.
+  await ok(ref(other()).set({ ...open, phone: OTHER_PHONE }));
 });
 
 test('Green payroll login counts as Green staff; Green rules are unchanged', { skip }, async () => {
