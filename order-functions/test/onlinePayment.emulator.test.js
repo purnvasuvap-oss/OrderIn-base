@@ -56,7 +56,7 @@ test.after(async () => {
   await db.recursiveDelete(db.collection('Restaurant').doc(RID));
   await db.recursiveDelete(db.collection('Restaurant').doc(NO_ACC));
   await db.recursiveDelete(db.collection('webhookEvents'));
-  await Promise.all(['pay_BBBBBBBB', 'pay_DDDDDDDD', 'pay_WWWWWWWW'].map((p) => db.collection('paymentsUsed').doc(p).delete()));
+  await Promise.all(['pay_BBBBBBBB', 'pay_DDDDDDDD', 'pay_WWWWWWWW', 'pay_LATELATE1', 'pay_LATELATE2'].map((p) => db.collection('paymentsUsed').doc(p).delete()));
 });
 
 test('the Razorpay order is made from the server bill, with the Route split', { skip }, async () => {
@@ -287,4 +287,46 @@ test('webhook: passing problems are retried by Razorpay (500), permanent refusal
   assert.equal((await r.doc('ORD-R').get()).data().paymentStatus, 'paid');
   assert.equal((await db.doc('webhookEvents/evt_retry').get()).data().status, 'done');
   await db.doc('paymentsUsed/pay_RRRRRRRR').delete();
+});
+
+test('a genuine payment for an old bill is recorded for a refund, never refused silently (Fix 8)', { skip }, async () => {
+  const ref = db.doc(`Restaurant/${RID}/orders/ORD-LATE`);
+  // The diner started paying ₹300 online, then switched to cash (bill now ₹310).
+  await ref.set(serverOrder('ORD-LATE', 310, {
+    paymentMethod: 'Cash', razorpayOrderId: null, razorpayAmountMinor: null, razorpayCurrency: 'INR',
+    previousRazorpayOrders: [{ id: 'order_OLDOLD01', amountMinor: 30000 }],
+  }));
+  const late = (p) => ({
+    rid: RID, orderId: 'ORD-LATE', razorpay_order_id: 'order_OLDOLD01', razorpay_payment_id: p,
+    razorpay_signature: sign('order_OLDOLD01', p),
+  });
+  payment = { id: 'pay_LATELATE1', order_id: 'order_OLDOLD01', status: 'captured', amount: 30000, currency: 'INR', method: 'upi', notes: { rid: RID, orderId: 'ORD-LATE' } };
+  // A wrong amount for the old Razorpay order is still not genuine.
+  payment = { ...payment, amount: 100 };
+  await assert.rejects(service.confirmOnlinePayment(late('pay_LATELATE1')), { code: 'permission-denied' });
+  payment = { ...payment, amount: 30000 };
+  await assert.rejects(service.confirmOnlinePayment(late('pay_LATELATE1')), { code: 'failed-precondition', message: /will be refunded/ });
+  let doc = (await ref.get()).data();
+  assert.equal(doc.paymentStatus, 'unpaid');
+  assert.equal(doc.needsRefund, true);
+  assert.deepEqual(doc.mismatchedPayments, [{
+    razorpayPaymentId: 'pay_LATELATE1', razorpayOrderId: 'order_OLDOLD01', amount: 300, billTotal: 310, at: '2026-12-06T06:30:00.000Z', reason: 'bill_changed',
+  }]);
+  const used = (await db.doc('paymentsUsed/pay_LATELATE1').get()).data();
+  assert.equal(used.needsRefund, true);
+  assert.equal(used.orderId, 'ORD-LATE');
+  // Asked again (webhook after the pay page): same answer, nothing new written.
+  await assert.rejects(service.confirmOnlinePayment(late('pay_LATELATE1')), { message: /will be refunded/ });
+
+  // The current Razorpay order, but the bill changed since it was made.
+  await ref.set({ razorpayOrderId: 'order_CURCUR01', razorpayAmountMinor: 30000, paymentMethod: 'Online' }, { merge: true });
+  payment = { ...payment, id: 'pay_LATELATE2', order_id: 'order_CURCUR01' };
+  await assert.rejects(service.confirmOnlinePayment({
+    rid: RID, orderId: 'ORD-LATE', razorpay_order_id: 'order_CURCUR01', razorpay_payment_id: 'pay_LATELATE2',
+    razorpay_signature: sign('order_CURCUR01', 'pay_LATELATE2'),
+  }), { message: /will be refunded/ });
+  doc = (await ref.get()).data();
+  assert.equal(doc.paymentStatus, 'unpaid');
+  assert.deepEqual(doc.mismatchedPayments.map((m) => m.razorpayPaymentId), ['pay_LATELATE1', 'pay_LATELATE2']);
+  assert.equal((await db.doc('paymentsUsed/pay_LATELATE2').get()).data().needsRefund, true);
 });

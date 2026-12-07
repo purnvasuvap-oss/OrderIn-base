@@ -233,7 +233,8 @@ service cloud.firestore {
         // Also read by the admin ledger and settlements (Fix 7).
         'platformFeeTax', 'PaymentMethod', 'paymentTimestamp', 'razorpayStatus', 'razorpayMethod',
         'razorpayCurrency', 'OnlinePayMethod', 'refundReason', 'platformFeeCollectedAt', 'paymentReceivedAt',
-        'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy'];
+        'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy',
+        'previousRazorpayOrders', 'mismatchedPayments'];
     }
     match /Restaurant/{rid}/orders/{orderId} {
       allow read: if canManage(rid) || (resource != null && isDiner(resource.data.get('phone', null)));

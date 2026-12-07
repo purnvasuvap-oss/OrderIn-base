@@ -107,6 +107,18 @@ test('Olive: order first, payment method after staff confirm', { skip }, async (
   assert.equal(doc.total, 88);
 });
 
+test('changing the payment method retires the Razorpay order made for the old bill (Fix 8)', { skip }, async () => {
+  const { order } = await service.placeOrder(req({ paymentMethod: '', confirmFirst: true, items: [{ id: 'dosa', quantity: 1 }] }));
+  await service.choosePayment({ caller: diner, rid: RID, orderId: order.id, paymentMethod: 'Online' });
+  const ref = db.doc(`Restaurant/${RID}/orders/${order.id}`);
+  await ref.update({ razorpayOrderId: 'order_OLDOLD01', razorpayAmountMinor: 9000 });
+  await service.choosePayment({ caller: diner, rid: RID, orderId: order.id, paymentMethod: 'Cash' });
+  const doc = (await ref.get()).data();
+  assert.equal(doc.razorpayOrderId, null);
+  assert.equal(doc.razorpayAmountMinor, null);
+  assert.deepEqual(doc.previousRazorpayOrders, [{ id: 'order_OLDOLD01', amountMinor: 9000 }]);
+});
+
 test('choosePayment refusals', { skip }, async () => {
   const { order } = await service.placeOrder(req({ paymentMethod: '', confirmFirst: true }));
   const pick = (over = {}) => service.choosePayment({ caller: diner, rid: RID, orderId: order.id, paymentMethod: 'Card', ...over });

@@ -182,25 +182,30 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     const orderSnap = await orderRef(rid, id).get();
     if (!orderSnap.exists || orderSnap.data().placedBy !== 'server') throw new OrderError('not-found', 'We could not find that order.');
     const stored = orderSnap.data();
-    if (!stored.razorpayOrderId || stored.razorpayOrderId !== rzpOrderId) {
+    // A Razorpay order retired when the diner changed the payment method
+    // (Fix 8): a genuine payment against it is recorded for a refund.
+    const previous = (Array.isArray(stored.previousRazorpayOrders) ? stored.previousRazorpayOrders : [])
+      .find((p) => p && p.id === rzpOrderId);
+    const isCurrent = Boolean(stored.razorpayOrderId) && stored.razorpayOrderId === rzpOrderId;
+    if (!isCurrent && !previous) {
       throw new OrderError('permission-denied', 'This payment is not for this order.');
     }
 
     const payment = await razorpay.fetchPayment(paymentId);
     const notes = payment?.notes || {};
-    const ok = payment
+    const genuine = payment
       && payment.id === paymentId
       && payment.order_id === rzpOrderId
-      && Number(payment.amount) === stored.razorpayAmountMinor
-      // Once staff marked it paid at the counter the bill may have changed
-      // (cash rounding); the payment is then checked against the Razorpay
-      // order only, so it can be recorded for a refund.
-      && (stored.paymentStatus === 'paid' || Number(payment.amount) === amountDue(stored))
+      && Number(payment.amount) === (isCurrent ? stored.razorpayAmountMinor : Number(previous.amountMinor))
       && String(payment.currency || '').toUpperCase() === String(stored.razorpayCurrency || 'INR').toUpperCase()
       && String(notes.rid || '') === rid
       && String(notes.orderId || '') === id;
-    if (!ok) throw new OrderError('permission-denied', 'The payment could not be verified.');
+    if (!genuine) throw new OrderError('permission-denied', 'The payment could not be verified.');
     if (payment.status !== 'captured') throw new OrderError('failed-precondition', 'The payment has not gone through yet. Please wait a moment and try again.');
+    // Real money for this order, but not for the bill as it stands now (the
+    // diner switched method, or the bill changed). Once staff marked it paid
+    // at the counter the payment is checked against the Razorpay order only.
+    const matchesBill = isCurrent && (stored.paymentStatus === 'paid' || Number(payment.amount) === amountDue(stored));
 
     const usedRef = db.collection('paymentsUsed').doc(paymentId);
     const rest = db.collection('Restaurant').doc(rid);
@@ -248,6 +253,24 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         }, { merge: true });
         tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt, needsRefund: true });
         return { error: 'cancelled' };
+      }
+      if (!matchesBill) {
+        // Genuine payment that no longer matches the bill: never mark the
+        // order paid with it; record it so staff refund it (Fix 8).
+        if (usedSnap.exists) return { error: 'mismatch' };
+        tx.set(orderRef(rid, id), {
+          needsRefund: true,
+          mismatchedPayments: [...(Array.isArray(current.mismatchedPayments) ? current.mismatchedPayments : []), {
+            razorpayPaymentId: paymentId,
+            razorpayOrderId: rzpOrderId,
+            amount: Number(payment.amount) / 100,
+            billTotal: Number.isFinite(amountDue(current)) ? amountDue(current) / 100 : null,
+            at: paidAt,
+            reason: 'bill_changed',
+          }],
+        }, { merge: true });
+        tx.set(usedRef, { rid, orderId: id, amount: Number(payment.amount), at: paidAt, needsRefund: true, reason: 'bill_changed' });
+        return { error: 'mismatch' };
       }
       const fields = {
         paymentMethod: 'Online',
@@ -305,6 +328,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         return { order };
       }
       case 'paid-twice': throw new OrderError('failed-precondition', 'This order was already paid. Your online payment is recorded and will be refunded.');
+      case 'mismatch': throw new OrderError('failed-precondition', 'Your bill changed after this payment was started, so it was not used. Your payment is recorded and will be refunded.');
       case 'cancelled': throw new OrderError('failed-precondition', 'This order was cancelled before the payment arrived. Your payment is recorded and will be refunded.');
       default: throw new OrderError('permission-denied', 'This payment was already used for another order.');
     }

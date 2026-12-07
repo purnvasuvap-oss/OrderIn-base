@@ -333,7 +333,17 @@ function createOrderService({
       if (String(found.order.status || '') === 'Cancelled') throw new OrderError('failed-precondition', 'This order was cancelled.');
       const bill = engine.computeBill(found.order.items || [], config, { paymentMethod, source: 'customer' });
       const codeRef = rest.collection('counterCodes').doc(id);
+      // The bill changes with the method, so any Razorpay order made for the
+      // old bill is retired (Fix 8). It is kept on the order so a payment the
+      // diner already made against it is still recognised and refunded.
+      const oldRzp = found.order.razorpayOrderId
+        ? { razorpayOrderId: null, razorpayAmountMinor: null, previousRazorpayOrders: [
+          ...(Array.isArray(found.order.previousRazorpayOrders) ? found.order.previousRazorpayOrders : []),
+          { id: found.order.razorpayOrderId, amountMinor: found.order.razorpayAmountMinor ?? null },
+        ].slice(-10) }
+        : {};
       const updated = writeBoth(tx, found, {
+        ...oldRzp,
         paymentMethod,
         subtotal: bill.itemsSubtotal,
         taxes: round2(bill.total - bill.itemsSubtotal),
