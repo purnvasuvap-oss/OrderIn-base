@@ -72,3 +72,43 @@ test('Fix 6: one diner cannot take over another diner\'s open request', { skip }
   await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(ref).update({ status: 'done' }));
   await rut.assertSucceeds(other.doc(ref).set({ phone: '+919800000002', status: 'open', table: 'T1' }));
 });
+
+test('FINAL_CHECK N1: server-only data is closed to every browser', { skip }, async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(`Restaurant/${R}/private/payments`).set({ routeAccountId: 'acc_REAL' });
+    await db.doc(`Restaurant/${R}/private/bank`).set({ ifsc: 'X' });
+    await db.doc(`Restaurant/${R}/counterCodes/ORD-1`).set({ code: '0420' });
+    await db.doc(`Restaurant/${R}/invoiceCounters/26-27`).set({ next: 5 });
+    await db.doc(`Restaurant/${R}/secureCredentials/main`).set({ hash: 'h' });
+    await db.doc(`Restaurant/${R}/settings/billing`).set({ platformFee: { enabled: true }, taxes: [] });
+  });
+  const paths = [
+    `Restaurant/${R}/private/payments`, `Restaurant/${R}/private/bank`, `Restaurant/${R}/counterCodes/ORD-1`,
+    `Restaurant/${R}/invoiceCounters/26-27`, `Restaurant/${R}/secureCredentials/main`,
+    `Restaurant/${R}/razorpayPayments/p1`,
+    'paymentsUsed/pay_1', 'platformDues/l1', 'platformSettlements/s1', 'rateLimits/r1', 'authAttempts/a1',
+    'webhookEvents/e1', 'dataDeletionRequests/d1', 'razorpaySettlementQueue/q1', 'restaurantAliases/x',
+  ];
+  for (const db of [anon(), nobody(), diner('+919800000001')]) {
+    for (const p of paths) {
+      await rut.assertFails(db.doc(p).get(), p);
+      await rut.assertFails(db.doc(p).set({ x: 1 }), p);
+    }
+    // Billing settings: still readable and editable, but not the platform charge.
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/settings/billing`).get());
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/settings/billing`).update({ taxes: [{ name: 'GST', rate: 5 }] }));
+    await rut.assertFails(db.doc(`Restaurant/${R}/settings/billing`).update({ platformFee: { enabled: false } }));
+    await rut.assertFails(db.doc(`Restaurant/${R}/settings/other`).set({ platformFee: { enabled: false } }));
+    await rut.assertSucceeds(db.doc(`Restaurant/${R}/settings/staffConfig`).set({ shifts: 2 }));
+  }
+  const admin = env.authenticatedContext('admin', { admin: true }).firestore();
+  await rut.assertSucceeds(admin.doc(`Restaurant/${R}/settings/billing`).update({ platformFee: { enabled: true, ratePercent: 5 } }));
+  await rut.assertSucceeds(admin.doc(`Restaurant/${R}/private/bank`).get());
+  await rut.assertFails(admin.doc(`Restaurant/${R}/private/payments`).set({ routeAccountId: 'acc_EVIL' }));
+  await rut.assertSucceeds(admin.doc(`Restaurant/${R}/counterCodes/ORD-1`).get());
+  await rut.assertFails(admin.doc(`Restaurant/${R}/counterCodes/ORD-1`).set({ code: '1' }));
+  // What the live staff apps and POS use stays open.
+  await rut.assertSucceeds(anon().doc(`Restaurant/${R}/accessControl/roles`).set({ x: 1 }));
+  await rut.assertSucceeds(anon().doc(`Restaurant/${R}/users/u1`).set({ x: 1 }));
+});

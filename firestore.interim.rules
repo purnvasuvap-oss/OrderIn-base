@@ -8,6 +8,13 @@ rules_version = '2';
 //   - orders/{id} placed by the server: no browser can change the money and
 //     payment fields, or forge a server-placed order (Fix 7). Only the
 //     Cloud Functions write these, and they bypass rules.
+//   - server-only data (FINAL_CHECK N1): payout accounts, payment and dues
+//     records, counters, sign-in limits, webhook events, deletion requests,
+//     cash counter codes, invoice counters and hashed credentials. Only the
+//     Cloud Functions (which bypass rules) and admins use these.
+//   - settings: only an admin may change the platform charge.
+// Still open until the strict rules (the live staff apps need them):
+// customers (incl. pastOrders), accessControl, users and the rest.
 // Replace with firestore.rules once staff sign-in works (AUTH_ROLLOUT.md).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -27,16 +34,50 @@ service cloud.firestore {
         'previousRazorpayOrders', 'mismatchedPayments'];
     }
 
-    // Everything outside Restaurant/: open, as before.
+    // Everything outside Restaurant/ except server-only collections: open, as before.
+    function serverOnlyTop() {
+      return ['paymentsUsed', 'platformDues', 'platformSettlements', 'rateLimits', 'authAttempts',
+        'webhookEvents', 'dataDeletionRequests', 'razorpaySettlementQueue', 'restaurantAliases'];
+    }
     match /{coll}/{rest=**} {
-      allow read, write: if coll != 'Restaurant';
+      allow read, write: if coll != 'Restaurant' && !(coll in serverOnlyTop());
     }
     match /Restaurant/{rid} {
       allow read, write: if true;
     }
     // Every Restaurant subcollection except the two below: open, as before.
     match /Restaurant/{rid}/{coll}/{rest=**} {
-      allow read, write: if !(coll in ['serviceRequests', 'orders']);
+      allow read, write: if !(coll in ['serviceRequests', 'orders', 'settings', 'private', 'counterCodes',
+        'invoiceCounters', 'secureCredentials', 'razorpayPayments']);
+    }
+
+    // Server-only (order-functions / auth-functions). Admins may read the
+    // counters; private/payments (Razorpay payout account) is set only
+    // through order-functions setRouteAccount.
+    match /Restaurant/{rid}/counterCodes/{orderId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /Restaurant/{rid}/invoiceCounters/{fy} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /Restaurant/{rid}/private/{docId} {
+      allow read, write: if isAdmin() && docId != 'payments';
+      match /{rest=**} {
+        allow read, write: if isAdmin() && docId != 'payments';
+      }
+    }
+
+    // Settings stay open as before, except the platform charge (admins only).
+    match /Restaurant/{rid}/settings/{docId} {
+      allow read: if true;
+      allow create: if isAdmin() || !('platformFee' in request.resource.data);
+      allow update: if isAdmin() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['platformFee']);
+      allow delete: if isAdmin();
+    }
+    match /Restaurant/{rid}/settings/{docId}/{sub}/{rest=**} {
+      allow read, write: if true;
     }
 
     match /Restaurant/{rid}/orders/{orderId} {
