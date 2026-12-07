@@ -11,8 +11,12 @@ import {
   deleteDoc,
   addDoc,
   serverTimestamp,
+  query,
+  where,
 } from "firebase/firestore";
 import { isOrderQueued, isOrderActive } from "./orderService";
+import { app } from "../firebase";
+import { callOrderFunction } from "../utils/orderFunctions";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 
 // Same restaurant id used throughout orderService.js / firebase.js.
@@ -397,4 +401,90 @@ export const reconcileReservations = async (rawTables) => {
       }
     }
   }
+};
+
+/* ------------------------------------------------------------------ */
+/* Pay-later table tabs (order-functions tabs.js)                      */
+/* ------------------------------------------------------------------ */
+
+/** Tabs that still hold a table. */
+export const ACTIVE_TAB_STATUSES = ["open", "bill_requested", "billed", "paid"];
+
+/** Live list of the open table tabs (Restaurant/{rid}/tableSessions). */
+export const subscribeTableTabs = (onUpdate) => {
+  try {
+    return onSnapshot(
+      query(collection(db, "Restaurant", RESTAURANT_ID, "tableSessions"), where("status", "in", ACTIVE_TAB_STATUSES)),
+      (snap) => onUpdate(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      () => onUpdate([]),
+    );
+  } catch {
+    onUpdate([]);
+    return () => {};
+  }
+};
+
+/** Live rounds (order documents) of one tab, in round order. */
+export const subscribeTabRounds = (orderIds, onUpdate) => {
+  const ids = Array.isArray(orderIds) ? orderIds : [];
+  const byId = {};
+  const emit = () => onUpdate(ids.map((id) => byId[id]).filter(Boolean).sort((a, b) => (a.round || 0) - (b.round || 0)));
+  if (!ids.length) { onUpdate([]); return () => {}; }
+  const stops = ids.map((id) => onSnapshot(
+    doc(db, "Restaurant", RESTAURANT_ID, "orders", id),
+    (snap) => { byId[id] = snap.exists() ? { id, ...snap.data() } : null; emit(); },
+    () => {},
+  ));
+  return () => stops.forEach((stop) => stop && stop());
+};
+
+/** settings/dining (public read). postpaidAllowed is set by OrderIn admins only. */
+export const subscribeDiningSettings = (onUpdate) => {
+  try {
+    return onSnapshot(
+      doc(db, "Restaurant", RESTAURANT_ID, "settings", "dining"),
+      (snap) => onUpdate(snap.exists() ? snap.data() || {} : {}),
+      () => onUpdate({}),
+    );
+  } catch {
+    onUpdate({});
+    return () => {};
+  }
+};
+
+/** Saves the restaurant's dining mode. Never writes postpaidAllowed (admins only). */
+export const saveDiningSettings = (fields) => {
+  const { postpaidAllowed: _admin, ...rest } = fields || {};
+  return setDoc(
+    doc(db, "Restaurant", RESTAURANT_ID, "settings", "dining"),
+    { ...rest, updatedAt: serverTimestamp() },
+    { merge: true },
+  );
+};
+
+/**
+ * Staff actions on a tab, all on the server: approveTab, approveRound,
+ * cancelTabRound, markBillPaid, closeSession, markWalkout, answerJoin.
+ */
+export const tabAction = (name, data) => callOrderFunction(app, name, { rid: RESTAURANT_ID, ...data });
+
+/** Where a table stands on the board: free, open, bill (asked or made), paid, or alert. */
+export const tabBoardState = (tab) => {
+  if (!tab) return "free";
+  if (tab.alert && tab.alert !== "bill_requested") return "alert";
+  if (tab.status === "bill_requested" || tab.status === "billed") return "bill";
+  if (tab.status === "paid") return "paid";
+  return "open";
+};
+
+/** What needs a staff answer, across all tabs: first orders, joins, over-limit rounds. */
+export const tabApprovals = (tabs) => {
+  const out = [];
+  for (const t of Array.isArray(tabs) ? tabs : []) {
+    const held = Array.isArray(t.heldOrderIds) ? t.heldOrderIds : [];
+    if (t.approved !== true && held.length) out.push({ kind: "first_order", tab: t });
+    for (const [phone, req] of Object.entries(t.pendingJoins || {})) out.push({ kind: "join", tab: t, phone, name: req?.name || "Guest" });
+    if (t.approved === true) for (const orderId of held) out.push({ kind: "over_limit", tab: t, orderId });
+  }
+  return out;
 };

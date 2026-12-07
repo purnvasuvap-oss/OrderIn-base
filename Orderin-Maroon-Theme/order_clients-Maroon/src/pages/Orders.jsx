@@ -12,6 +12,7 @@ import {
   isOrderDelivered,
   isOrderWithinLast24Hours,
   normalizeOrderStatus,
+  tabTag,
 } from "../services/orderService";
 
 import TotalOrdersIcon from "./landingpage/Total_orders.svg";
@@ -283,6 +284,9 @@ function Orders() {
         const paymentStatus = String(o.paymentStatus || "").toLowerCase();
         const orderStatus = String(o.status || "").toLowerCase().trim();
         if (rejectedStatuses.has(orderStatus)) return false;
+        // A round on a pay-later table tab is paid at the end: it goes to the
+        // kitchen now, once staff approved it (held rounds are in Approvals).
+        if (paymentStatus === "on_tab") return !o.tabHold;
         return paymentStatus === "paid" || paymentStatus === "manual";
       });
       setOrders(displayOrders);
@@ -564,6 +568,7 @@ function Orders() {
                     <div className="cust-meta">
                       {o.isAggregator ? <>Delivery · <b>{o.platformLabel}</b></> : <>Table <b>{o.tableNumber}</b></>} · {o.phoneNumber}
                     </div>
+                    {tabTag(o) && <div className="order-tab-tag">{tabTag(o)}</div>}
                   </div>
 
                   <div className="cell">
@@ -666,6 +671,7 @@ function Orders() {
                           <div className="ocard-meta">
                             {o.isAggregator ? `Delivery · ${o.platformLabel}` : `Table ${o.tableNumber}`} · {o.phoneNumber}
                           </div>
+                          {tabTag(o) && <div className="order-tab-tag">{tabTag(o)}</div>}
                           <div className="ocard-items">
                             {Array.isArray(o.items) &&
                               o.items.slice(0, 4).map((it, i) => (

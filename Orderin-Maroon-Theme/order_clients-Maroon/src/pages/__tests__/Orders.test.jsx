@@ -31,6 +31,7 @@ vi.mock('../../services/orderService', () => {
     isOrderActive: (o) => ['Preparing', 'Ready'].includes(normalizeOrderStatus(o?.status)),
     isOrderDelivered: (o) => normalizeOrderStatus(o?.status) === 'Delivered',
     isOrderWithinLast24Hours: () => true,
+    tabTag: (o) => (o && o.sessionId ? `TAB · Round ${o.round} · Ordered by ${o.orderedByName}` : ''),
   };
 });
 
@@ -91,6 +92,22 @@ describe('Orders', () => {
     emitOrders(ORDERS);
     const { asFragment } = renderOrders();
     expect(asFragment()).toMatchSnapshot();
+  });
+
+  it('shows on_tab rounds with a TAB tag; rounds waiting for approval stay out', () => {
+    emitOrders([
+      ...ORDERS,
+      { id: 'ORD-T1', username: 'Meera', tableNumber: '5', phoneNumber: '777', status: 'pending', paymentStatus: 'on_tab',
+        sessionId: 'TS-5', round: 2, orderedByName: 'Meera', items: [{ name: 'Thali', quantity: 1 }], timestamp: Date.now() },
+      { id: 'ORD-T2', username: 'Kiran', tableNumber: '5', phoneNumber: '666', status: 'pending', paymentStatus: 'on_tab',
+        sessionId: 'TS-5', round: 3, orderedByName: 'Kiran', tabHold: 'over_limit', items: [{ name: 'Feast', quantity: 1 }], timestamp: Date.now() },
+      { id: 'ORD-U', username: 'Unpaid', tableNumber: '6', phoneNumber: '555', status: 'pending', paymentStatus: 'unpaid', items: [], timestamp: Date.now() },
+    ]);
+    renderOrders();
+    expect(screen.getAllByText('ORD-T1').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('TAB · Round 2 · Ordered by Meera').length).toBeGreaterThan(0);
+    expect(screen.queryByText('ORD-T2')).not.toBeInTheDocument();
+    expect(screen.queryByText('ORD-U')).not.toBeInTheDocument();
   });
 
   it('renders a row for each order', () => {
