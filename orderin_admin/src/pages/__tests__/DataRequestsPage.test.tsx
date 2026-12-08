@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import React from 'react';
 
 const list = vi.fn();
@@ -35,5 +35,18 @@ describe('Data requests page (TODO F3)', () => {
     render(<DataRequestsPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Delete now' }));
     expect(process).not.toHaveBeenCalled();
+  });
+
+  it('after 2 seconds of loading, says the first load can take a few seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      list.mockReturnValue(new Promise(() => {}));
+      render(<DataRequestsPage />);
+      expect(screen.getByText('Loading…')).toBeInTheDocument();
+      await act(async () => { await vi.advanceTimersByTimeAsync(2100); });
+      expect(screen.getByText('Checking for requests… the first load can take a few seconds.')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
