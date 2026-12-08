@@ -1,5 +1,15 @@
 # Demo setup
 
+## Done on 8 December 2026 (with the owner's OK)
+
+- Red (`orderin_restaurant_1`) set to **Active**, managed manually, so the settlement check no longer turns it off.
+- Names set: Sugar Rush Desserts (5), Green Bowl (6), Stadium Snacks (7). The other names were left as they were.
+- Menus imported from `demo-seed/`: Maroon +15 (17 in all), Green 14, Dessert 15, Stadium 15.
+- Maroon **Party Combo** saved, and "Combos on the menu" switched on. Preview: ₹836 crossed out, ₹699.
+- Green Staff Management passcode changed to one that no employee PIN matches.
+
+The sections below describe how this was done, for doing it again.
+
 How to make the demo restaurants look complete. Every step here changes live data, so the owner does it (or OKs it) in the admin panel or the staff app. Nothing here runs by itself.
 
 ## Restaurant status
