@@ -43,6 +43,15 @@ describe('SettlementsPage', () => {
     applyStoreMock(useAppStore, buildStoreState());
   });
 
+  it('a restaurant with no name shows "Unnamed restaurant (<id>)", never an empty cell', () => {
+    applyStoreMock(useAppStore, buildStoreState({
+      settlements: [makeSettlement({ restaurantId: 'orderin_restuarant_5', restaurantName: '' })],
+      restaurants: [makeRestaurant({ id: 'orderin_restuarant_5', Restaurant_name: '' })],
+    }));
+    render(<SettlementsPage />);
+    expect(screen.getByText('Unnamed restaurant (orderin_restuarant_5)')).toBeInTheDocument();
+  });
+
   it('matches the snapshot with no settlements', () => {
     const { asFragment } = render(<SettlementsPage />);
     expect(asFragment()).toMatchSnapshot();
