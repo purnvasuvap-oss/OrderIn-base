@@ -64,6 +64,8 @@ Set these in each app's `.env.production` (see its `.env.example`), then build a
 
 If the functions are not at `https://asia-south1-orderin-7f8bc.cloudfunctions.net`, also set `VITE_AUTH_FUNCTIONS_BASE_URL`.
 
+**Pay-later tables (Maroon).** The Maroon staff app must be built with `VITE_STAFF_AUTH=server`, and `auth-functions` must be deployed (step 2). Staff tab actions need the sign-in claims that `staffSignIn` gives. Without them, the Tables board stays empty, and approving a round or settling a bill is refused.
+
 Check each app: staff log in and open Finance, Menu and Inventory. Admin logs in and opens a restaurant's Passcodes tab. A diner logs in with an OTP, sets a password, logs out, and logs in with the password.
 
 ## 5. Hash every remaining plain-text credential
