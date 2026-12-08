@@ -7,6 +7,8 @@
 - Menus imported from `demo-seed/`: Maroon +15 (17 in all), Green 14, Dessert 15, Stadium 15.
 - Maroon **Party Combo** saved, and "Combos on the menu" switched on. Preview: ₹836 crossed out, ₹699.
 - Green Staff Management passcode changed to one that no employee PIN matches.
+- Names changed: Black Pepper Bar & Kitchen (2), Olive Café (3), Maroon Kitchen (4). Red (1) is still "OrderIn".
+- Restaurants 5, 6 and 7 moved to the correctly spelled IDs `orderin_restaurant_5/6/7`, and the old misspelled ones deleted. See `Docs/ROLLOUT_RENAME.md`.
 
 The sections below describe how this was done, for doing it again.
 
@@ -80,7 +82,7 @@ The three restaurants with no name are the blank rows on the admin Settlements p
 
 Suggested names: Red Chilli Kitchen (1), Black Pepper Bar & Kitchen (2), Olive Café (3), Maroon Kitchen (4), Sugar Rush Desserts (5), Green Bowl (6), Stadium Snacks (7). Set them in **Admin → Restaurants → the restaurant**.
 
-The misspelled IDs (`orderin_restuarant_5/6/7`) are fixed only by `scripts/migrations/rename-restaurant-ids.js`. That still waits for the owner's decision; see `Docs/ROLLOUT_RENAME.md`. It must run **before** any build that uses the correct spelling is deployed.
+The misspelled IDs (`orderin_restuarant_5/6/7`) were renamed on 8 December 2026; see `Docs/ROLLOUT_RENAME.md`. The tables above show the IDs as they were that morning.
 
 ## Notes for marketing
 
