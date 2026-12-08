@@ -19,7 +19,22 @@ Everything is switched off by default, so deploying any app today changes nothin
 1. Authentication → Sign-in method: enable **Phone** and **Email/Password**. Phone sign-in sends SMS, which is billed per message. Set an SMS region policy (India only) and a budget alert.
 2. Authentication → Settings → Authorized domains: add every hosting domain the apps are served from.
 3. Firestore → TTL policies: add a policy on collection group `authAttempts`, field `expiresAt`. This clears old failed-login counters.
-4. IAM: the Cloud Functions runtime service account (`<project-number>-compute@developer.gserviceaccount.com`) needs the **Service Account Token Creator** role on itself, so `staffSignIn` can mint sign-in tokens.
+4. IAM: the account the auth functions **run as** needs the **Service Account Token Creator** role on itself, so `staffSignIn` and `unlockSection` can sign sign-in tokens. Do not assume which account that is: look it up after the first deploy.
+
+   ```sh
+   gcloud functions describe staffSignIn --region asia-south1 --project orderin-7f8bc --format="value(serviceAccountEmail)"
+   ```
+
+   These are 1st-gen functions, so on orderin-7f8bc this is `orderin-7f8bc@appspot.gserviceaccount.com` (checked 2026-12-08), not the `-compute@` account and not `firebase-adminsdk-fbsvc@`. Give the role to THAT account, on itself:
+
+   ```sh
+   RUNTIME_SA=orderin-7f8bc@appspot.gserviceaccount.com   # the value printed above
+   gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" \
+     --member="serviceAccount:$RUNTIME_SA" \
+     --role="roles/iam.serviceAccountTokenCreator" --project orderin-7f8bc
+   ```
+
+   The IAM Service Account Credentials API (`iamcredentials.googleapis.com`) must be on. The change can take a few minutes to apply. Without it, every correct staff and POS password gets "Something went wrong" (HTTP 500), and the log shows `errorCode: auth/insufficient-permission`, while wrong passwords still get "Wrong username or password".
 
 ## 2. Deploy auth-functions
 
@@ -91,6 +106,7 @@ The rules must be the **last** step (TODO D6). They refuse anyone without a real
 - [ ] Every staff app and the POS are deployed with `VITE_STAFF_AUTH=server` (step 4).
 - [ ] Every customer app is deployed with `VITE_DINER_AUTH=otp` and `VITE_ORDER_API=server` (step 4).
 - [ ] Each of those was checked by hand: staff log in and open Finance, admin opens a restaurant, a diner logs in with an OTP and places an order.
+- [ ] After every auth-functions deploy: log in on one staff app and on the POS, and check the logs show no new `auth function failed` entry.
 
 If one app is not ready, wait: once the rules are live, that app's users are locked out.
 
