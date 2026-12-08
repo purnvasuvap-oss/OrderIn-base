@@ -1,0 +1,16 @@
+name,category,price,type,description,availability
+Test Dosa,Test dishes,100,Veg,Plain dosa for checking bills (Rs 100),Yes
+Test Pasta,Test dishes,250,Veg,Pasta for checking bills (Rs 250),Yes
+Test Thali,Test dishes,400,Veg,Thali for checking bills (Rs 400),Yes
+Margherita,Pizzas,399,Veg,Tomato sauce mozzarella and fresh basil,Yes
+Farmhouse Pizza,Pizzas,449,Veg,Capsicum onion tomato and mushroom,Yes
+Chicken Tikka Pizza,Pizzas,499,Non-Veg,Smoky chicken tikka with onion and capsicum,Yes
+Garlic bread,Starters & sides,149,Veg,Toasted bread with garlic butter and herbs,Yes
+Veg Spring Rolls,Starters & sides,199,Veg,Crisp rolls with spiced vegetables,Yes
+Chilli Chicken,Starters & sides,279,Non-Veg,Indo-Chinese chicken with peppers,Yes
+Paneer Butter Masala,Mains,299,Veg,Paneer in a rich tomato and butter gravy,Yes
+Butter Chicken,Mains,349,Non-Veg,Tandoori chicken in a creamy tomato gravy,Yes
+Veg Biryani,Mains,249,Veg,Basmati rice with vegetables and whole spices,Yes
+Coke,Drinks,129,Veg,Chilled 300 ml can,Yes
+Mojito,Drinks,159,Veg,Virgin mint and lime cooler (no alcohol),Yes
+Lassi,Drinks,129,Veg,Sweet Punjabi yoghurt drink,Yes

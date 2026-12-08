@@ -1,0 +1,86 @@
+# Demo setup
+
+How to make the demo restaurants look complete. Every step here changes live data, so the owner does it (or OKs it) in the admin panel or the staff app. Nothing here runs by itself.
+
+## Restaurant status
+
+Demo restaurants must be **Active**.
+
+- `Inactive` lets staff log in for 5 days from when it was set, and the staff login page shows "Limited access: N day(s) left".
+- `Off` blocks staff login.
+
+Set it in **Admin → Restaurants** (the status control on the restaurant).
+
+On 2026-12-08 Red (`orderin_restaurant_1`) was `Inactive`, set on 7 Dec 2026 at 21:55 IST, so its staff login stops on 12 Dec 2026 at 21:55 IST. The others were `Active`.
+
+## Menus
+
+On 2026-12-08 these restaurants had no dishes at all: Green (`orderin_restuarant_6`), Dessert (`orderin_restuarant_5`) and Stadium (`orderin_restuarant_7`). Their customer flip-books showed only the cover. Maroon (`orderin_restaurant_4`) had 2 dishes. This is missing data, not a code problem.
+
+The files in [`demo-seed/`](../demo-seed) have 14 to 15 dishes each, in 4 or 5 categories, with no alcohol:
+
+| File | Restaurant |
+| --- | --- |
+| `maroon-menu.csv` | Maroon, `orderin_restaurant_4` |
+| `green-menu.csv` | Green, `orderin_restuarant_6` |
+| `dessert-menu.csv` | Dessert, `orderin_restuarant_5` |
+| `stadium-menu.csv` | Stadium, `orderin_restuarant_7` |
+
+To import one:
+
+1. Open **Admin → Restaurants → the restaurant → Settings → "Import menu from CSV"**.
+2. Choose the file and read the preview.
+3. Confirm.
+
+The importer skips any dish already on the menu, so running it twice adds nothing. It has no photo column, so dishes come in without photos; add photos later from the staff Menu page, using only images you own or that are free to use.
+
+The Maroon file also has the dishes the test checklist uses: Test Dosa ₹100, Test Pasta ₹250, Test Thali ₹400, Margherita ₹399, Garlic bread ₹149, Coke ₹129, Mojito ₹159 (no alcohol) and Lassi ₹129.
+
+`orderin_admin/src/lib/__tests__/demoSeedMenus.test.ts` checks that every file passes the importer.
+
+## Maroon Party Combo
+
+Do this after the Maroon menu import. In the **Maroon staff app → Menu → Combos**, add a combo:
+
+- Name: **Party Combo**
+- Fixed: Margherita ×1
+- Fixed: Garlic bread ×1
+- Diner chooses: label **Pick 2 drinks**, pick 2, from Coke, Mojito and Lassi
+- Discount: flat ₹137
+
+Also switch on **"Combos on the menu"**. Combos need `VITE_ORDER_API=server` in the diner app.
+
+The diner's card should then read ₹836 crossed out, then **₹699**, and "You save ₹137". If "real offers" is switched off, it shows one price, ₹836.
+
+## Names
+
+On 2026-12-08:
+
+| Restaurant ID | Name |
+| --- | --- |
+| `orderin_restuarant_5` | none |
+| `orderin_restuarant_6` | none |
+| `orderin_restuarant_7` | none |
+| `orderin_restaurant_1` | "OrderIn" |
+| `orderin_restaurant_2` | "OrderIn_1" |
+| `orderin_restaurant_3` | "Orderin_Olive" |
+| `orderin_restaurant_4` | "4th one" |
+
+The three restaurants with no name are the blank rows on the admin Settlements page. That page now shows "Unnamed restaurant (id)" instead of an empty cell.
+
+Suggested names: Red Chilli Kitchen (1), Black Pepper Bar & Kitchen (2), Olive Café (3), Maroon Kitchen (4), Sugar Rush Desserts (5), Green Bowl (6), Stadium Snacks (7). Set them in **Admin → Restaurants → the restaurant**.
+
+The misspelled IDs (`orderin_restuarant_5/6/7`) are fixed only by `scripts/migrations/rename-restaurant-ids.js`. That still waits for the owner's decision; see `Docs/ROLLOUT_RENAME.md`. It must run **before** any build that uses the correct spelling is deployed.
+
+## Notes for marketing
+
+- The Black restaurant's menu has alcohol categories (whiskey, brandy, rum, scotch, vodka). That is fine for that restaurant, but do not use it in marketing screens.
+- Suggested: one clean demo restaurant for marketing, **OrderIn Demo Café**. It would use:
+  - the Maroon theme;
+  - no alcohol;
+  - about 20 dishes with photos;
+  - the Party Combo;
+  - Active status, with a name and a logo;
+  - pay-later switched on for tables 5 to 9.
+
+  Creating it is a live change. The CSV and a setup list can be prepared in `demo-seed/` so the owner only presses import.
