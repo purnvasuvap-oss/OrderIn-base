@@ -170,6 +170,11 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/components/DishPriceOffers/${name}`),
   })),
+  // Phone layout fixes, loaded last by every staff app (B9).
+  {
+    source: 'shared/staff/mobile-fixes.css',
+    targets: STAFF_APPS.map((app) => `${app}/src/mobile-fixes.css`),
+  },
   {
     source: 'shared/staff/ServiceRequests.jsx',
     targets: STAFF_APPS.map((app) => `${app}/src/components/ServiceRequests/ServiceRequests.jsx`),
