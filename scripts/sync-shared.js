@@ -87,6 +87,9 @@ const COPIES = [
     // Diner login: restaurant open/closed check, with retry (recheck 9 Dec).
     ['restaurantStatus.js', 'utils/restaurantStatus.js'],
     ['restaurantStatus.test.js', 'utils/restaurantStatus.test.js'],
+    // Cart refresh from the menu that keeps cart keys and options (Gayatri's test, 9 Dec).
+    ['cartRefresh.js', 'utils/cartRefresh.js'],
+    ['cartRefresh.test.js', 'utils/cartRefresh.test.js'],
     ['dinerFeatures.test.jsx', 'utils/dinerFeatures.test.jsx'],
     // Diner sign-in: OTP first, then password (VITE_DINER_AUTH=otp).
     ['dinerAuth.jsx', 'utils/dinerAuth.jsx'],
