@@ -154,7 +154,7 @@ export const DashboardPage = () => {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))',
           gap: '1.5rem',
         }}>
           <div className="card" style={{ animation: 'slideInLeft 0.6s ease' }}>

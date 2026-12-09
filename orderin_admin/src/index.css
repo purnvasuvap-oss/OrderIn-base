@@ -1137,6 +1137,18 @@ p { line-height: 1.6; color: var(--text-secondary); }
     flex: 1;
     min-width: 0;
   }
+  /* The top bar's own spacing is set inline for desktop; on phones it
+     must fit next to the menu button. */
+  .topbar-inner {
+    padding: 0 !important;
+    gap: 0.5rem !important;
+  }
+  .topbar-actions {
+    gap: 0.5rem !important;
+  }
+  .topbar-user-name {
+    display: none;
+  }
   .sidebar-backdrop {
     position: fixed;
     inset: 0;
@@ -1158,6 +1170,12 @@ p { line-height: 1.6; color: var(--text-secondary); }
   
   .card { padding: 1.25rem; }
   .btn { padding: 0.625rem 1.25rem; height: 40px; }
+
+  /* Tap targets at least 44 px tall on phones. */
+  button, .btn, .btn-primary, .btn-secondary, select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]) {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 480px) {
