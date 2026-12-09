@@ -22,12 +22,18 @@ describe('demo-seed menus', () => {
     for (const i of items) expect(`${i.name} ${i.category}`).not.toMatch(ALCOHOL);
   });
 
-  it('the Maroon menu has the dishes the test checklist and the Party Combo use, at their prices', () => {
+  it('the Maroon menu has the round-price dishes for bill checks and the Party Combo dishes', () => {
     const byName = Object.fromEntries(read('maroon-menu.csv').items.map((i) => [i.name, i.price]));
     expect(byName).toMatchObject({
-      'Test Dosa': '100', 'Test Pasta': '250', 'Test Thali': '400',
+      'Plain Dosa': '100', 'Penne Arrabbiata': '250', 'Veg Thali': '400',
       Margherita: '399', 'Garlic bread': '149', Coke: '129', Mojito: '159', Lassi: '129',
     });
     // Party Combo preview: 399 + 149 + Mojito 159 + Coke/Lassi 129 = 836, minus 137 = 699.
+  });
+});
+
+describe('demo-seed menus look like real menus', () => {
+  it.each(FILES)('%s has no test-named dishes or categories', (file) => {
+    for (const i of read(file).items) expect(`${i.name} ${i.category} ${i.description ?? ''}`).not.toMatch(/\btest(ing)?\b|for checking/i);
   });
 });

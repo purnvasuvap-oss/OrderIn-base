@@ -7,6 +7,20 @@
 - Menus imported from `demo-seed/`: Maroon +15 (17 in all), Green 14, Dessert 15, Stadium 15.
 - Maroon **Party Combo** saved, and "Combos on the menu" switched on. Preview: ₹836 crossed out, ₹699.
 - Green Staff Management passcode changed to one that no employee PIN matches.
+
+## Done on 9 December 2026 (with the owner's OK)
+
+- Demo data made to look real (backup `~/orderin-backups/demo-cleanup-20261209.json`):
+  - Maroon's "Test dishes" are now Plain Dosa, Penne Arrabbiata and Veg Thali in Mains, at the same prices;
+  - "Starters & sides" merged into Starters;
+  - POS "ntg" is now Tandoori Platter, and "Gobi" is Gobi Manchurian;
+  - POS customers "Prefix Test" and "pooja" are now Rahul Verma and Pooja, and their orders match.
+  - The POS staff "VAP" and "ABCD" were left alone: they are real people with their own logins.
+- Every dish now has a picture (backup `~/orderin-backups/demo-photos-20261209.json`):
+  - Dishes with a close match use a photo already in the database, from restaurants 1 to 3. Only `image` and `image_url` were set, never `image_path`, so deleting one of these dishes never deletes the shared file.
+  - The others use a demo card in Storage under `demo-images/`. Each card is a pastel background, a food drawing and the dish name.
+  - The drawings are Twemoji (https://github.com/jdecked/twemoji), licensed CC-BY 4.0: credit "Twemoji, CC-BY 4.0".
+  - Replace any card with a real photo from the staff Menu page.
 - Names changed: Black Pepper Bar & Kitchen (2), Olive Café (3), Maroon Kitchen (4). Red (1) is still "OrderIn".
 - Restaurants 5, 6 and 7 moved to the correctly spelled IDs `orderin_restaurant_5/6/7`, and the old misspelled ones deleted. See `Docs/ROLLOUT_RENAME.md`.
 
@@ -46,7 +60,7 @@ To import one:
 
 The importer skips any dish already on the menu, so running it twice adds nothing. It has no photo column, so dishes come in without photos; add photos later from the staff Menu page, using only images you own or that are free to use.
 
-The Maroon file also has the dishes the test checklist uses: Test Dosa ₹100, Test Pasta ₹250, Test Thali ₹400, Margherita ₹399, Garlic bread ₹149, Coke ₹129, Mojito ₹159 (no alcohol) and Lassi ₹129.
+The Maroon file also has round-price dishes that make bill checks easy: Plain Dosa ₹100, Penne Arrabbiata ₹250, Veg Thali ₹400 (all in Mains), and the Party Combo dishes: Margherita ₹399, Garlic bread ₹149, Coke ₹129, Mojito ₹159 (no alcohol) and Lassi ₹129.
 
 `orderin_admin/src/lib/__tests__/demoSeedMenus.test.ts` checks that every file passes the importer.
 
