@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import StaffLogin from '../StaffLogin';
 import { verifySectionPasscode } from '../../firebase';
+import { authenticateStaffPin, permissionsForRole } from '../../services/staffService';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -24,7 +25,67 @@ const renderPage = () =>
   );
 
 describe('StaffLogin', () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => {
+    sessionStorage.clear();
+    mockNavigate.mockClear();
+    verifySectionPasscode.mockReset();
+    authenticateStaffPin.mockReset().mockResolvedValue(null);
+    permissionsForRole.mockImplementation(() => ({ permissions: [], can: () => false }));
+  });
+
+  const submitPin = async (pin) => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByPlaceholderText('Enter PIN'), pin);
+    await user.click(screen.getByRole('button', { name: 'Enter' }));
+  };
+
+  it('tells a staff member without manager rights to use the staff portal', async () => {
+    authenticateStaffPin.mockResolvedValue({ id: 's1', role: 'Waiter' });
+    verifySectionPasscode.mockResolvedValue(false);
+    await submitPin('2468');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('belongs to a staff account');
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('staffAuth')).toBeNull();
+  });
+
+  it('opens Staff Management when a staff PIN is also the manager passcode', async () => {
+    authenticateStaffPin.mockResolvedValue({ id: 's1', role: 'Waiter' });
+    verifySectionPasscode.mockResolvedValue(true);
+    await submitPin('2468');
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/staff-management', { replace: true }));
+    expect(verifySectionPasscode).toHaveBeenCalledWith('StaffAccess', '2468');
+    expect(sessionStorage.getItem('staffRole')).toBe('General Manager');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('opens Staff Management for a manager staff PIN without asking for the passcode', async () => {
+    authenticateStaffPin.mockResolvedValue({ id: 'm1', role: 'General Manager' });
+    permissionsForRole.mockImplementation(() => ({ permissions: ['staff.manage'], can: () => true }));
+    await submitPin('1357');
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/staff-management', { replace: true }));
+    expect(sessionStorage.getItem('staffId')).toBe('m1');
+    expect(verifySectionPasscode).not.toHaveBeenCalled();
+  });
+
+  it('counts a wrong PIN and locks after five tries', async () => {
+    verifySectionPasscode.mockResolvedValue(false);
+    const user = userEvent.setup();
+    renderPage();
+    const field = screen.getByPlaceholderText('Enter PIN');
+    const enter = screen.getByRole('button', { name: 'Enter' });
+
+    await user.type(field, '0000');
+    await user.click(enter);
+    await waitFor(() => expect(document.querySelector('.orderin-toast')).toHaveTextContent('Wrong Passcode or PIN'));
+    for (let i = 0; i < 4; i += 1) await user.click(enter);
+    await waitFor(() => expect(verifySectionPasscode).toHaveBeenCalledTimes(5));
+    await user.click(enter);
+    expect(verifySectionPasscode).toHaveBeenCalledTimes(5);
+  });
 
   it('matches the snapshot', () => {
     const { asFragment } = renderPage();
