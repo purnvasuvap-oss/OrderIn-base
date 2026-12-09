@@ -268,7 +268,7 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
         </div>
       </div>
       <div
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem;"
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 1.5rem;"
       >
         <div
           class="card"

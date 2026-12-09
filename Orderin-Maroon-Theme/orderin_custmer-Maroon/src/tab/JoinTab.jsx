@@ -36,7 +36,7 @@ export default function JoinTab() {
         {refused ? (
           <div className="awaiting-status">
             <div className="awaiting-icon-check"><XCircle size={48} color="#B83A3A" /></div>
-            <h2 className="awaiting-title">You weren&apos;t added to this table</h2>
+            <h2 className="awaiting-title">You were not added to this table</h2>
             <p className="awaiting-description">Please ask the staff for help, or order at another table.</p>
             <button className="awaiting-modal-btn" onClick={leave}>Back to the menu</button>
           </div>

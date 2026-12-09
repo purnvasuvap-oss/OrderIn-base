@@ -52,7 +52,8 @@ export async function verifyAccessLogin(username, password) {
     });
     // A refusal is definitive (the server won't say whether the username
     // exists), so it never falls through to the device-local accounts.
-    if (!res.ok) return { valid: false, role: null, collectionName: null, docId: null, username };
+    // Its own text is kept, so a lockout says how long to wait.
+    if (!res.ok) return { valid: false, role: null, collectionName: null, docId: null, username, message: res.message };
     const role = ROLE_COLLECTIONS.find((r) => r.collectionName === res.role)?.role;
     return { role, collectionName: res.role, docId: res.docId, username: res.username || username, valid: Boolean(role) };
   }

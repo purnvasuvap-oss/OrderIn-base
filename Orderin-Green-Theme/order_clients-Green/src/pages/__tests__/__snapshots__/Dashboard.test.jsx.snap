@@ -92,7 +92,7 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </div>
     </section>
     <h3
-      class="section-label"
+      class="section-label stats-label"
     >
       Today's numbers
     </h3>

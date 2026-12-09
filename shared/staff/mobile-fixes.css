@@ -1,0 +1,143 @@
+/* Phone fixes for the 7 staff apps, loaded last (src/index.jsx). Copied into
+   each app's src/mobile-fixes.css by scripts/sync-shared.js: edit this file.
+   Every rule is inside a phone-width media query, so tablets in landscape
+   and desktops look exactly as before. Colours and fonts are left to each
+   theme. */
+
+/* iOS Safari zooms the whole page when a form field under 16px is tapped.
+   Touch phones get 16px fields. */
+@media (max-width: 768px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Tap targets at least 44 px tall. Toggle switches keep their own size
+     (stretching their track would break them). */
+  :where(button, [role="button"], select, a.btn, .btn, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"])):not([role="switch"]):not([class*="toggle"]):not([class*="switch"]):not([class*="knob"]) {
+    min-height: 44px;
+  }
+  /* Square icon buttons (bell, log out, close, row actions). Plain class
+     selectors on purpose: the apps give these a smaller min-width/height in
+     their own phone rules, and this file loads last, so these win. */
+  .icon-btn, .close-btn, .sm-icon-btn, .Inventory-btn-actions-cell, .tm-tile-delete-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* Element + class: page CSS (loaded after this file) uses the bare class. */
+  :is(button, a).Inventory-activity-viewall {
+    min-height: 44px;
+  }
+
+  /* Wide ledgers and the roster scroll inside their own box, and say so.
+     (The menu and inventory tables become cards instead, below.) */
+  :where(div, section):has(> table.fin-ledger-table, > table.fin-transit-table, > .sm-roster-grid),
+  :where([class*="fin-"]):has(> table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  :where(div, section):has(> table.fin-ledger-table, > table.fin-transit-table, > .sm-roster-grid)::before,
+  :where([class*="fin-"]):has(> table)::before {
+    content: "Swipe sideways to see every column →";
+    display: block;
+    position: sticky;
+    left: 0;
+    padding: 2px 4px 6px;
+    font-size: 12px;
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+
+  /* Menu and inventory tables: each row is a card, each value sits next
+     to its column name (data-label, set by utils/tableLabels.js), so the
+     edit and delete buttons are always on screen. */
+  table:is(.menu-table, .Inventory-inventory-table) {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    border: 0;
+  }
+  table:is(.menu-table, .Inventory-inventory-table) thead {
+    display: none;
+  }
+  table:is(.menu-table, .Inventory-inventory-table) :is(tbody, tr, td) {
+    display: block;
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+  table:is(.menu-table, .Inventory-inventory-table) tbody tr {
+    height: auto;
+    margin: 0 0 12px;
+    padding: 4px 14px;
+    border: 1px solid rgba(127, 127, 127, 0.3);
+    border-radius: 12px;
+  }
+  table:is(.menu-table, .Inventory-inventory-table) td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    min-height: 0;
+    padding: 8px 0 !important;
+    border: 0 !important;
+    border-bottom: 1px dashed rgba(127, 127, 127, 0.25) !important;
+    text-align: right !important;
+    white-space: normal !important;
+  }
+  table:is(.menu-table, .Inventory-inventory-table) td:last-child {
+    border-bottom: 0 !important;
+  }
+  table:is(.menu-table, .Inventory-inventory-table) td::before {
+    content: attr(data-label);
+    flex: 0 1 auto;
+    margin-right: auto;
+    text-align: left;
+    font-weight: 600;
+    opacity: 0.75;
+  }
+  table:is(.menu-table, .Inventory-inventory-table) td:not([data-label])::before,
+  table:is(.menu-table, .Inventory-inventory-table) td[data-label=""]::before {
+    content: none;
+  }
+  table:is(.menu-table, .Inventory-inventory-table) td img {
+    max-width: 72px;
+    max-height: 72px;
+    object-fit: cover;
+  }
+  :where(.menu-table-wrapper, div:has(> table.Inventory-inventory-table)) {
+    overflow-x: visible;
+    min-width: 0;
+  }
+
+  /* Long dish and item names wrap instead of pushing prices and buttons
+     off the screen. */
+  :where(td, th, .menu-item-name, .item-name, .dish-name) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Rows of filters and buttons wrap instead of running off the edge. */
+  :where(.Inventory-toolbar-container, .filters-row, .order-filters, .fin-nav, .tm-toolbar) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  /* Black's inventory toolbar is width 100% plus side margins and padding,
+     so it ran 10 px past the screen. */
+  div.Inventory-toolbar-container {
+    box-sizing: border-box;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  /* Pop-ups fit the screen and scroll inside. */
+  :where(.modal, .modal-content, .notification-content, [role="dialog"]) {
+    max-width: calc(100vw - 16px);
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+}

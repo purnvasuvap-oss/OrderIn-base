@@ -576,8 +576,22 @@
   }
 }
 @media (max-width: 992px) {
-  .stats-grid {
+  /* The numbers are hidden here, so their heading goes too. */
+  .stats-grid,
+  .stats-label {
     display: none;
+  }
+}
+
+/* Phones: the "Open … →" link follows the text instead of being pinned
+   to the bottom-left corner, where it sat on top of the round icon. */
+@media (max-width: 600px) {
+  .module-card {
+    min-height: 0;
+  }
+  .module-bottom {
+    position: static;
+    margin-top: 16px;
   }
 }
 

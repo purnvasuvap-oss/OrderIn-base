@@ -277,7 +277,7 @@ const Dashboard = () => {
 
       {/* KPI */}
 
-      <h3 className="section-label">Today's numbers</h3>
+      <h3 className="section-label stats-label">Today's numbers</h3>
 
       <div className="stats-grid">
         <div className="stat-card revenue">
