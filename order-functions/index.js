@@ -79,12 +79,12 @@ for (const name of [
   'cancelTabRound', 'requestBill', 'createBill', 'markBillPaid', 'closeSession', 'markWalkout',
 ]) exports[name] = callable(name);
 
-// Every 5 minutes: alerts on idle and long-open tabs, expired join requests
+// Every 2 hours (owner's decision, 2026-12-08; BILLING_GUARD.md): alerts on idle and long-open tabs, expired join requests
 // and unfinished online payments, ghost tabs marked abandoned.
 exports.tabWatcher = functions
   .region(REGION)
   .runWith({ maxInstances: 1, timeoutSeconds: 120, memory: '256MB' })
-  .pubsub.schedule('every 5 minutes')
+  .pubsub.schedule('every 2 hours')
   .timeZone('Asia/Kolkata')
   .onRun(async () => {
     const summary = await (await getService()).runTabWatcher();

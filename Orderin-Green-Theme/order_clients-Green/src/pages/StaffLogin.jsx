@@ -27,14 +27,7 @@ export default function StaffLogin() {
     setWrongPortal(false);
     try {
       const staff = await authenticateStaffPin(pin);
-      if (staff) {
-        const canManage = permissionsForRole(staff.role).can(STAFF_PERMISSIONS.manageStaff);
-        if (!canManage) {
-          // Valid staff PIN, but Staff Management is manager-only - don't
-          // grant a staff-management session for it.
-          setWrongPortal(true);
-          return;
-        }
+      if (staff && permissionsForRole(staff.role).can(STAFF_PERMISSIONS.manageStaff)) {
         sessionStorage.setItem("staffAuth", "true");
         sessionStorage.setItem("staffId", staff.id);
         sessionStorage.setItem("staffRole", staff.role);
@@ -43,25 +36,31 @@ export default function StaffLogin() {
           JSON.stringify(permissionsForRole(staff.role).permissions),
         );
         navigate(routes.staffManagement, { replace: true });
-      } else {
-        // Keep the existing manager-only section passcode working for
-        // installations that have not yet created manager staff records.
-        const isManagerPasscode = await verifySectionPasscode("StaffAccess", pin);
-        if (isManagerPasscode) {
-          sessionStorage.setItem("staffAuth", "true");
-          sessionStorage.setItem("staffRole", "General Manager");
-          sessionStorage.setItem("staffPermissions", JSON.stringify([
-            "staff.view", "staff.manage", "roster.edit", "requests.approve",
-            "attendance.correct", "payroll.view", "audit.view", "notifications.manage",
-          ]));
-          navigate(routes.staffManagement, { replace: true });
-          return;
-        }
-        const nextAttempts = attempts + 1;
-        setAttempts(nextAttempts);
-        if (nextAttempts >= 5) setLocked(true);
-        notify("Wrong Passcode or PIN");
+        return;
       }
+      // The manager passcode is checked even when the PIN also matches a
+      // staff account that cannot manage staff: a staff member may happen to
+      // use the same digits, and that must not lock the manager out.
+      const isManagerPasscode = await verifySectionPasscode("StaffAccess", pin);
+      if (isManagerPasscode) {
+        sessionStorage.setItem("staffAuth", "true");
+        sessionStorage.setItem("staffRole", "General Manager");
+        sessionStorage.setItem("staffPermissions", JSON.stringify([
+          "staff.view", "staff.manage", "roster.edit", "requests.approve",
+          "attendance.correct", "payroll.view", "audit.view", "notifications.manage",
+        ]));
+        navigate(routes.staffManagement, { replace: true });
+        return;
+      }
+      if (staff) {
+        // Valid staff PIN, but Staff Management is manager-only.
+        setWrongPortal(true);
+        return;
+      }
+      const nextAttempts = attempts + 1;
+      setAttempts(nextAttempts);
+      if (nextAttempts >= 5) setLocked(true);
+      notify("Wrong Passcode or PIN");
     } catch (error) {
       console.error("Error during staff login:", error);
       notify("Login failed. Please try again.");

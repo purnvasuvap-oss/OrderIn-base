@@ -293,7 +293,7 @@ export default function ComboEditor({ menuItems = [], restaurantId = APP_RESTAUR
         <h2>Combos</h2>
         <button type="button" className="btn-primary" onClick={() => setEditing({ id: null, data: emptyCombo() })}>+ New combo</button>
       </div>
-      <p className="combo-editor__note">Turn combos on for diners in Finance → Discounts.</p>
+      <p className="combo-editor__note">Turn combos on for diners in Finance → Charges &amp; Taxes → Discounts ("Combos on the menu").</p>
       {status && <p role="status" className="combo-editor__status">{status}</p>}
       {combos.length === 0 ? (
         <p>No combos yet.</p>

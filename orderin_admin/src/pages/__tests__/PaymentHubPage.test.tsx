@@ -28,19 +28,25 @@ describe('PaymentHubPage', () => {
     applyStoreMock(useAppStore, buildStoreState());
   });
 
-  it('matches the snapshot with no order params', () => {
+  it('a bare /pay explains where payments are and offers a way back', () => {
     const { asFragment } = render(<PaymentHubPage />);
     expect(asFragment()).toMatchSnapshot();
+    expect(screen.getByText(/opens from a customer's payment link/)).toBeInTheDocument();
+    expect(screen.queryByText('No restaurant selected')).not.toBeInTheDocument();
+    screen.getByRole('button', { name: 'Back to dashboard' }).click();
+    expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
   });
 
   it('renders the Payment Hub heading and the order confirmation card', () => {
+    searchString = 'oid=ORD-1';
     render(<PaymentHubPage />);
 
     expect(screen.getByRole('heading', { name: 'Payment Hub' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Order Confirmation' })).toBeInTheDocument();
   });
 
-  it('shows "No restaurant selected" when no restaurant data is available', () => {
+  it('shows "No restaurant selected" when a payment link has no restaurant data', () => {
+    searchString = 'oid=ORD-1';
     render(<PaymentHubPage />);
     expect(screen.getByText('No restaurant selected')).toBeInTheDocument();
   });

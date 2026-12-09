@@ -268,7 +268,7 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
         </div>
       </div>
       <div
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem;"
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 1.5rem;"
       >
         <div
           class="card"
@@ -382,12 +382,16 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
           </svg>
           Top 10 Restaurants by Volume
         </h2>
+        <p
+          style="color: rgb(148, 163, 184); font-size: 0.875rem; margin-top: -0.5rem; margin-bottom: 1rem;"
+        >
+          All orders, online, cash and card. Failed and refunded orders are left out.
+        </p>
         <div
           data-testid="chart"
         >
-          <div
-            class="recharts-wrapper"
-            style="position: relative; cursor: default;"
+          <ol
+            data-testid="top-restaurants"
           />
         </div>
       </div>

@@ -84,6 +84,12 @@ const COPIES = [
     ['SplitBill.jsx', 'components/SplitBill.jsx'],
     ['ServiceRequestButton.jsx', 'components/ServiceRequestButton.jsx'],
     ['serviceRequests.js', 'utils/serviceRequests.js'],
+    // Diner login: restaurant open/closed check, with retry (recheck 9 Dec).
+    ['restaurantStatus.js', 'utils/restaurantStatus.js'],
+    ['restaurantStatus.test.js', 'utils/restaurantStatus.test.js'],
+    // Cart refresh from the menu that keeps cart keys and options (Gayatri's test, 9 Dec).
+    ['cartRefresh.js', 'utils/cartRefresh.js'],
+    ['cartRefresh.test.js', 'utils/cartRefresh.test.js'],
     ['dinerFeatures.test.jsx', 'utils/dinerFeatures.test.jsx'],
     // Diner sign-in: OTP first, then password (VITE_DINER_AUTH=otp).
     ['dinerAuth.jsx', 'utils/dinerAuth.jsx'],
@@ -170,6 +176,16 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/components/DishPriceOffers/${name}`),
   })),
+  // Phone card layout for the menu and inventory tables (labels for mobile-fixes.css).
+  ...['tableLabels.js', 'tableLabels.test.js'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
+  })),
+  // Phone layout fixes, loaded last by every staff app (B9).
+  {
+    source: 'shared/staff/mobile-fixes.css',
+    targets: STAFF_APPS.map((app) => `${app}/src/mobile-fixes.css`),
+  },
   {
     source: 'shared/staff/ServiceRequests.jsx',
     targets: STAFF_APPS.map((app) => `${app}/src/components/ServiceRequests/ServiceRequests.jsx`),

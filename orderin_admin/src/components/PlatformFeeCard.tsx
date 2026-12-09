@@ -118,9 +118,9 @@ export function PlatformFeeCard({ restaurantId }: { restaurantId: string }) {
     <section style={box} aria-labelledby={`platform-fee-${restaurantId}`}>
       <h3 id={`platform-fee-${restaurantId}`} style={{ color: '#e2e8f0', fontWeight: 600, marginBottom: '0.5rem' }}>Platform fee</h3>
       <p style={{ fontSize: '0.875rem', color: '#94a3b8', marginBottom: '0.75rem' }}>
-        Added to customer orders for this restaurant (online, card and cash) and kept by OrderIn. Never added to orders staff
-        place themselves. Cash bills are rounded to the rupee. Customers see it openly under the name below (default
-        &quot;Platform charge&quot;), never named as a tax.
+        Added to every order for this restaurant (online, card and cash) and kept by OrderIn. Staff and POS orders get it
+        too unless you untick &quot;Also on staff and POS orders&quot; below. Cash bills are rounded to the rupee. Customers see
+        it openly under the name below (default &quot;Platform charge&quot;), never named as a tax.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
         <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', color: '#e2e8f0' }}>

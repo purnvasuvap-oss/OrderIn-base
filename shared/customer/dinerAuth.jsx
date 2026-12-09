@@ -316,6 +316,7 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
                 : t("auth.otpNew")}
             </p>
             <button type="button" style={primary} disabled={busy} onClick={sendOtp}>{busy ? t("auth.sending") : t("auth.sendOtp")}</button>
+            <RecaptchaNotice />
             <p style={{ margin: "14px 0 0", fontSize: 14 }}>
               <button type="button" style={link} onClick={() => { setError(""); setResetting(false); setStep("password"); }}>{t("auth.haveAccount")}</button>
             </p>
@@ -360,6 +361,20 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
         )}
       </div>
     </div>
+  );
+}
+
+// The reCAPTCHA badge is hidden in each app's index.css (it covered the
+// bottom bar), so Google's notice must be shown where reCAPTCHA is used.
+// Google gives this wording in English.
+function RecaptchaNotice() {
+  const a = { color: "inherit" };
+  return (
+    <p style={{ margin: "10px 0 0", fontSize: 11, lineHeight: 1.4, color: "#6b7280" }}>
+      This site is protected by reCAPTCHA and the Google{" "}
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" style={a}>Privacy Policy</a> and{" "}
+      <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" style={a}>Terms of Service</a> apply.
+    </p>
   );
 }
 

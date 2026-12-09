@@ -79,4 +79,36 @@ describe('RestaurantDetailsPage', () => {
     // Settings tab exposes the restaurant status controls
     expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
   });
+
+  it('says "Loading" on the Passcodes tab until the passcodes arrive', async () => {
+    const user = userEvent.setup();
+    let finish: (value: unknown[]) => void = () => {};
+    applyStoreMock(
+      useAppStore,
+      buildStoreState({
+        getRestaurantById: vi.fn(() => makeRestaurant({ id: 'r1' })),
+        loadRestaurantAccessCredentials: vi.fn(() => new Promise((resolve) => { finish = resolve; })),
+      }),
+    );
+    render(<RestaurantDetailsPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Passcodes' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading credentials...');
+    expect(screen.queryByText('Not configured')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Loading…')).toHaveLength(4);
+
+    finish([]);
+    expect(await screen.findAllByText('Not configured')).toHaveLength(4);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows every tab name, so phones can wrap them instead of hiding some', () => {
+    applyStoreMock(useAppStore, buildStoreState({ getRestaurantById: vi.fn(() => makeRestaurant({ id: 'r1' })) }));
+    const { container } = render(<RestaurantDetailsPage />);
+
+    const tabs = container.querySelector('.restaurant-tabs') as HTMLElement;
+    expect(tabs.style.flexWrap).toBe('wrap');
+    expect([...tabs.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Overview', 'Transactions', 'Settlement', 'Settings', 'Passcodes']);
+  });
 });

@@ -56,7 +56,12 @@ export const SettlementsPage = () => {
     {
       header: 'Restaurant',
       accessor: 'restaurantName',
-      render: (value: unknown) => (value as React.ReactNode),
+      // A restaurant without Restaurant_name (and none on the settlement)
+      // still gets a readable cell.
+      render: (value: unknown, row: Record<string, unknown>) => {
+        const name = typeof value === 'string' ? value.trim() : '';
+        return name || `Unnamed restaurant (${String(row.restaurantId || '?')})`;
+      },
     },
     {
       header: 'Start Month',

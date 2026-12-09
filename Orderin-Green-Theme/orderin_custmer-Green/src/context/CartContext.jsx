@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 import { getPlaceholder } from '../utils/placeholder';
 import { resolveImageUrl } from '../utils/storageResolver';
+import { refreshCartWithMenu, isUsableKey } from '../utils/cartRefresh';
 import { createOrderTimestamp } from '../utils/orderDateTime';
 import { parsePriceValue, sumOptionPrices, buildCartKey, calculateFinalBilling } from '../utils/pricing';
 import { safeGetUser } from '../utils/userStorage';
@@ -166,24 +167,14 @@ const findProductInWindow = (name) => {
   return null;
 };
 
-// Replace cart items with canonical menu details when menu becomes available
-const updateCartItemsWithMenu = (cartItems) => {
-  try {
-    const products = getMenuProducts();
-    if (!products) return cartItems;
-    return (cartItems || []).map(ci => {
-      const match = findProductInWindow(ci.name || ci.productName || ci.itemName || '');
-      if (match) {
-        const resolvedImage = match.image || match.imageUrl || match.imageURL || match.image_url || match.img || ci.image || PLACEHOLDER_IMAGE;
-        return { ...match, quantity: ci.quantity || 1, instructions: ci.instructions || '', image: (resolvedImage || PLACEHOLDER_IMAGE) };
-      }
-      // no match; ensure image exists
-      return { ...ci, image: ci.image || PLACEHOLDER_IMAGE };
-    });
-  } catch (err) {
-    return cartItems;
-  }
-};
+// Refresh cart lines from the loaded menu (utils/cartRefresh): keeps each
+// line's cartKey, options and quantity; gives a key back to lines saved
+// by an older version that lost it.
+const updateCartItemsWithMenu = (cartItems) => refreshCartWithMenu(cartItems, getMenuProducts(), {
+  placeholder: PLACEHOLDER_IMAGE,
+  keyOf: (line) => buildCartKey(line.name, line.selectedOptions),
+  priceOf: (line) => parsePriceValue(line.price) + sumOptionPrices(line.selectedOptions),
+});
 
 // Helper to clear cart from localStorage
 const clearCartFromLocalStorage = () => {
@@ -199,7 +190,8 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
   const [cartItems, setCartItems] = useState(() => {
     // Load cart from localStorage on initial mount
     const savedCart = loadCartFromLocalStorage();
-    return savedCart || [];
+    // Also gives a key back to lines an older version saved without one.
+    return savedCart ? updateCartItemsWithMenu(savedCart) : [];
   });
   const [orderHistory, setOrderHistory] = useState(() => loadOrderHistoryFromLocalStorage());
   const [currentTableNo, setCurrentTableNo] = useState(() => {
@@ -281,19 +273,17 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
   const addToCart = (item, quantity, instructions, selectedOptions = []) => {
     const cartKey = buildCartKey(item.name, selectedOptions);
     const effectivePrice = parsePriceValue(item.price) + sumOptionPrices(selectedOptions);
-    const existingItem = cartItems.find(cartItem => cartItem.cartKey === cartKey);
-    if (existingItem) {
-      setCartItems(cartItems.map(cartItem =>
-        cartItem.cartKey === cartKey
-          ? { ...cartItem, quantity: cartItem.quantity + quantity, instructions: instructions || cartItem.instructions }
-          : cartItem
-      ));
-    } else {
-      setCartItems(prev => {
-        const newItems = [...prev, { ...item, quantity, instructions: instructions || '', selectedOptions, effectivePrice, cartKey }];
-        return newItems;
-      });
-    }
+    // Functional update, so two quick taps cannot lose a quantity.
+    setCartItems(prev => {
+      if (prev.some(cartItem => cartItem.cartKey === cartKey)) {
+        return prev.map(cartItem =>
+          cartItem.cartKey === cartKey
+            ? { ...cartItem, quantity: cartItem.quantity + quantity, instructions: instructions || cartItem.instructions }
+            : cartItem
+        );
+      }
+      return [...prev, { ...item, quantity, instructions: instructions || '', selectedOptions, effectivePrice, cartKey }];
+    });
 
     // Resolve gs:// image in background and update cart item when available
     (async () => {
@@ -311,12 +301,14 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
   };
 
   const updateQuantity = (cartKey, quantity) => {
+    if (!isUsableKey(cartKey)) return; // never let an empty key match every line
     setCartItems(prev => prev.map(item =>
       item.cartKey === cartKey ? { ...item, quantity: Math.max(1, quantity) } : item
     ));
   };
 
   const updateInstructions = (cartKey, instructions) => {
+    if (!isUsableKey(cartKey)) return; // never let an empty key match every line
     setCartItems(prev => prev.map(item =>
       item.cartKey === cartKey ? { ...item, instructions } : item
     ));
@@ -357,8 +349,8 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
   };
 
   const removeFromCart = (cartKey) => {
-    const updatedItems = cartItems.filter(item => item.cartKey !== cartKey);
-    setCartItems(updatedItems);
+    if (!isUsableKey(cartKey)) return; // never let an empty key match every line
+    setCartItems(prev => prev.filter(item => item.cartKey !== cartKey));
 
     // Also update the temporary order state if it exists
     // This ensures removed items don't reappear on page refresh

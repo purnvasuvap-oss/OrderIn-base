@@ -236,6 +236,14 @@
 
 .selection-row::-webkit-scrollbar { display: none; }
 
+/* The menu is a scrolling flex column the height of the screen. Its
+   children must never shrink: the category row (it scrolls sideways) was
+   squeezed below its content once the dishes made the page taller than the
+   screen (seen cut off in Maroon, 9 Dec). */
+.menu-container > * {
+  flex-shrink: 0;
+}
+
 .selection {
     appearance: none;
     -webkit-appearance: none;
