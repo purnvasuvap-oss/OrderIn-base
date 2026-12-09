@@ -17,7 +17,7 @@ not change; nothing at 1366 px was affected.
 | Where | File | Change |
 |---|---|---|
 | All 7 staff apps | `shared/staff/mobile-fixes.css` (synced to each `src/mobile-fixes.css`) | Buttons, selects and text fields at least 44 px tall. Bell, log-out, close and row-action icons 44 × 44. Toggle switches keep their own size. |
-| All 7 staff apps | same | Wide tables (menu, inventory, finance ledger, staff roster) scroll inside their card and show "Swipe sideways to see every column →" above the table. |
+| All 7 staff apps | same, plus `shared/staff/tableLabels.js` | Menu and inventory tables become one card per row on phones, with each value next to its column name, so nothing runs past the screen and Edit and Delete are always visible. (Added 9 Dec; the script copies the column names onto the cells.) Finance ledgers and the staff roster still scroll inside their box and show "Swipe sideways to see every column →". |
 | All 7 staff apps | same | Long dish names wrap. Filter rows and toolbars wrap. Pop-ups fit the screen and scroll inside. |
 | Black | same | The inventory toolbar was 10 px wider than the screen (width 100% plus margins); it now fits. |
 | Maroon | `TableTabs/TableTabs.css` | Tables board: tiles two per row and 44 px. Tab detail opens as a bottom sheet with two buttons per row. |
@@ -48,8 +48,9 @@ Taps are counted as "smaller than 44 px / all taps on the screen".
 
 - The POS category chips run past the screen on purpose: they sit in a row
   that scrolls sideways.
-- The tables still scroll sideways; that is what the hint is for. Turning
-  each table into cards would mean changing every page's markup.
+- The finance ledgers and the staff roster still scroll sideways inside their
+  box, with the hint. They are account books with many columns; cards would
+  make them harder to compare row by row.
 - Olive's finance nav buttons and Red's in-row menu inputs are still under
   44 px.
 

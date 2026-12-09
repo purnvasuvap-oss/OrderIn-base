@@ -170,6 +170,11 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/components/DishPriceOffers/${name}`),
   })),
+  // Phone card layout for the menu and inventory tables (labels for mobile-fixes.css).
+  ...['tableLabels.js', 'tableLabels.test.js'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
+  })),
   // Phone layout fixes, loaded last by every staff app (B9).
   {
     source: 'shared/staff/mobile-fixes.css',
