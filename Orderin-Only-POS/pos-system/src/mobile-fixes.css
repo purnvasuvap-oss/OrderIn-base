@@ -31,6 +31,15 @@
   .topbar-right { gap: 6px; }
   .topbar-right > .status-pill:first-child > span:not(.status-pending) { display: none; }
   .topbar-avatar { display: none; }
+  /* Long titles ("Kitchen Display") take two lines instead of "Kitchen Dis…". */
+  .topbar-title {
+    font-size: 15px;
+    line-height: 1.15;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
 
   /* Expenses: the two charts stack instead of overflowing side by side. */
   .expenses-charts { grid-template-columns: minmax(0, 1fr) !important; }
