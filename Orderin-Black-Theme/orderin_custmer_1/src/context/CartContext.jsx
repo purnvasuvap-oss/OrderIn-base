@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 import { getPlaceholder } from '../utils/placeholder';
 import { resolveImageUrl } from '../utils/storageResolver';
+import { refreshCartWithMenu, isUsableKey } from '../utils/cartRefresh';
 import { createOrderTimestamp } from '../utils/orderDateTime';
 import { calculateBilling } from '../utils/billing';
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -156,23 +157,12 @@ const findProductInWindow = (name) => {
   return null;
 };
 
-// Replace cart items with canonical menu details when menu becomes available
+// Refresh cart lines from the loaded menu (utils/cartRefresh): only the
+// picture, price and availability of the dish with exactly the same name.
 const updateCartItemsWithMenu = (cartItems) => {
-  try {
-    const products = (typeof window !== 'undefined' && window.__menu_products__) ? window.__menu_products__ : null;
-    if (!products) return cartItems;
-    return (cartItems || []).map(ci => {
-      const match = findProductInWindow(ci.name || ci.productName || ci.itemName || '');
-      if (match) {
-        const resolvedImage = match.image || match.imageUrl || match.imageURL || match.image_url || match.img || ci.image || PLACEHOLDER_IMAGE;
-        return { ...match, quantity: ci.quantity || 1, instructions: ci.instructions || '', image: (resolvedImage || PLACEHOLDER_IMAGE) };
-      }
-      // no match; ensure image exists
-      return { ...ci, image: ci.image || PLACEHOLDER_IMAGE };
-    });
-  } catch (err) {
-    return cartItems;
-  }
+  const products = (typeof window !== 'undefined' && window.__menu_products__) ? window.__menu_products__ : null;
+  if (!products) return cartItems;
+  return refreshCartWithMenu(cartItems, products, { placeholder: PLACEHOLDER_IMAGE });
 };
 
 // Helper to clear cart from localStorage
@@ -268,19 +258,17 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
   }, [orderHistory]);
 
   const addToCart = (item, quantity, instructions) => {
-    const existingItem = cartItems.find(cartItem => cartItem.name === item.name);
-    if (existingItem) {
-      setCartItems(cartItems.map(cartItem =>
-        cartItem.name === item.name
-          ? { ...cartItem, quantity: cartItem.quantity + quantity, instructions: instructions || cartItem.instructions }
-          : cartItem
-      ));
-    } else {
-      setCartItems(prev => {
-        const newItems = [...prev, { ...item, quantity, instructions: instructions || '' }];
-        return newItems;
-      });
-    }
+    // Functional update, so two quick taps cannot lose a quantity.
+    setCartItems(prev => {
+      if (prev.some(cartItem => cartItem.name === item.name)) {
+        return prev.map(cartItem =>
+          cartItem.name === item.name
+            ? { ...cartItem, quantity: cartItem.quantity + quantity, instructions: instructions || cartItem.instructions }
+            : cartItem
+        );
+      }
+      return [...prev, { ...item, quantity, instructions: instructions || '' }];
+    });
 
     // Resolve gs:// image in background and update cart item when available
     (async () => {
@@ -298,20 +286,22 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
   };
 
   const updateQuantity = (name, quantity) => {
+    if (!isUsableKey(name)) return; // never let an empty key match every line
     setCartItems(prev => prev.map(item =>
       item.name === name ? { ...item, quantity: Math.max(1, quantity) } : item
     ));
   };
 
   const updateInstructions = (name, instructions) => {
+    if (!isUsableKey(name)) return; // never let an empty key match every line
     setCartItems(prev => prev.map(item =>
       item.name === name ? { ...item, instructions } : item
     ));
   };
 
   const removeFromCart = (name) => {
-    const updatedItems = cartItems.filter(item => item.name !== name);
-    setCartItems(updatedItems);
+    if (!isUsableKey(name)) return; // never let an empty key match every line
+    setCartItems(prev => prev.filter(item => item.name !== name));
     
     // Also update the temporary order state if it exists
     // This ensures removed items don't reappear on page refresh
