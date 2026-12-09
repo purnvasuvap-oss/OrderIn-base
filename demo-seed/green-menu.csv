@@ -1,0 +1,15 @@
+name,category,price,type,description,availability
+Avocado Toast,Breakfast,229,Veg,Sourdough with smashed avocado and chilli flakes,Yes
+Millet Upma,Breakfast,149,Veg,Foxtail millet with vegetables and curry leaves,Yes
+Oats Chilla,Breakfast,159,Veg,Savoury oats pancakes with mint chutney,Yes
+Sprouts Chaat,Starters,139,Veg,Moong sprouts with onion tomato and lemon,Yes
+Hummus Platter,Starters,249,Veg,Hummus with pita and cut vegetables,Yes
+Grilled Paneer Tikka,Starters,269,Veg,Paneer cubes grilled with peppers,Yes
+Quinoa Salad Bowl,Bowls & wraps,299,Veg,Quinoa chickpeas cucumber and feta,Yes
+Grilled Chicken Bowl,Bowls & wraps,349,Non-Veg,Herb chicken brown rice and greens,Yes
+Buddha Bowl,Bowls & wraps,319,Veg,Roasted vegetables hummus and seeds,Yes
+Brown Rice Khichdi,Bowls & wraps,199,Veg,Moong dal and brown rice with ghee,Yes
+Whole Wheat Veg Wrap,Bowls & wraps,189,Veg,Grilled vegetables in a whole wheat wrap,Yes
+Green Detox Juice,Drinks,149,Veg,Spinach cucumber apple and ginger,Yes
+Fresh Lime Soda,Drinks,99,Veg,Sweet or salted,Yes
+Masala Buttermilk,Drinks,79,Veg,Spiced chaas with coriander,Yes

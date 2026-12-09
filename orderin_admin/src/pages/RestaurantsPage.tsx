@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useAppStore } from '../store';
+import { rupees } from '../lib/rupees';
 import { AppLayout } from '../layouts/AppLayout';
 import { DataTable } from '../components/DataTable';
 import { Badge } from '../components/Badge';
@@ -52,11 +53,6 @@ export const RestaurantsPage = () => {
       }
     });
   }, [restaurants, searchQuery, localSearch]);
-
-  // Format value to max 4 decimals, removing trailing zeros
-  const formatValue = (value: number): string => {
-    return parseFloat(value.toFixed(4)).toString();
-  };
 
   const columns = [
     { 
@@ -111,10 +107,10 @@ export const RestaurantsPage = () => {
           const transactions = getRestaurantTransactions(restaurantId);
           const onlineTransactions = transactions.filter(t => ['online', 'Online'].includes(t.paymentMethod));
           const totalRevenue = onlineTransactions.reduce((sum, t) => sum + t.grossAmount, 0);
-          return `₹${formatValue(totalRevenue)}`;
+          return `₹${rupees(totalRevenue)}`;
         } catch (e) {
           console.error('[RestaurantsPage] Volume render error:', e);
-          return '₹0';
+          return '₹0.00';
         }
       },
     },
@@ -127,10 +123,10 @@ export const RestaurantsPage = () => {
           const transactions = getRestaurantTransactions(restaurantId);
           const onlineTransactions = transactions.filter(t => ['online', 'Online'].includes(t.paymentMethod));
           const platformEarnings = onlineTransactions.reduce((sum, t) => sum + t.netPlatformEarnings, 0);
-          return `₹${formatValue(platformEarnings)}`;
+          return `₹${rupees(platformEarnings)}`;
         } catch (e) {
           console.error('[RestaurantsPage] Earnings render error:', e);
-          return '₹0';
+          return '₹0.00';
         }
       },
     },

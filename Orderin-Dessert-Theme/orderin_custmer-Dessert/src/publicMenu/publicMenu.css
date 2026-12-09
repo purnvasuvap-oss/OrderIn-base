@@ -303,16 +303,6 @@
   margin: 0;
 }
 
-.pm-cover-placeholder-pic {
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin: 50px auto 0;
-  display: block;
-  border: 2px solid color-mix(in srgb, var(--pm-text-on-dark) 30%, transparent);
-}
-
 /* ---------- About page ---------- */
 .pm-info-description {
   font-size: 14.5px;
@@ -957,13 +947,6 @@
   font-size: clamp(24px, 7vw, 32px);
   line-height: 1.15;
   overflow-wrap: anywhere;
-}
-
-.pm-cover-placeholder-pic {
-  width: clamp(96px, 46%, 200px);
-  height: auto;
-  aspect-ratio: 1 / 1;
-  margin: 22px auto 0;
 }
 
 /* Touch screens: no sticky hover lift after a tap. */

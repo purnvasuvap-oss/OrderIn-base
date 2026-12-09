@@ -4,8 +4,12 @@ import App from "./App.jsx";
 import "./App.css";
 import "./responsive.css";
 import './mobile-fixes.css';
+import { startTableLabels } from './utils/tableLabels';
 import { AppErrorBoundary, OfflineBanner, ConfigGate } from "./components/AppStatus/AppStatus";
 import { APP_ENV } from "./config/appEnv";
+
+// Phone card layout for the menu and inventory tables (see utils/tableLabels.js).
+startTableLabels();
 
 const rootContainer = document.getElementById("root");
 

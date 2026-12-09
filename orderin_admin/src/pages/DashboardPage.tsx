@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAppStore } from '../store';
 import { selectOnlineTransactions } from '../store/selectors';
 import { formatCompactINR } from '../lib/money';
+import { topRestaurantsByVolume } from '../lib/topRestaurants';
 import { StatCard } from '../components/StatCard';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Users, DollarSign, Receipt, Zap } from 'lucide-react';
@@ -84,19 +85,12 @@ export const DashboardPage = () => {
     }));
   }, [onlineTransactions]);
 
-  const topRestaurants = useMemo(() => {
-    const volumeByRestaurant: Record<string, number> = {};
-    onlineTransactions.forEach((t) => {
-      volumeByRestaurant[t.restaurantId] = (volumeByRestaurant[t.restaurantId] || 0) + t.grossAmount;
-    });
-    return Object.entries(volumeByRestaurant)
-      .map(([restId, volume]) => {
-        const rest = restaurants.find((r) => r.id === restId);
-        return { name: rest?.Restaurant_name || 'Unknown', volume: Math.round(volume) };
-      })
-      .sort((a, b) => b.volume - a.volume)
-      .slice(0, 10);
-  }, [onlineTransactions, restaurants]);
+  // Every restaurant gets a bar (0 if it has no orders yet). Volume counts
+  // online, cash and card orders, not only online payments.
+  const topRestaurants = useMemo(
+    () => topRestaurantsByVolume(restaurants, transactions, 10),
+    [restaurants, transactions],
+  );
 
   const colors = ['#06b6d4', '#a855f7', '#ec4899', '#f97316', '#10b981'];
 
@@ -154,7 +148,7 @@ export const DashboardPage = () => {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))',
           gap: '1.5rem',
         }}>
           <div className="card" style={{ animation: 'slideInLeft 0.6s ease' }}>
@@ -205,10 +199,22 @@ export const DashboardPage = () => {
             <Receipt size={20} />
             Top 10 Restaurants by Volume
           </h2>
-          <ResponsiveContainer width="100%" height={350}>
+          <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginTop: '-0.5rem', marginBottom: '1rem' }}>
+            All orders, online, cash and card. Failed and refunded orders are left out.
+          </p>
+          <ResponsiveContainer width="100%" height={380}>
             <BarChart data={topRestaurants}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(6, 182, 212, 0.1)" />
-              <XAxis dataKey="name" angle={-45} textAnchor="end" height={120} stroke="#94a3b8" />
+              <XAxis
+                dataKey="name"
+                angle={-45}
+                textAnchor="end"
+                height={130}
+                interval={0}
+                stroke="#94a3b8"
+                tick={{ fontSize: 12 }}
+                tickFormatter={(name: string) => (name.length > 18 ? `${name.slice(0, 17)}…` : name)}
+              />
               <YAxis stroke="#94a3b8" />
               <Tooltip
                 contentStyle={{
