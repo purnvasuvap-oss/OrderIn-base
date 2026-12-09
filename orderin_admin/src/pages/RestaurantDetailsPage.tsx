@@ -62,6 +62,9 @@ export const RestaurantDetailsPage = () => {
   const [accessHistoryRole, setAccessHistoryRole] = useState<AccessRole | null>(null);
   const [mainUpdateOpen, setMainUpdateOpen] = useState<Record<string, boolean>>({});
   const [accessLoading, setAccessLoading] = useState(false);
+  // Which restaurant the passcode list was last loaded for: until it is, show
+  // "Loading" instead of "Not configured".
+  const [accessLoadedFor, setAccessLoadedFor] = useState<string | null>(null);
   const [accessSaving, setAccessSaving] = useState(false);
   const [accessError, setAccessError] = useState<string | null>(null);
 
@@ -187,6 +190,7 @@ export const RestaurantDetailsPage = () => {
     setAccessError(null);
     try {
       setAccessCredentials(await loadRestaurantAccessCredentials(restaurantId));
+      setAccessLoadedFor(restaurantId);
     } catch (error) {
       console.error('Failed to load restaurant access credentials:', error);
       setAccessError('Unable to load passcodes. Check Firebase permissions and try again.');
@@ -200,6 +204,8 @@ export const RestaurantDetailsPage = () => {
       void refreshAccessCredentials();
     }
   }, [activeTab, refreshAccessCredentials, restaurantId]);
+
+  const accessPending = !accessError && (accessLoading || accessLoadedFor !== restaurantId);
 
   const saveAccessCredential = async (role: AccessRole, credential?: RestaurantAccessCredential) => {
     const draftKey = credential ? `${role}:${credential.id}` : role;
@@ -452,7 +458,7 @@ export const RestaurantDetailsPage = () => {
         </div>
 
         <div className="card">
-          <div style={{ display: 'flex', borderBottom: '1px solid rgba(6, 182, 212, 0.2)', background: 'rgba(30, 27, 75, 0.5)' }}>
+          <div className="restaurant-tabs" style={{ display: 'flex', flexWrap: 'wrap', borderBottom: '1px solid rgba(6, 182, 212, 0.2)', background: 'rgba(30, 27, 75, 0.5)' }}>
             {['overview', 'transactions', 'settlement', 'settings', 'passcodes'].map((tab) => (
               <button
                 key={tab}
@@ -525,6 +531,8 @@ export const RestaurantDetailsPage = () => {
                     Manage the POS staff logins (used by Orderin-Only-POS) and the client theme&apos;s passcodes. Values are shown only when you choose to reveal them.
                   </p>
                 </div>
+
+                {accessPending && <p role="status" style={{ color: '#94a3b8', fontSize: '0.875rem' }}>Loading credentials...</p>}
 
                 {accessError && (
                   <div role="alert" style={{ padding: '0.75rem', borderRadius: '0.5rem', color: '#fecaca', background: 'rgba(127,29,29,0.35)', border: '1px solid rgba(248,113,113,0.35)' }}>
@@ -618,8 +626,10 @@ export const RestaurantDetailsPage = () => {
                     return (
                       <div key={role} style={{ padding: '1rem', borderRadius: '0.75rem', background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(168,85,247,0.15)' }}>
                         <p style={{ color: '#f1f5f9', fontWeight: 700 }}>{label}</p>
-                        <p style={{ color: credentials.length > 0 ? '#34d399' : '#fbbf24', fontSize: '0.75rem', margin: '0.35rem 0 0.75rem' }}>
-                          {credentials.length > 0 ? `${credentials.length} passcode${credentials.length === 1 ? '' : 's'} configured` : 'Not configured'}
+                        <p style={{ color: accessPending ? '#94a3b8' : credentials.length > 0 ? '#34d399' : '#fbbf24', fontSize: '0.75rem', margin: '0.35rem 0 0.75rem' }}>
+                          {accessPending
+                            ? 'Loading…'
+                            : credentials.length > 0 ? `${credentials.length} passcode${credentials.length === 1 ? '' : 's'} configured` : 'Not configured'}
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'stretch' }}>
                           <div style={{ display: 'flex', gap: '0.35rem', flex: 1, width: '100%' }}>
@@ -635,8 +645,6 @@ export const RestaurantDetailsPage = () => {
                     );
                   })}
                 </div>
-
-                {accessLoading && <p style={{ color: '#94a3b8', fontSize: '0.875rem' }}>Loading credentials...</p>}
               </div>
             )}
 

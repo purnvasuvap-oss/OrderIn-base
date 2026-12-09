@@ -1198,3 +1198,13 @@ p { line-height: 1.6; color: var(--text-secondary); }
     max-width: 95%;
   }
 }
+
+/* Restaurant page tabs on phones: wrap onto two rows so Settlement, Settings
+   and Passcodes are visible without a hidden sideways swipe. */
+@media (max-width: 768px) {
+  .restaurant-tabs > button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0.85rem 1rem !important;
+  }
+}
