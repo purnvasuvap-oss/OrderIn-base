@@ -173,6 +173,13 @@ describe("diner sign-in", () => {
     expect(fns.dinerSetPassword).not.toHaveBeenCalled();
   });
 
+  it("shows Google's reCAPTCHA notice under Send code (the badge itself is hidden)", () => {
+    render(<DinerAuthDialog auth={{}} phone={PHONE} onDone={() => {}} onCancel={() => {}} startWith="otp-send" />);
+    expect(screen.getByText(/protected by reCAPTCHA/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "https://policies.google.com/privacy");
+    expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "https://policies.google.com/terms");
+  });
+
   it("remembers the last diner's name and number for the next visit", () => {
     localStorage.clear();
     expect(lastDiner()).toBeNull();
