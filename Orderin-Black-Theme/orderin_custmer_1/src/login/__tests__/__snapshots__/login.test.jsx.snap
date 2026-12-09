@@ -71,10 +71,8 @@ exports[`Login > matches the snapshot 1`] = `
       </div>
       <button
         class="login-btn"
-        disabled=""
-        style="background: rgb(204, 204, 204); cursor: not-allowed;"
       >
-        Checking status...
+        Login
       </button>
     </div>
     <div

@@ -9,6 +9,8 @@ const en = {
   "login.closed": "This restaurant is not accepting orders right now. Please try again later.",
   "login.statusError": "Status Error",
   "login.checking": "Checking status...",
+  "login.statusFailed": "We couldn't check if the restaurant is open. Check your connection and try again.",
+  "login.retry": "Try again",
   "login.notAccepting": "Not Accepting Orders",
   "login.loggingIn": "Logging in...",
   "login.login": "Login",

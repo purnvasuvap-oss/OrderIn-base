@@ -84,6 +84,9 @@ const COPIES = [
     ['SplitBill.jsx', 'components/SplitBill.jsx'],
     ['ServiceRequestButton.jsx', 'components/ServiceRequestButton.jsx'],
     ['serviceRequests.js', 'utils/serviceRequests.js'],
+    // Diner login: restaurant open/closed check, with retry (recheck 9 Dec).
+    ['restaurantStatus.js', 'utils/restaurantStatus.js'],
+    ['restaurantStatus.test.js', 'utils/restaurantStatus.test.js'],
     ['dinerFeatures.test.jsx', 'utils/dinerFeatures.test.jsx'],
     // Diner sign-in: OTP first, then password (VITE_DINER_AUTH=otp).
     ['dinerAuth.jsx', 'utils/dinerAuth.jsx'],
