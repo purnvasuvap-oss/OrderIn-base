@@ -536,6 +536,7 @@ export const subscribeTodaysOrders = (onUpdate, dateFilterFn = isOrderFromToday)
                 subtotal: subtotal,
                 tax: tax,
                 totalCost: totalCost,
+                bill: order.bill || null,
                 paymentType: paymentInfo.paymentType,
                 paid: paymentInfo.paidDisplay,
                 paymentStatus: paymentInfo.paymentStatus,
@@ -676,6 +677,7 @@ export const subscribeAllCustomerOrders = (onUpdate) => {
                 subtotal: subtotal,
                 tax: tax,
                 totalCost: totalCost,
+                bill: order.bill || null,
                 paidAmount: paymentInfo.paidAmount,
                 paymentType: paymentInfo.paymentType,
                 paymentStatus: paymentInfo.paymentStatus,
@@ -1031,6 +1033,7 @@ export const fetchDailyTransitOrders = async () => {
           subtotal,
           tax,
           totalCost,
+          bill: order.bill || null,
           paymentInfo,
         });
 
@@ -1049,6 +1052,7 @@ export const fetchDailyTransitOrders = async () => {
           subtotal: subtotal,
           tax: tax,
           totalCost: totalCost || order.totalCost || order.amount || subtotal + tax,
+          bill: order.bill || null,
           paid: paymentInfo.paidDisplay,
           paymentType: paymentInfo.paymentType,
           paymentStatus: paymentInfo.paymentStatus,

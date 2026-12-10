@@ -83,6 +83,11 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/components/OrderPaymentBadge/${name}`),
   })),
+  // Finance: platform charge, GST and round-off as their own lines (full recheck, item 5).
+  ...['BillTaxLines.jsx', 'BillTaxLines.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/BillTaxLines/${name}`),
+  })),
   // Diner features: veg/non-veg marks, table requests, split bill.
   ...[
     ['DietMark.jsx', 'components/DietMark.jsx'],

@@ -24,6 +24,7 @@ import CustomerLoyaltyPanel from "../components/CustomerLoyalty/CustomerLoyaltyP
 import BillingSettings from "../components/BillingSettings/BillingSettings";
 import DiscountSettings from "../components/DiscountSettings/DiscountSettings";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import BillTaxLines from "../components/BillTaxLines/BillTaxLines";
 
 const money = (n) =>
   "₹" + (Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -590,9 +591,7 @@ function App() {
                           <div style={{ fontSize: "12px", color: "#666" }}>
                             Subtotal: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.subtotal)}</span>
                           </div>
-                          <div style={{ fontSize: "12px", color: "#666" }}>
-                            Tax: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.tax)}</span>
-                          </div>
+                          <BillTaxLines order={order} formatCurrency={formatCurrency} />
                           <div style={{ fontSize: "13px", fontWeight: "700", color: "#e74c3c", paddingTop: "4px", borderTop: "1px solid #eee" }}>
                             Total: ₹{formatCurrency(order.totalCost)}
                           </div>
@@ -784,9 +783,7 @@ function App() {
                             <div style={{ fontSize: "12px", color: "#666" }}>
                               Subtotal: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.subtotal)}</span>
                             </div>
-                            <div style={{ fontSize: "12px", color: "#666" }}>
-                              Tax: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.tax)}</span>
-                            </div>
+                            <BillTaxLines order={order} formatCurrency={formatCurrency} />
                             <div style={{ fontSize: "13px", fontWeight: "700", color: "#e74c3c", paddingTop: "4px", borderTop: "1px solid #eee" }}>
                               Total: ₹{formatCurrency(order.totalCost)}
                             </div>
