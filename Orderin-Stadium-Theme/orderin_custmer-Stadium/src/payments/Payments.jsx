@@ -26,24 +26,6 @@ function Payments({ onBackClick }) {
   const navigate = useNavigate();
   const { getPathWithTable } = useTableNumber();
 
-  // "Divide" on the menu screen routes here with this flag set so the
-  // split-the-bill option opens pre-enabled.
-  const [splitEnabled, setSplitEnabled] = useState(() => {
-    try {
-      return localStorage.getItem("orderin_split_payment") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const [splitCount, setSplitCount] = useState(2);
-  useEffect(() => {
-    try {
-      localStorage.removeItem("orderin_split_payment");
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
   // Fallback onBackClick: navigate back and clean up unpaid orders from Firestore
   const handleBackClick = async () => {
     // Step 1: Delete unpaid orders from Firestore BEFORE navigating back
@@ -445,44 +427,6 @@ function Payments({ onBackClick }) {
             <p className="cash-round-note" role="note">{cashRoundingNote(displayedBilling, selectedPayment)}</p>
           )}
           <SplitBill total={displayedBilling.total} paymentMethod={selectedPayment} />
-        </div>
-
-        {/* Split the bill (Divide) */}
-        <div className="split-bill">
-          <label className="split-bill-toggle">
-            <input
-              type="checkbox"
-              checked={splitEnabled}
-              onChange={(e) => setSplitEnabled(e.target.checked)}
-            />
-            <span>Split the bill</span>
-          </label>
-          {splitEnabled && (
-            <div className="split-bill-body">
-              <div className="split-count">
-                <button
-                  type="button"
-                  className="qty-button"
-                  onClick={() => setSplitCount((n) => Math.max(2, n - 1))}
-                  aria-label="Fewer people"
-                >
-                  <Minus size={14} />
-                </button>
-                <span className="qty-value">{splitCount} people</span>
-                <button
-                  type="button"
-                  className="qty-button"
-                  onClick={() => setSplitCount((n) => Math.min(20, n + 1))}
-                  aria-label="More people"
-                >
-                  <Plus size={14} />
-                </button>
-              </div>
-              <p className="split-per-person">
-                ₹{(displayedBilling.total / splitCount).toFixed(2)} <span>per person</span>
-              </p>
-            </div>
-          )}
         </div>
 
         {/* Payment Method */}

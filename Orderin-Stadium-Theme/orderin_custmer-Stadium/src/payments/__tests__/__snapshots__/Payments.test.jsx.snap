@@ -186,20 +186,6 @@ exports[`Payments > matches the snapshot 1`] = `
         </div>
       </div>
       <div
-        class="split-bill"
-      >
-        <label
-          class="split-bill-toggle"
-        >
-          <input
-            type="checkbox"
-          />
-          <span>
-            Split the bill
-          </span>
-        </label>
-      </div>
-      <div
         class="payment-methods"
       >
         <h4
