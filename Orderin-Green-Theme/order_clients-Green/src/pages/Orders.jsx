@@ -549,9 +549,11 @@ function Orders() {
 
         <div className="tb-spacer" />
 
-        <div className="density" role="group" aria-label="Row density">
-          <button className={density === "comfy" ? "on" : ""} aria-pressed={density === "comfy"} onClick={() => setDensity("comfy")}>Comfortable</button>
-          <button className={density === "dense" ? "on" : ""} aria-pressed={density === "dense"} onClick={() => setDensity("dense")}>Compact</button>
+        {/* Row density only applies to the List view. In Board view the buttons
+            are disabled with a tooltip; they used to swallow clicks silently. */}
+        <div className="density" role="group" aria-label="Row density" title={view === "board" ? "Row density applies to List view" : undefined}>
+          <button type="button" disabled={view === "board"} className={density === "comfy" ? "on" : ""} aria-pressed={density === "comfy"} onClick={() => setDensity("comfy")}>Comfortable</button>
+          <button type="button" disabled={view === "board"} className={density === "dense" ? "on" : ""} aria-pressed={density === "dense"} onClick={() => setDensity("dense")}>Compact</button>
         </div>
 
         <select className="sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort orders">

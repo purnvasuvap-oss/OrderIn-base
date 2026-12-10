@@ -127,6 +127,17 @@ describe('Orders', () => {
     expect(screen.getByTestId('manual-order-modal')).toBeInTheDocument();
   });
 
+  it('disables the row-density buttons in Board view instead of swallowing clicks', async () => {
+    const user = userEvent.setup();
+    emitOrders(ORDERS);
+    renderOrders();
+
+    expect(screen.getByRole('button', { name: 'Compact' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: /Board/ }));
+    expect(screen.getByRole('button', { name: 'Compact' })).toBeDisabled();
+    expect(screen.getByRole('group', { name: 'Row density' })).toHaveAttribute('title', 'Row density applies to List view');
+  });
+
   it('opens the all-orders overlay', async () => {
     const user = userEvent.setup();
     emitOrders(ORDERS);

@@ -109,7 +109,9 @@ body,html,#root{height:100%;margin:0}
 .orders-page .all-orders-btn:hover{background:var(--maroon);color:#043927}
 .orders-page .manual-order-btn{height:40px;background:var(--maroon);color:#043927;font-weight:600;font-size:13.5px;padding:0 16px;border-radius:12px;transition:background .15s}
 .orders-page .manual-order-btn:hover{background:var(--maroon-dark);color:#F4F6F4}
-.orders-page.boardmode .density,.orders-page.boardmode .sort{opacity:.45;pointer-events:none}
+.orders-page.boardmode .sort{opacity:.45;pointer-events:none}
+.orders-page.boardmode .density{opacity:.45}
+.orders-page .density button:disabled{cursor:not-allowed}
 
 /* ---- states ---- */
 .orders-page .state-msg{padding:60px 20px;text-align:center;color:var(--ink-3)}

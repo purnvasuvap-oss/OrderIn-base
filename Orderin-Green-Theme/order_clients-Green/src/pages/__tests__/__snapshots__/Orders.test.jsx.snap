@@ -364,12 +364,14 @@ exports[`Orders > matches the snapshot with orders loaded 1`] = `
         <button
           aria-pressed="true"
           class="on"
+          type="button"
         >
           Comfortable
         </button>
         <button
           aria-pressed="false"
           class=""
+          type="button"
         >
           Compact
         </button>
