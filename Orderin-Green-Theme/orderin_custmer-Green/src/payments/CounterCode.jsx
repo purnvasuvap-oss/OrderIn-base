@@ -15,6 +15,8 @@ const idsMatch = (left, right) => String(left) === String(right);
 
 function CounterCode({ onBackClick }) {
   const [counterCode, setCounterCode] = useState(["", "", "", ""]);
+  // Shown under the boxes until the next digit is typed (a toast was gone in 3 s).
+  const [codeError, setCodeError] = useState("");
   const [restoredOrderId, setRestoredOrderId] = useState(null); // For displaying restored order ID
   const [isVerifying, setIsVerifying] = useState(false);
   const isVerifyingRef = React.useRef(false);
@@ -52,6 +54,12 @@ function CounterCode({ onBackClick }) {
     if (input) input.focus();
   };
 
+  // Wrong code: empty the 4 boxes and put the cursor back in the first one.
+  const clearCodeBoxes = () => {
+    setCounterCode(["", "", "", ""]);
+    focusCodeInput(0);
+  };
+
   const fillCodeFromIndex = (index, value) => {
     const digits = value.replace(/\D/g, '').slice(0, 4 - index).split('');
     if (!digits.length) return;
@@ -65,6 +73,7 @@ function CounterCode({ onBackClick }) {
   };
 
   const handleChange = (index, value) => {
+    if (codeError) setCodeError("");
     const digit = value.replace(/\D/g, '').slice(-1);
     const newCode = [...counterCode];
     newCode[index] = digit;
@@ -122,6 +131,7 @@ function CounterCode({ onBackClick }) {
     if (isVerifyingRef.current) return;
     isVerifyingRef.current = true;
     setIsVerifying(true);
+    setCodeError("");
 
     try {
       const user = safeGetUser();
@@ -136,8 +146,8 @@ function CounterCode({ onBackClick }) {
         try {
           await confirmCounterCodeOnServer({ app, rid: APP_RESTAURANT_ID, orderId: orderIdToCheck, code: fullCode });
         } catch (err) {
-          notify(err?.message || "Could not check the code. Please try again.");
-          setCounterCode(["", "", "", ""]);
+          setCodeError(err?.message || "Could not check the code. Please try again.");
+          clearCodeBoxes();
           return;
         }
         sessionStorage.removeItem('pendingOrderId');
@@ -248,8 +258,8 @@ function CounterCode({ onBackClick }) {
         navigate(getPathWithTable('/payment-success'));
       } else {
         console.warn('CounterCode mismatch for order', orderIdToCheck);
-        notify("That code is not right. Please check with the counter and try again.");
-        setCounterCode(["", "", "", ""]);
+        setCodeError("That code is not right. Please check with the counter and try again.");
+        clearCodeBoxes();
       }
     } catch (err) {
       console.error("Error verifying counter code:", err);
@@ -313,6 +323,9 @@ function CounterCode({ onBackClick }) {
               />
             ))}
           </div>
+          {codeError && (
+            <p className="counter-code-error" role="alert">{codeError}</p>
+          )}
 
           <p className="instruction-text">The code is used only to confirm this counter payment.</p>
 
