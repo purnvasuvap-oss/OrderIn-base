@@ -788,7 +788,7 @@ function createOrderService({
         at: t,
       }));
     });
-    return { written };
+    return { written, reason: written ? 'written' : 'already-recorded', fee: bill.platformFee, feeTax: bill.platformFeeTax, method };
   }
 
   return { placeOrder, placeStaffOrder, choosePayment, confirmCounterCode, markOrderPaid, cancelUnpaidOrders, recordPosDues };
