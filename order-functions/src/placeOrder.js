@@ -622,8 +622,9 @@ function createOrderService({
   }
 
   /**
-   * The diner backs out before paying: their unpaid orders (one, or all of
-   * them) are cancelled. The order record is kept, marked Cancelled, for the
+   * The diner backs out before paying: that one unpaid order is cancelled.
+   * The order id is required, so an old app can't cancel the diner's other
+   * orders (for example one at another table). The order record is kept, marked Cancelled, for the
    * restaurant's history; it leaves the diner's list and its code is removed.
    */
   async function cancelUnpaidOrders({ caller, rid, orderId = null }) {
@@ -631,7 +632,7 @@ function createOrderService({
     if (!phone) throw new OrderError('unauthenticated', 'Please log in again.');
     if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
     const only = orderId == null || orderId === '' ? null : String(orderId);
-    if (only != null && (only.includes('/') || only.length > 100)) throw new OrderError('invalid-argument', 'Unknown order.');
+    if (only == null || only.includes('/') || only.length > 100) throw new OrderError('invalid-argument', 'Unknown order.');
 
     const rest = db.collection('Restaurant').doc(rid);
     const customerRef = rest.collection('customers').doc(phone);
@@ -643,7 +644,7 @@ function createOrderService({
       // paid with the tab's bill, and only staff take it off the tab.
       const onTab = (o) => o?.paymentStatus === 'on_tab' || Boolean(o?.sessionId);
       const isTarget = (o) => !onTab(o) && String(o?.paymentStatus || 'unpaid') === 'unpaid' && o?.placedBy === 'server'
-        && (only == null || String(o.id) === only);
+        && String(o.id) === only;
       const targets = pastOrders.filter(isTarget);
       if (!targets.length) return { done: [], kept: [] };
       const orderRefs = targets.map((o) => rest.collection('orders').doc(String(o.id)));

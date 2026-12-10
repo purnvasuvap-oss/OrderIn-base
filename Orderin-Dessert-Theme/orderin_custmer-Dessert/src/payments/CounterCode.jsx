@@ -5,7 +5,7 @@ import { useCart } from "../context/CartContext";
 import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { app, db } from "../firebaseConfig";
-import { serverOrdersEnabled, confirmCounterCodeOnServer } from "../utils/serverOrders";
+import { serverOrdersEnabled, confirmCounterCodeOnServer, currentPendingOrderId } from "../utils/serverOrders";
 import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import "./CounterCode.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -32,28 +32,26 @@ function CounterCode({ onBackClick }) {
     }
   }, []);
 
-  // Fallback onBackClick: navigate back and clean up unpaid orders from Firestore
+  // Back: cancel this one order (after asking) and go back to the cart. Only
+  // the order on this page is cancelled, never the diner's other orders.
   const handleBackClick = async () => {
-    // Step 1: Delete unpaid orders from Firestore BEFORE navigating back
+    const pendingOrderId = currentPendingOrderId() || restoredOrderId || null;
+    if (pendingOrderId && !window.confirm(`Cancel order #${pendingOrderId} and go back to your cart?`)) return;
     try {
       const user = JSON.parse(localStorage.getItem("user"));
-      if (user && user.phone) {
-        // Delete all unpaid orders for this user
-        // This is called when user navigates BACK from Counter Code page
-        await safeDeleteUnpaidOrders(user.phone);
+      if (user && user.phone && pendingOrderId) {
+        await safeDeleteUnpaidOrders(user.phone, pendingOrderId);
       }
     } catch (err) {
       console.error('Error during order cleanup on back navigation:', err);
       // Continue navigation anyway - don't let cleanup errors block back button
     }
 
-    // Step 2: Clear session storage
     sessionStorage.removeItem('pendingOrderId');
     sessionStorage.removeItem('pendingOrderForFirestore');
     localStorage.removeItem('orderin_countercode_orderId');
     localStorage.removeItem('orderin_countercode_paymentMethod');
 
-    // Step 3: Navigate back
     if (onBackClick) {
       onBackClick();
     } else {

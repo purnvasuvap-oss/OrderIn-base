@@ -6,7 +6,6 @@ import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { app, db } from "../firebaseConfig";
 import { serverOrdersEnabled, confirmCounterCodeOnServer } from "../utils/serverOrders";
-import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { safeGetUser } from "../utils/userStorage";
 import "./CounterCode.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -35,32 +34,16 @@ function CounterCode({ onBackClick }) {
     }
   }, []);
 
-  // Fallback onBackClick: navigate back and clean up unpaid orders from Firestore
+  // Back: the order was accepted and the diner picked Cash or Card. Going
+  // back lets them pick another way to pay for the same order; nothing is
+  // cancelled (that took the diner's other unpaid orders too).
   const handleBackClick = async () => {
-    // Step 1: Delete unpaid orders from Firestore BEFORE navigating back
-    try {
-      const user = safeGetUser();
-      if (user && user.phone) {
-        // Delete all unpaid orders for this user
-        // This is called when user navigates BACK from Counter Code page
-        await safeDeleteUnpaidOrders(user.phone);
-      }
-    } catch (err) {
-      console.error('Error during order cleanup on back navigation:', err);
-      // Continue navigation anyway - don't let cleanup errors block back button
-    }
-
-    // Step 2: Clear session storage
-    sessionStorage.removeItem('pendingOrderId');
-    sessionStorage.removeItem('pendingOrderForFirestore');
     localStorage.removeItem('orderin_countercode_orderId');
     localStorage.removeItem('orderin_countercode_paymentMethod');
-
-    // Step 3: Navigate back
     if (onBackClick) {
       onBackClick();
     } else {
-      navigate(getPathWithTable('/cart'));
+      navigate(getPathWithTable('/payments'));
     }
   };
 
@@ -283,7 +266,7 @@ function CounterCode({ onBackClick }) {
         <button
           className="counter-back-icon"
           onClick={handleBackClick}
-          aria-label="Back to cart"
+          aria-label="Back to payment options"
         >
           <ChevronLeft size={22} />
         </button>
@@ -338,7 +321,7 @@ function CounterCode({ onBackClick }) {
               {isVerifying ? "Verifying…" : "Verify Payment"}
             </button>
             <button className="counter-back-button" onClick={handleBackClick}>
-              Back to Cart
+              Change payment method
             </button>
           </div>
         </div>

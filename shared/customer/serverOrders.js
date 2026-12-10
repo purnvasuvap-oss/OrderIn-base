@@ -128,12 +128,28 @@ export async function confirmCounterCodeOnServer({ app, rid, orderId, code }) {
 }
 
 /**
- * The diner backs out before paying: the server cancels their unpaid
- * order(s) (one order, or all of them when orderId is empty).
+ * The order this diner is in the middle of paying for, if any: the counter
+ * code page, the awaiting page or Checkout saved its id.
+ */
+export function currentPendingOrderId() {
+  try {
+    return sessionStorage.getItem("pendingOrderId")
+      || localStorage.getItem("orderin_countercode_orderId")
+      || localStorage.getItem("orderin_awaiting_orderId")
+      || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The diner backs out before paying: the server cancels that one unpaid
+ * order. With no order id nothing is cancelled (the server refuses too).
  */
 export async function cancelUnpaidOrdersOnServer({ app, rid, orderId = null }) {
+  if (!orderId) return [];
   const fn = orderFunction(app, "cancelUnpaidOrders");
-  const res = await fn({ rid, ...(orderId ? { orderId: String(orderId) } : {}) });
+  const res = await fn({ rid, orderId: String(orderId) });
   return Array.isArray(res?.data?.cancelled) ? res.data.cancelled : [];
 }
 

@@ -202,7 +202,10 @@ test('backing out cancels unpaid orders on the server', { skip }, async () => {
   await db.doc(`Restaurant/${RID}/orders/${kept.id}`).update({ paymentStatus: 'paid' });
   const ref = db.doc(`Restaurant/${RID}/customers/${PHONE}`);
   await ref.update({ pastOrders: (await ref.get()).data().pastOrders.map((o) => (o.id === kept.id ? { ...o, paymentStatus: 'unpaid' } : o)) });
-  assert.deepEqual((await service.cancelUnpaidOrders({ caller: diner, rid: RID })).cancelled.includes(kept.id), false);
+  assert.deepEqual((await service.cancelUnpaidOrders({ caller: diner, rid: RID, orderId: kept.id })).cancelled.includes(kept.id), false);
+  // No order id: nothing is cancelled (an old app could otherwise cancel all of them).
+  await assert.rejects(service.cancelUnpaidOrders({ caller: diner, rid: RID }), { code: 'invalid-argument' });
+  await assert.rejects(service.cancelUnpaidOrders({ caller: diner, rid: RID, orderId: '' }), { code: 'invalid-argument' });
 });
 
 test('an order with a payment in progress is never cancelled; a cancelled order cannot be paid at the counter', { skip }, async () => {

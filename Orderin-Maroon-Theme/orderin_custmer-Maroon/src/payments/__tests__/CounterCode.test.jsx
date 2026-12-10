@@ -8,6 +8,8 @@ vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => mockNavigate };
 });
+const mockCancel = vi.fn().mockResolvedValue(undefined);
+vi.mock('../../utils/orderCleanupUtils', () => ({ safeDeleteUnpaidOrders: (...args) => mockCancel(...args) }));
 vi.mock('../../context/CartContext', () => ({
   useCart: () => ({ orderHistory: [{ id: 42 }], markPaymentSuccessful: vi.fn() }),
 }));
@@ -51,12 +53,16 @@ describe('CounterCode', () => {
     expect(first).toHaveValue('5');
   });
 
-  it('navigates back to the cart from the Back button', async () => {
+  it('Back goes to the payment options and cancels nothing', async () => {
     const user = userEvent.setup();
+    localStorage.setItem('user', JSON.stringify({ phone: '+910000000000' }));
+    sessionStorage.setItem('pendingOrderId', 'ORD-7');
+    mockCancel.mockClear();
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: 'Back to Cart' }));
+    await user.click(screen.getByRole('button', { name: 'Change payment method' }));
 
-    expect(mockNavigate).toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/payments/));
+    expect(mockCancel).not.toHaveBeenCalled();
   });
 });

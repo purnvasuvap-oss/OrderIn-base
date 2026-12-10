@@ -10,7 +10,7 @@ vi.mock("firebase/functions", () => ({
   httpsCallableFromURL: vi.fn(),
 }));
 
-const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, confirmCounterCodeOnServer, cancelUnpaidOrdersOnServer, rememberServerOrder, callOrderFunction } = await import("./serverOrders.js");
+const { serverOrdersEnabled, cartToOrderItems, placeOrderOnServer, choosePaymentOnServer, confirmCounterCodeOnServer, cancelUnpaidOrdersOnServer, currentPendingOrderId, rememberServerOrder, callOrderFunction } = await import("./serverOrders.js");
 
 describe("server orders", () => {
   beforeEach(() => { calls.length = 0; sessionStorage.clear(); localStorage.clear(); });
@@ -84,14 +84,22 @@ describe("server orders", () => {
     expect(order.paymentStatus).toBe("paid");
   });
 
-  it("asks the server to cancel unpaid orders (one, or all)", async () => {
+  it("asks the server to cancel one unpaid order, and never all of them", async () => {
     reply = { cancelled: ["ORD-1"] };
     expect(await cancelUnpaidOrdersOnServer({ app: {}, rid: "r1", orderId: "ORD-1" })).toEqual(["ORD-1"]);
-    expect(await cancelUnpaidOrdersOnServer({ app: {}, rid: "r1" })).toEqual(["ORD-1"]);
-    expect(calls).toEqual([
-      { name: "cancelUnpaidOrders", data: { rid: "r1", orderId: "ORD-1" } },
-      { name: "cancelUnpaidOrders", data: { rid: "r1" } },
-    ]);
+    expect(await cancelUnpaidOrdersOnServer({ app: {}, rid: "r1" })).toEqual([]);
+    expect(await cancelUnpaidOrdersOnServer({ app: {}, rid: "r1", orderId: "" })).toEqual([]);
+    expect(calls).toEqual([{ name: "cancelUnpaidOrders", data: { rid: "r1", orderId: "ORD-1" } }]);
+  });
+
+  it("finds the order being paid for", () => {
+    expect(currentPendingOrderId()).toBe(null);
+    localStorage.setItem("orderin_awaiting_orderId", "ORD-3");
+    expect(currentPendingOrderId()).toBe("ORD-3");
+    localStorage.setItem("orderin_countercode_orderId", "ORD-2");
+    expect(currentPendingOrderId()).toBe("ORD-2");
+    sessionStorage.setItem("pendingOrderId", "ORD-1");
+    expect(currentPendingOrderId()).toBe("ORD-1");
   });
 
   it("sends the same request id when a Checkout is retried, and a new one after it succeeds", async () => {

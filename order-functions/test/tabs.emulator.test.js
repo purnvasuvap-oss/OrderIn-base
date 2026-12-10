@@ -177,7 +177,7 @@ test('an on_tab order is saved and cancelUnpaidOrders leaves it', { skip }, asyn
   const { order } = await round(owner, sid, [line('b250')]);
   assert.equal(order.paymentStatus, 'on_tab');
   assert.ok(!order.tabHold);
-  const result = await orders.cancelUnpaidOrders({ caller: owner, rid: RID });
+  const result = await orders.cancelUnpaidOrders({ caller: owner, rid: RID, orderId: order.id });
   assert.ok(!result.cancelled.includes(order.id));
   const saved = await orderDoc(order.id);
   assert.equal(saved.paymentStatus, 'on_tab');

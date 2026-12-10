@@ -5,7 +5,7 @@ import closeIcon from "../assets/icon-close.svg";
 import { useCart } from "../context/CartContext";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db, app } from "../firebaseConfig";
-import { serverOrdersEnabled, placeOrderOnServer, rememberServerOrder } from "../utils/serverOrders";
+import { serverOrdersEnabled, placeOrderOnServer, rememberServerOrder, currentPendingOrderId } from "../utils/serverOrders";
 import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import Loading from "../Loading";
@@ -32,10 +32,10 @@ function Payments({ onBackClick }) {
     // Step 1: Delete unpaid orders from Firestore BEFORE navigating back
     try {
       const user = JSON.parse(localStorage.getItem("user"));
-      if (user && user.phone) {
-        // Delete all unpaid orders for this user
-        // This is called when user navigates BACK from Payments page
-        await safeDeleteUnpaidOrders(user.phone);
+      // Only the order being paid for; with no id nothing is cancelled.
+      const pendingOrderId = currentPendingOrderId();
+      if (user && user.phone && pendingOrderId) {
+        await safeDeleteUnpaidOrders(user.phone, pendingOrderId);
       }
     } catch (err) {
       console.error('Error during order cleanup on back navigation:', err);
