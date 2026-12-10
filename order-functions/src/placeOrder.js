@@ -519,6 +519,8 @@ function createOrderService({
       if (found.order.paymentStatus === 'on_tab') throw new OrderError('failed-precondition', 'This order is on your table tab. Pay for it with the tab\'s bill.');
       if (String(found.order.paymentStatus || 'unpaid') !== 'unpaid') throw new OrderError('failed-precondition', 'This order is already paid.');
       if (String(found.order.status || '') === 'Cancelled') throw new OrderError('failed-precondition', 'This order was cancelled.');
+      // Confirm-first orders are paid for only after staff accept them.
+      if (found.order.awaitingConfirmation === true) throw new OrderError('failed-precondition', 'Waiting for the restaurant to accept your order.');
       const bill = engine.computeBill(found.order.items || [], config, { paymentMethod, source: 'customer' });
       const codeRef = rest.collection('counterCodes').doc(id);
       // The bill changes with the method, so any Razorpay order made for the
