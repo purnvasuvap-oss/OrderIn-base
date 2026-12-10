@@ -253,3 +253,15 @@ test('diner orders are limited per phone and per table; staff orders are not (TO
   await limited.placeOrder(req({ tableNo: '9' }));
   await db.recursiveDelete(db.collection('rateLimits'));
 });
+
+test('the same Checkout sent twice makes one order (clientRequestId)', { skip }, async () => {
+  const first = await service.placeOrder(req({ paymentMethod: 'Cash', items: [{ id: 'dosa', quantity: 1 }], clientRequestId: 'chk-0001-abcd' }));
+  const again = await service.placeOrder(req({ paymentMethod: 'Cash', items: [{ id: 'dosa', quantity: 1 }], clientRequestId: 'chk-0001-abcd' }));
+  assert.equal(again.order.id, first.order.id);
+  const customer = (await db.doc(`Restaurant/${RID}/customers/${PHONE}`).get()).data();
+  assert.equal(customer.pastOrders.filter((o) => o.clientRequestId === 'chk-0001-abcd').length, 1);
+  // A new attempt (new id) is a new order; a malformed id is refused.
+  const other = await service.placeOrder(req({ paymentMethod: 'Cash', items: [{ id: 'dosa', quantity: 1 }], clientRequestId: 'chk-0002-abcd' }));
+  assert.notEqual(other.order.id, first.order.id);
+  await assert.rejects(service.placeOrder(req({ clientRequestId: 'bad id!' })), { code: 'invalid-argument' });
+});

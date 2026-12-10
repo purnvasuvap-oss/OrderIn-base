@@ -38,6 +38,9 @@ const { prepareInvoice, readBillingConfig } = require('./invoice');
 const tabs = require('./tabs');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+const REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,80}$/;
+/** A repeated Checkout with the same clientRequestId within this time returns the first order. */
+const REQUEST_ID_WINDOW_MS = 10 * 60 * 1000;
 const TABLE_RE = /^[A-Za-z0-9 _-]{1,20}$/;
 const MAX_LINES = 60;
 const MAX_QTY = 99;
@@ -117,8 +120,11 @@ function cleanComboLine(it) {
   };
 }
 
-function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, clientCaps, sessionId }, methods) {
+function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, clientCaps, sessionId, clientRequestId }, methods) {
   if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+  // One id per Checkout attempt, so a second tap or a retry gives back the same order.
+  const requestId = clientRequestId == null || clientRequestId === '' ? null : String(clientRequestId);
+  if (requestId != null && !REQUEST_ID_RE.test(requestId)) throw new OrderError('invalid-argument', 'Please try Checkout again.');
   // A round on a table tab (post-paid) has no payment method: the tab is paid at the end.
   const sid = sessionId == null || sessionId === '' ? null : String(sessionId);
   if (sid != null && !/^[A-Za-z0-9_-]{1,100}$/.test(sid)) throw new OrderError('invalid-argument', 'Unknown table tab.');
@@ -145,7 +151,7 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, client
     };
   });
   const caps = Array.isArray(clientCaps) ? CLIENT_CAPS.filter((c) => clientCaps.includes(c)) : [];
-  return { rid, table, lines, caps, sessionId: sid };
+  return { rid, table, lines, caps, sessionId: sid, requestId };
 }
 
 /**
@@ -270,7 +276,7 @@ function createOrderService({
   }
 
   async function createServerOrder({ request, phone, source, customerName = '', staff = null, allowNoMethod = false }) {
-    const { rid, table, lines, caps, sessionId } = cleanRequest({
+    const { rid, table, lines, caps, sessionId, requestId } = cleanRequest({
       ...request, confirmFirst: request.confirmFirst === true || allowNoMethod, sessionId: source === 'customer' ? request.sessionId : null,
     }, engine.PAYMENT_METHODS);
     const onTab = sessionId != null;
@@ -356,6 +362,13 @@ function createOrderService({
       const [counterSnap, customerSnap, sessionSnap] = await Promise.all([
         tx.get(counterRef), tx.get(customerRef), sessionRef ? tx.get(sessionRef) : null,
       ]);
+      const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
+      // The same Checkout sent twice (a double tap, or a retry after a slow
+      // reply): give back the order the first one made.
+      if (requestId && source === 'customer') {
+        const same = pastOrders.find((o) => o && o.clientRequestId === requestId && t - (Number(o.createdAtMs) || 0) < REQUEST_ID_WINDOW_MS);
+        if (same) return { ...same, repeated: true };
+      }
       const seq = (counterSnap.exists ? Number(counterSnap.data().count) || 0 : 0) + 1;
       const id = `ORD-${dateKey}${seq}`;
       const tab = onTab ? tabRound(sessionSnap, phone, bill, dining) : null;
@@ -388,6 +401,7 @@ function createOrderService({
         placedBy: 'server',
         ...(pricedCombos.length ? { comboSavings } : {}),
         ...(confirmFirst ? { awaitingConfirmation: true } : {}),
+        ...(requestId && source === 'customer' ? { clientRequestId: requestId } : {}),
         ...(source === 'staff' ? {
           isManualOrder: true,
           username: customerName,
@@ -395,7 +409,6 @@ function createOrderService({
           placedByStaff: String(staff?.username || staff?.uid || 'staff'),
         } : {}),
       };
-      const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
       tx.set(counterRef, { count: seq, date: iso, lastUpdated: createdAt }, { merge: true });
       tx.set(customerRef, {
         phone,
