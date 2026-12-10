@@ -25,6 +25,10 @@ import BillingSettings from "../components/BillingSettings/BillingSettings";
 import DiscountSettings from "../components/DiscountSettings/DiscountSettings";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import BillTaxLines from "../components/BillTaxLines/BillTaxLines";
+import { showDebugTools } from "../utils/debugTools";
+
+// Debug button only in development, or with ?debug=1 (never by default in production).
+const showDebug = showDebugTools();
 
 const money = (n) =>
   "₹" + (Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -629,18 +633,20 @@ function App() {
                             />
                           </svg>
                           </button>
-                          <button
-                            className="debug-btn"
-                            title="Debug order"
-                            onClick={() => toggleDebug(order.id)}
-                            style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', cursor: 'pointer' }}
-                          >
-                            {debugOpen[order.id] ? 'Hide' : 'Debug'}
-                          </button>
+                          {showDebug && (
+                            <button
+                              className="debug-btn"
+                              title="Debug order"
+                              onClick={() => toggleDebug(order.id)}
+                              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', cursor: 'pointer' }}
+                            >
+                              {debugOpen[order.id] ? 'Hide' : 'Debug'}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
-                    {debugOpen[order.id] && (
+                    {showDebug && debugOpen[order.id] && (
                       <tr key={`${order.id}-debug`}>
                         <td colSpan={8} style={{ background: '#fafafa', padding: 16 }}>
                           <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, maxHeight: 300, overflow: 'auto' }}>
@@ -845,18 +851,20 @@ function App() {
                               />
                             </svg>
                             </button>
-                            <button
-                              className="debug-btn"
-                              title="Debug order"
-                              onClick={() => toggleDebug(order.id)}
-                              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', cursor: 'pointer' }}
-                            >
-                              {debugOpen[order.id] ? 'Hide' : 'Debug'}
-                            </button>
+                            {showDebug && (
+                              <button
+                                className="debug-btn"
+                                title="Debug order"
+                                onClick={() => toggleDebug(order.id)}
+                                style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', cursor: 'pointer' }}
+                              >
+                                {debugOpen[order.id] ? 'Hide' : 'Debug'}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
-                      {debugOpen[order.id] && (
+                      {showDebug && debugOpen[order.id] && (
                         <tr key={`${order.id}-debug`}>
                           <td colSpan={9} style={{ background: '#fafafa', padding: 16 }}>
                             <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, maxHeight: 300, overflow: 'auto' }}>
