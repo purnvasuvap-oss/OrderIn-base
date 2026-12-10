@@ -3,19 +3,26 @@ import { useAppStore } from '../store';
 import { DataTable } from '../components/DataTable';
 import { Badge } from '../components/Badge';
 import { ChevronRight } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { settlementMonthKey } from '../lib/monthKey';
 import { useNavigate } from 'react-router-dom';
 
 export const SettlementsPage = () => {
-  const { settlements } = useAppStore();
+  const { settlements, watchAllSettlements, settlementsLoadedFor } = useAppStore();
   const restaurants = useAppStore((state) => state.restaurants);
   const navigate = useNavigate();
+
+  // Listen to every restaurant's settlement (before, only a detail page did).
+  useEffect(() => {
+    if (restaurants.length) watchAllSettlements();
+  }, [restaurants, watchAllSettlements]);
+  const loading = restaurants.length > 0 && restaurants.some((r) => !settlementsLoadedFor?.[r.id]);
 
   const settlementsWithTotals = useMemo(() => {
     const overdueMs = 30 * 24 * 60 * 60 * 1000;
     return settlements.map((s) => {
       // Get current month key in "Feb 2026" format
-      const currentMonthKey = new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
+      const currentMonthKey = settlementMonthKey();
       const currentMonthData = s.settlements?.[currentMonthKey];
       
       const payments = (currentMonthData && Array.isArray(currentMonthData.paymentHistory)) ? currentMonthData.paymentHistory : [];
@@ -132,6 +139,9 @@ export const SettlementsPage = () => {
         </div>
 
         <div className="card" style={{ animation: 'slideInUp 0.8s ease' }}>
+          {loading && settlementsWithTotals.length === 0 ? (
+            <p role="status" style={{ padding: '1rem', textAlign: 'center', color: '#94a3b8' }}>Loading settlements…</p>
+          ) : (
           <DataTable
             columns={columns}
             data={settlementsWithTotals as unknown as Record<string, unknown>[]}
@@ -141,6 +151,7 @@ export const SettlementsPage = () => {
               }
             }}
           />
+          )}
         </div>
       </div>
     </AppLayout>

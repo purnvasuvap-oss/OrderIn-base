@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { AccessRole, RestaurantAccessCredential, RestaurantStatus } from '../types';
 import { useParams } from 'react-router-dom';
 import { useAppStore } from '../store';
+import { settlementMonthKey } from '../lib/monthKey';
 import { rupees } from '../lib/rupees';
 import { AppLayout } from '../layouts/AppLayout';
 import { StatCard } from '../components/StatCard';
@@ -72,8 +73,20 @@ export const RestaurantDetailsPage = () => {
   const [accessSaving, setAccessSaving] = useState(false);
   const [accessError, setAccessError] = useState<string | null>(null);
 
-  const getCurrentMonthKey = (): string => {
-    return new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
+  const getCurrentMonthKey = (): string => settlementMonthKey();
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [savingPaymentFor, setSavingPaymentFor] = useState<string | null>(null);
+  /** Saves one payment (this month, or a past month), then clears its box; shows the error if it fails. */
+  const savePayment = async (monthKey: string, inputKey: string) => {
+    if (!settlement) return;
+    const amount = parseFloat(paymentInputs[inputKey] || '0');
+    if (Number.isNaN(amount) || amount <= 0) return;
+    setPaymentError(null);
+    setSavingPaymentFor(inputKey);
+    const result = await addPaymentToSettlementById(settlement.restaurantId, amount, monthKey);
+    setSavingPaymentFor(null);
+    if (result.ok) setPaymentInputs((m) => ({ ...m, [inputKey]: '' }));
+    else setPaymentError(result.error);
   };
 
   const restaurant = getRestaurantById(restaurantId!);
@@ -737,7 +750,7 @@ export const RestaurantDetailsPage = () => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <p style={{ fontSize: '0.875rem', color: '#94a3b8' }}>Current Period</p>
-                        {currentMonthData.totalPaid >= currentMonthData.totalAmountDue && (
+                        {currentMonthData.totalAmountDue > 0 && currentMonthData.totalPaid >= currentMonthData.totalAmountDue && (
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.25rem 0.5rem', borderRadius: '0.375rem', background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.4)' }}>
                             <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#22c55e' }}>✓ Completed</span>
                             {currentMonthData.settledDate && (
@@ -749,7 +762,9 @@ export const RestaurantDetailsPage = () => {
                         )}
                       </div>
                       <p style={{ fontSize: '1rem', fontWeight: 700, color: '#f1f5f9' }}>{currentMonthData.period}</p>
-                      <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Days Remaining: {daysRemaining}</p>
+                      {!(currentMonthData.totalAmountDue > 0 && currentMonthData.totalPaid >= currentMonthData.totalAmountDue) && (
+                        <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Days Remaining: {daysRemaining}</p>
+                      )}
                     </div>
                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                       <div style={{ textAlign: 'right' }}>
@@ -803,8 +818,16 @@ export const RestaurantDetailsPage = () => {
                   {(() => {
                     const dueAmount = currentMonthData.totalAmountDue;
                     const totalPaid = currentMonthData.totalPaid;
-                    const isClosed = totalPaid >= dueAmount;
-                    
+                    // Closed only when an amount is set and paid. Due ₹0 means no amount yet.
+                    const isClosed = dueAmount > 0 && totalPaid >= dueAmount;
+                    if (!(dueAmount > 0)) {
+                      return (
+                        <div style={{ marginBottom: '0.75rem', padding: '0.75rem', borderRadius: '0.5rem', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: '#fbbf24', fontWeight: 600 }}>
+                          No amount set for this month yet. Set a default amount in Settings.
+                        </div>
+                      );
+                    }
+
                     if (isClosed) {
                       let closureReason = 'Period closed — Paid in full';
                       if (totalPaid > dueAmount) {
@@ -826,7 +849,7 @@ export const RestaurantDetailsPage = () => {
                     const dueAmount = currentMonthData.totalAmountDue;
                     const totalPaid = currentMonthData.totalPaid;
                     const remaining = Math.max(0, dueAmount - totalPaid);
-                    const isClosed = totalPaid >= dueAmount;
+                    const isClosed = !(dueAmount > 0) || totalPaid >= dueAmount;
                     
                     // If period is closed, don't show this section at all
                     if (isClosed) {
@@ -842,20 +865,19 @@ export const RestaurantDetailsPage = () => {
                           onChange={(e) => setPaymentInputs((m) => ({ ...m, [settlement.restaurantId]: e.target.value }))}
                           style={{ flex: 1, padding: '0.6rem', borderRadius: '0.5rem', border: '1px solid rgba(6,182,212,0.2)', background: 'transparent', color: '#f1f5f9' }}
                         />
-                        <button onClick={() => {
-                          const raw = paymentInputs[settlement.restaurantId];
-                          const amount = parseFloat(raw || '0');
-                          if (!isNaN(amount) && amount > 0) {
-                            addPaymentToSettlementById(settlement.restaurantId, amount);
-                            setPaymentInputs((m) => ({ ...m, [settlement.restaurantId]: '' }));
-                          }
-                        }} style={{ padding: '0.6rem 1rem', borderRadius: '0.5rem', background: 'linear-gradient(135deg,#10b981,#06b6d4)', color: 'white', fontWeight: 700, display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        <button disabled={savingPaymentFor !== null} onClick={() => { void savePayment(getCurrentMonthKey(), settlement.restaurantId); }} style={{ padding: '0.6rem 1rem', borderRadius: '0.5rem', background: 'linear-gradient(135deg,#10b981,#06b6d4)', color: 'white', fontWeight: 700, display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                           <Plus size={16} />
-                          Add
+                          {savingPaymentFor === settlement.restaurantId ? 'Saving…' : 'Add'}
                         </button>
                       </div>
                     );
                   })()}
+
+                  {paymentError && (
+                    <div role="alert" style={{ marginBottom: '0.75rem', padding: '0.6rem 0.75rem', borderRadius: '0.5rem', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5' }}>
+                      {paymentError}
+                    </div>
+                  )}
 
                   {/* Payment History */}
                   {(() => {
@@ -933,6 +955,26 @@ export const RestaurantDetailsPage = () => {
                             <Badge variant={period.status === 'Paid' ? 'success' : period.status === 'Processing' ? 'warning' : 'error'}>
                               {period.status}
                             </Badge>
+                            {pending > 0 && period.status !== 'Paid' && (
+                              <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '0.5rem' }}>
+                                <input
+                                  type="number"
+                                  aria-label={`Add payment for ${period.period}`}
+                                  placeholder={`Add payment (₹${rupees(pending)} pending)`}
+                                  value={paymentInputs[`past_${period.period}`] || ''}
+                                  onChange={(e) => setPaymentInputs((m) => ({ ...m, [`past_${period.period}`]: e.target.value }))}
+                                  style={{ flex: 1, padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid rgba(6,182,212,0.2)', background: 'transparent', color: '#f1f5f9' }}
+                                />
+                                <button
+                                  type="button"
+                                  disabled={savingPaymentFor !== null}
+                                  onClick={() => { void savePayment(period.period, `past_${period.period}`); }}
+                                  style={{ padding: '0.5rem 0.9rem', borderRadius: '0.5rem', background: 'linear-gradient(135deg,#10b981,#06b6d4)', color: 'white', fontWeight: 700 }}
+                                >
+                                  {savingPaymentFor === `past_${period.period}` ? 'Saving…' : 'Add payment'}
+                                </button>
+                              </div>
+                            )}
                           </div>
                         );
                       })}

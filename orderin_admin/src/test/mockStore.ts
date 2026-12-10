@@ -10,6 +10,8 @@ export const buildStoreState = (overrides: Record<string, unknown> = {}) => ({
   restaurants: [] as Restaurant[],
   transactions: [] as Transaction[],
   settlements: [] as Settlement[],
+  settlementsLoadedFor: {} as Record<string, boolean>,
+  watchAllSettlements: vi.fn(),
   selectedDateRange: null,
   searchQuery: '',
   showStaticRestaurantInfo: false,

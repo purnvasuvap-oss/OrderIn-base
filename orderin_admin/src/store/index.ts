@@ -4,6 +4,7 @@ import { db, app } from '../config/firebase';
 import { platformEarnings } from '../lib/platformEarnings';
 import { adminFirebaseAuthEnabled, listCredentials, setCredential, deleteCredential } from '../lib/adminAuth';
 import { selectOnlineTransactions } from './selectors';
+import { settlementMonthKey } from '../lib/monthKey';
 import { collection, getDocs, query, limit as fbLimit, doc, setDoc, updateDoc, getDoc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
 
@@ -139,7 +140,12 @@ interface AppState {
   setDefaultSettlementAmount: (restaurantId: string, amount: number) => void;
   getDefaultSettlementAmount: (restaurantId: string) => number;
   setSettlementAmountDue: (restaurantId: string, amount: number) => void;
-  addPaymentToSettlementById: (settlementId: string, amount: number) => void;
+  /** Adds a payment to one month (default: this month). Saved first; the screen changes only once it is saved. */
+  addPaymentToSettlementById: (settlementId: string, amount: number, monthKey?: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Settlements page: listen to every restaurant's settlement document. */
+  watchAllSettlements: () => void;
+  /** Restaurants whose settlement document has been read at least once. */
+  settlementsLoadedFor: Record<string, boolean>;
   ensureMonthlySettlement: (restaurantId: string) => void;
   setRestaurantStatus: (restaurantId: string, status: 'Active' | 'Inactive' | 'Suspended' | 'Off', source?: 'manual' | 'system', reason?: string | null) => void;
   createNextSettlementIfNeeded: (restaurantId: string) => void;
@@ -265,7 +271,52 @@ const toOptionalIsoString = (value: unknown): string | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 };
 
-const getCurrentMonthKey = (): string => new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
+export { settlementMonthKey };
+const getCurrentMonthKey = (): string => settlementMonthKey();
+
+/**
+ * One manual payment on one settlement month: the new month record and the
+ * Firestore update for it. Never contains undefined (Firestore refuses it).
+ */
+export const buildSettlementPayment = (
+  settlement: Pick<Settlement, 'settlementId' | 'settlements' | 'currentOverpayment'>,
+  monthKey: string,
+  amount: number,
+  now: number = Date.now(),
+): { error: string } | { period: SettlementPeriod; currentOverpayment: number; update: Record<string, unknown>; paidInFull: boolean } => {
+  const month = settlement.settlements?.[monthKey];
+  if (!month) return { error: `There is no settlement for ${monthKey}.` };
+  if (!(amount > 0)) return { error: 'Enter an amount above ₹0.' };
+  const dueAmount = Number(month.totalAmountDue) || 0;
+  const currentPaid = Number(month.totalPaid) || 0;
+  if (dueAmount > 0 && currentPaid >= dueAmount) return { error: `${monthKey} is already paid in full.` };
+
+  const payment: PaymentEntry = { id: `pay_${settlement.settlementId}_${now}`, amount, date: now, timestamp: now, isAutoPayment: false };
+  const history = Array.from(new Map([...(month.paymentHistory || []), payment]
+    .filter((p) => p && p.amount && p.amount > 0)
+    .map((p) => [p.id, p])).values());
+  const totalPaid = currentPaid + amount;
+  const status: SettlementStatus = dueAmount > 0 && totalPaid >= dueAmount ? 'Paid' : 'Processing';
+  const overpaymentAmount = dueAmount > 0 && totalPaid > dueAmount ? totalPaid - dueAmount : 0;
+  const currentOverpayment = (settlement.currentOverpayment || 0) + overpaymentAmount;
+  const settledDate = status === 'Paid' ? (typeof month.settledDate === 'number' ? month.settledDate : now) : null;
+  const installments = (month.installments || 0) + 1;
+
+  const period: SettlementPeriod = { ...month, paymentHistory: history, totalPaid, status, installments, overpaymentAmount };
+  if (settledDate != null) period.settledDate = settledDate;
+  const key = `settlements.${monthKey}`;
+  const update: Record<string, unknown> = {
+    currentOverpayment,
+    [`${key}.paymentHistory`]: history,
+    [`${key}.totalPaid`]: totalPaid,
+    [`${key}.status`]: status,
+    [`${key}.overpaymentAmount`]: overpaymentAmount,
+    [`${key}.installments`]: installments,
+    lastUpdated: now,
+  };
+  if (settledDate != null) update[`${key}.settledDate`] = settledDate;
+  return { period, currentOverpayment, update, paidInFull: status === 'Paid' };
+};
 
 const getTimestampFromUnknown = (date: unknown, timestamp: unknown): number => {
   if (typeof timestamp === 'number') return timestamp;
@@ -590,6 +641,9 @@ export const useAppStore = create<AppState>((set, get) => {
     try {
       const settRef = doc(db, 'Restaurant', restaurantId, 'Settlement', 'settlement');
       const unsub = onSnapshot(settRef, async (snap) => {
+        if (!get().settlementsLoadedFor[restaurantId]) {
+          set((st) => ({ settlementsLoadedFor: { ...st.settlementsLoadedFor, [restaurantId]: true } }));
+        }
         if (!snap.exists()) return;
         const data = snap.data() as FirebaseSettlementData;
         // reuse existing normalization logic by calling internal handler
@@ -672,6 +726,7 @@ export const useAppStore = create<AppState>((set, get) => {
   restaurants: [],
   transactions: [],
   settlements: [],
+  settlementsLoadedFor: {},
   selectedDateRange: null,
   searchQuery: '',
   showStaticRestaurantInfo: false,
@@ -703,7 +758,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const startDate = isFirstTime ? Date.now() : settlement.defaultSettlementStartDate; // Never change after first set
       
       // Get current month key in "Feb 2026" format
-      const currentMonthKey = new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
+      const currentMonthKey = settlementMonthKey();
       
       const now = Date.now();
 
@@ -891,136 +946,48 @@ export const useAppStore = create<AppState>((set, get) => {
     }));
   },
 
-  addPaymentToSettlementById: (settlementId: string, amount: number) => {
-    set((state) => {
-      // Find settlement by restaurantId (settlementId is actually restaurantId in this new model)
-      const settlementIndex = state.settlements.findIndex((s) => s.restaurantId === settlementId);
-      if (settlementIndex === -1) return { settlements: state.settlements };
+  addPaymentToSettlementById: async (settlementId: string, amount: number, monthKey?: string) => {
+    const settlement = get().settlements.find((x) => x.restaurantId === settlementId);
+    if (!settlement) return { ok: false as const, error: 'Settlement not loaded yet. Please try again.' };
+    const key = monthKey || getCurrentMonthKey();
+    const built = buildSettlementPayment(settlement, key, amount);
+    if ('error' in built) return { ok: false as const, error: built.error };
 
-      const settlement = state.settlements[settlementIndex];
-      
-      // Get current month key
-      const currentMonthKey = new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
-      const currentMonthData = settlement.settlements?.[currentMonthKey];
-      
-      if (!currentMonthData) {
-        console.warn('[Store] addPaymentToSettlementById: no settlement for current month', { restaurantId: settlement.restaurantId, month: currentMonthKey });
-        return { settlements: state.settlements };
-      }
+    // Save first. The screen only shows the payment once Firestore has it,
+    // so a refused write can't leave a payment that vanishes on reload.
+    try {
+      const settRef = doc(db, 'Restaurant', settlement.restaurantId, 'Settlement', 'settlement');
+      await updateDoc(settRef, built.update);
+    } catch (err) {
+      console.error('Failed to save payment to Firebase:', err);
+      return { ok: false as const, error: 'The payment was not saved. Please check the connection and try again.' };
+    }
 
-      const dueAmount = currentMonthData.totalAmountDue ?? 0;
-      const currentPaid = currentMonthData.totalPaid ?? 0;
-
-      // If period already fully paid, reject additional payments
-      if (currentPaid >= dueAmount) {
-        console.warn('[Store] addPaymentToSettlementById: current period already fully paid, rejecting additional payment', { restaurantId: settlement.restaurantId, month: currentMonthKey, dueAmount, currentPaid });
-        return { settlements: state.settlements };
-      }
-
-      // Guard against zero/negative payments at store level
-      if (!amount || amount <= 0) {
-        console.warn('[Store] addPaymentToSettlementById: ignoring zero or negative payment', { restaurantId: settlement.restaurantId, amount });
-        return { settlements: state.settlements };
-      }
-
-      // Create new payment entry
-      const newPayment: PaymentEntry = {
-        id: `pay_${settlement.settlementId}_${Date.now()}`,
-        amount: amount,
-        date: Date.now(),
-        timestamp: Date.now(),
-        isAutoPayment: false,
-      };
-
-      // Ensure paymentHistory is an array
-      const currentPaymentHistory = currentMonthData.paymentHistory || [];
-
-      // Calculate new totals
-      const updatedPaymentHistory = [...currentPaymentHistory, newPayment].filter((p) => p.amount && p.amount > 0);
-      // Deduplicate payment history by id to avoid accidental duplicates
-      const dedupeById = (arr: PaymentEntry[]) => Array.from(new Map(arr.map((p) => [p.id, p])).values());
-      const dedupedPaymentHistory = dedupeById(updatedPaymentHistory);
-      const newTotalPaid = currentPaid + amount;
-      
-      // Status: Paid if totalPaid >= due, else Processing or Pending
-      const newStatus = newTotalPaid >= dueAmount ? 'Paid' : newTotalPaid > 0 ? 'Processing' : 'Pending';
-      
-      // Calculate overpayment if total paid exceeds amount due
-      const overpaymentAmount = newTotalPaid > dueAmount ? newTotalPaid - dueAmount : 0;
-      // Update global overpayment: add new overpayment to existing global overpayment
-      const newGlobalOverpayment = (settlement.currentOverpayment || 0) + overpaymentAmount;
-      
-      // Record settlementDate when period becomes fully paid
-      const settledDate = newStatus === 'Paid' && currentPaid < dueAmount ? Date.now() : currentMonthData.settledDate;
-
-      const updatedSettlement: Settlement = {
-        ...settlement,
-        currentOverpayment: newGlobalOverpayment, // Update global overpayment
-        settlements: {
-          ...settlement.settlements,
-          [currentMonthKey]: {
-            ...currentMonthData,
-            paymentHistory: dedupedPaymentHistory,
-            totalPaid: newTotalPaid,
-            status: newStatus,
-            installments: (currentMonthData.installments || 0) + 1,
-            settledDate: settledDate,
-            overpaymentAmount: overpaymentAmount, // Store overpayment for historical tracking in this month
-          },
-        },
+    set((state) => ({
+      settlements: state.settlements.map((x) => (x.restaurantId !== settlementId ? x : {
+        ...x,
+        currentOverpayment: built.currentOverpayment,
+        settlements: { ...x.settlements, [key]: built.period },
         lastUpdated: Date.now(),
-      };
+      })),
+    }));
 
-      console.log('[Store] addPaymentToSettlementById: payment processed', {
-        restaurantId: settlement.restaurantId,
-        month: currentMonthKey,
-        incomingAmount: amount,
-        previousPaid: currentPaid,
-        newTotalPaid,
-        dueAmount,
-        newStatus,
-        overpaymentAmount,
-        newGlobalOverpayment,
-      });
-
-      // Save to Firebase
-      (async () => {
-          try {
-          const settRef = doc(db, 'Restaurant', settlement.restaurantId, 'Settlement', 'settlement');
-          console.log('[Firebase] addPaymentToSettlementById: writing payment', { restaurantId: settlement.restaurantId, month: currentMonthKey, newPayment, path: settRef.path });
-          // Update the entire paymentHistory array to ensure all payments are preserved
-          await updateDoc(settRef, {
-            currentOverpayment: newGlobalOverpayment, // Update global overpayment
-            [`settlements.${currentMonthKey}.paymentHistory`]: dedupedPaymentHistory,
-            [`settlements.${currentMonthKey}.totalPaid`]: newTotalPaid,
-            [`settlements.${currentMonthKey}.status`]: newStatus,
-            [`settlements.${currentMonthKey}.overpaymentAmount`]: overpaymentAmount,
-            [`settlements.${currentMonthKey}.installments`]: (currentMonthData.installments || 0) + 1,
-            [`settlements.${currentMonthKey}.settledDate`]: settledDate,
-            lastUpdated: Date.now(),
-          });
-
-          console.log('[Firebase] addPaymentToSettlementById: write complete', { restaurantId: settlement.restaurantId, month: currentMonthKey, newTotalPaid });
-          if (newStatus === 'Paid') {
-            const restaurantRef = doc(db, 'Restaurant', settlement.restaurantId);
-            const restaurantSnap = await getDoc(restaurantRef);
-            const restaurantData = restaurantSnap.exists() ? restaurantSnap.data() as FirebaseRestaurantData : null;
-            if (
-              (restaurantData?.status === 'Inactive' || restaurantData?.status === 'Off') &&
-              canSystemManageSettlementStatus(restaurantData)
-            ) {
-              get().setRestaurantStatus(settlement.restaurantId, 'Active', 'system', 'settlement_paid');
-            }
-          }
-        } catch (err) {
-          console.error('Failed to save payment to Firebase:', err);
+    if (built.paidInFull) {
+      try {
+        const restaurantSnap = await getDoc(doc(db, 'Restaurant', settlement.restaurantId));
+        const restaurantData = restaurantSnap.exists() ? restaurantSnap.data() as FirebaseRestaurantData : null;
+        if ((restaurantData?.status === 'Inactive' || restaurantData?.status === 'Off') && canSystemManageSettlementStatus(restaurantData)) {
+          get().setRestaurantStatus(settlement.restaurantId, 'Active', 'system', 'settlement_paid');
         }
-      })();
+      } catch (err) {
+        console.error('[Store] addPaymentToSettlementById: restaurant status check failed', err);
+      }
+    }
+    return { ok: true as const };
+  },
 
-      return {
-        settlements: state.settlements.map((s, i) => (i === settlementIndex ? updatedSettlement : s)),
-      };
-    });
+  watchAllSettlements: () => {
+    get().restaurants.forEach((r) => ensureSnapshotFor(r.id));
   },
 
   ensureMonthlySettlement: (restaurantId: string) => {
@@ -1864,6 +1831,7 @@ export const useAppStore = create<AppState>((set, get) => {
       restaurants: [],
       transactions: [],
       settlements: [],
+      settlementsLoadedFor: {},
       selectedDateRange: null,
       searchQuery: '',
       showStaticRestaurantInfo: false,
