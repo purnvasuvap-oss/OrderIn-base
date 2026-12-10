@@ -22,6 +22,11 @@ describe('RotBadge', () => {
     expect(screen.getByText('Critical · 90%')).toBeInTheDocument();
   });
 
+  it('says Expired instead of a percentage over 100', () => {
+    render(<RotBadge rotIndex={{ score: 11924.4, daysElapsed: 119.2, shelfLifeDays: 1 }} rotBand="Red" />);
+    expect(screen.getByText('Critical · Expired')).toBeInTheDocument();
+  });
+
   it('matches the snapshot', () => {
     const { asFragment } = render(
       <RotBadge rotIndex={{ score: 60, daysElapsed: 6, shelfLifeDays: 10 }} rotBand="Amber" />,

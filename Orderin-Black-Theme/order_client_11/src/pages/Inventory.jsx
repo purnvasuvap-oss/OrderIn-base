@@ -6,7 +6,7 @@ import routes from "../routes";
 import { useNotification } from "../hooks/useNotification";
 import { db } from "../firebase";
 import { collection, getDocs, doc, setDoc, updateDoc, arrayUnion, Timestamp } from "firebase/firestore";
-import { withRotIndex, ROT_BANDS } from "../utils/rotIndex";
+import { withRotIndex, ROT_BANDS, rotUsageLabel } from "../utils/rotIndex";
 import RotBadge from "../components/RotIndex/RotBadge";
 import IllusionPricingModal from "../components/RotIndex/IllusionPricingModal";
 import InventoryItemManager from "../components/InventoryManager/InventoryItemManager";
@@ -734,13 +734,13 @@ function App() {
         <div className="Inventory-redzone-banner">
           <div className="Inventory-redzone-title">
             <Flame size={16} color="#dc2626" />
-            <span>{redZoneItems.length} item(s) about to spoil — clear stock before it's wasted</span>
+            <span>Freshness: {redZoneItems.length} item(s) expired or about to expire — clear stock before it's wasted</span>
           </div>
           <div className="Inventory-redzone-list">
             {redZoneItems.map((item) => (
               <div key={item.id} className="Inventory-redzone-chip">
-                <span>{item.name} · {item.rotIndex.score}% used</span>
-                <button onClick={() => handleActivateIllusionPricing(item)}>Activate Illusion Pricing</button>
+                <span>{item.name} · {rotUsageLabel(item.rotIndex)}</span>
+                <button onClick={() => handleActivateIllusionPricing(item)}>Start a flash discount</button>
               </div>
             ))}
           </div>
