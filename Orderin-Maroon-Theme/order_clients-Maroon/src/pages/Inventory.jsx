@@ -28,6 +28,7 @@ import {
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
 import { formatStock, roundStock, stockNumber, stockUnit } from "../utils/stockQuantity";
+import { inventoryActionMessage } from "../utils/inventoryActivity";
 
 const isItemActive = (item) => !item.itemStatus || item.itemStatus === "active";
 
@@ -156,7 +157,7 @@ function App() {
           if (item.actions && Array.isArray(item.actions)) {
             item.actions.forEach(action => {
               allActions.push({
-                message: `${item.name} of ${item.itemCategory} is ${action.type}d ${action.quantity} ${item.unit} at ${item.locationOfStorage}`,
+                message: inventoryActionMessage(item, action.type, action.quantity),
                 timestamp: action.timestamp.toDate().toLocaleString('en-GB', {
                   day: '2-digit', month: '2-digit', year: 'numeric',
                   hour: '2-digit', minute: '2-digit', hour12: true
@@ -351,7 +352,7 @@ function App() {
       if (item.actions && Array.isArray(item.actions)) {
         item.actions.forEach(action => {
           allActions.push({
-            message: `${item.name} of ${item.itemCategory} is ${action.type}d ${action.quantity} ${item.unit} at ${item.locationOfStorage}`,
+            message: inventoryActionMessage(item, action.type, action.quantity),
             timestamp: action.timestamp.toDate().toLocaleString('en-GB', {
               day: '2-digit', month: '2-digit', year: 'numeric',
               hour: '2-digit', minute: '2-digit', hour12: true

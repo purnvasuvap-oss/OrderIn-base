@@ -25,6 +25,7 @@ import {
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
 import { formatStock, roundStock, stockNumber, stockUnit } from "../utils/stockQuantity";
+import { inventoryActionMessage } from "../utils/inventoryActivity";
 
 const NEW_OPTION_VALUE = "__new__";
 const isItemActive = (item) => !item.itemStatus || item.itemStatus === "active";
@@ -162,10 +163,8 @@ function App() {
     }
   };
 
-  const ACTION_LABELS = { add: "added to", take: "taken from" };
-
   const buildActivityFromAction = (item, action) => ({
-    message: `${item.name} of ${item.itemCategory} is ${ACTION_LABELS[action.type] || action.type} ${action.quantity} ${item.unit} at ${item.locationOfStorage}`,
+    message: inventoryActionMessage(item, action.type, action.quantity),
     timestamp: action.timestamp.toDate().toLocaleString("en-GB", {
       day: "2-digit",
       month: "2-digit",
@@ -513,7 +512,7 @@ function App() {
           ...rotFields,
         });
         logActivity(
-          `${itemName} of ${existingItem.itemCategory} is ${ACTION_LABELS[selectedAction]} ${qty} ${existingItem.unit} at ${existingItem.locationOfStorage}`
+          inventoryActionMessage({ ...existingItem, name: itemName }, selectedAction, qty)
         );
 
         if (selectedAction === "take") {
