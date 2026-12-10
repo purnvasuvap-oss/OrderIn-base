@@ -1,3 +1,4 @@
+import { getDocs } from 'firebase/firestore';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -73,5 +74,23 @@ describe('NotificationPage', () => {
     await user.click(screen.getByRole('button', { name: /Feedback/ }));
 
     expect(await screen.findByText('No feedbacks available')).toBeInTheDocument();
+  });
+
+  it('shows the date a createdAt-only review was left, and "No rating" for 0 stars', async () => {
+    const reviews = [
+      { stars: 4, text: 'Lovely food', createdAt: '2026-11-28T09:15:00.000Z' },
+      { stars: 0, text: 'No stars here' },
+    ];
+    const customerDoc = { id: 'cust1', data: () => ({ names: ['Asha'], feedback: reviews }) };
+    vi.mocked(getDocs).mockResolvedValueOnce({ docs: [customerDoc], forEach: (fn) => [customerDoc].forEach(fn), size: 1, empty: false });
+    const user = userEvent.setup();
+    render(<NotificationPage />);
+
+    await user.click(screen.getByRole('button', { name: /Feedback/ }));
+
+    expect(await screen.findByText('Lovely food')).toBeInTheDocument();
+    expect(screen.getByText(/Nov 28, 2026/)).toBeInTheDocument();
+    expect(screen.getByText('Date not recorded')).toBeInTheDocument();
+    expect(screen.getByText('No rating')).toBeInTheDocument();
   });
 });
