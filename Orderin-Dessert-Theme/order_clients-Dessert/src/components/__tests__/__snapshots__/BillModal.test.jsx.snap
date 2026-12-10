@@ -143,7 +143,7 @@ exports[`BillModal > matches the snapshot when open 1`] = `
             01/02/2026 17:30:00
           </div>
           <div>
-            Transaction ID: TX-777
+            Transaction ID: UPI-ORD-9
           </div>
           <div>
             Order ID: ORD-9

@@ -74,6 +74,11 @@ const COPIES = [
     source: 'shared/ui/notify.js',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/notify.js`),
   },
+  // Bill "Transaction ID": from server data, the same on every device (full recheck item 24).
+  ...['transactionId.js', 'transactionId.test.js'].map((name) => ({
+    source: `shared/ui/${name}`,
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/${name}`),
+  })),
   ...['stockQuantity.js', 'stockQuantity.test.js', 'kot.js', 'kot.test.js', 'counterCodes.js', 'counterCodes.test.js', 'paymentInfo.js', 'paymentInfo.test.js', 'orderSource.js', 'orderSource.test.js', 'rotIndex.js', 'rotIndex.test.js', 'feedbackTime.js', 'feedbackTime.test.js', 'dashboardSales.js', 'dashboardSales.test.js', 'debugTools.js', 'debugTools.test.js', 'pendingWrites.js', 'pendingWrites.test.js'].map((name) => ({
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),

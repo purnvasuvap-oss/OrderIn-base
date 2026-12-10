@@ -14,6 +14,7 @@ import WhatsAppBillPrompt from "./components/WhatsAppBill/WhatsAppBillPrompt";
 import notify from "./utils/notify";
 import InvoiceHeader from "./components/Invoice/InvoiceHeader";
 import useAppBranding from "./brand/useAppBranding";
+import { transactionIdFor } from "./utils/transactionId";
 
 function Bill() {
   const brand = useAppBranding(); // name on the bill (TODO F9)
@@ -93,37 +94,9 @@ function Bill() {
   // Orders placed since the billing engine store their exact bill lines.
   const billLines = Array.isArray(order.bill?.lines) ? order.bill.lines.filter((l) => l.code !== 'total') : null;
 
-  // Transaction ID: persist a unique transaction id per order in localStorage map so it's stable forever
-  const getOrCreateTransactionId = (orderId, method) => {
-    try {
-      const key = 'orderin_txns';
-      const raw = localStorage.getItem(key);
-      const map = raw ? JSON.parse(raw) : {};
-      if (map && map[orderId]) return map[orderId];
-      // create new id - prefer crypto.randomUUID when available
-      const prefix = (method || 'TX').toString().toUpperCase().replace(/\s+/g, '')
-        .replace(/[^A-Z0-9]/g, '') || 'TX';
-      let uid = null;
-      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-        uid = crypto.randomUUID();
-      } else {
-        uid = Date.now().toString(36) + Math.floor(Math.random() * 900000 + 100000).toString(36);
-      }
-      const txn = `${prefix}-${uid}`;
-      map[orderId] = txn;
-      try {
-        localStorage.setItem(key, JSON.stringify(map));
-      } catch (e) {
-        console.warn('Could not persist transaction map', e);
-      }
-      return txn;
-    } catch (e) {
-      console.warn('getOrCreateTransactionId failed', e);
-      return `${(paymentMethod||'TX').toUpperCase().replace(/\s+/g,'')}-${Date.now()}`;
-    }
-  };
-
-  const transactionId = order.transactionId || getOrCreateTransactionId(id, paymentMethod);
+  // Transaction ID from server data (payment id, invoice number, or METHOD-<order id>),
+  // so another device, a cleared browser or a reprint shows the same ID.
+  const transactionId = transactionIdFor({ ...order, id }, paymentMethod);
 
   const handleBackClick = () => {
     navigate(getPathWithTable('/menu'));
