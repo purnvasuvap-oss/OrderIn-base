@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import routes from "../routes";
+import { ArrowLeft } from "lucide-react";
 import "./Orders.css";
 import {
   updateOrderStatus,
@@ -474,7 +475,9 @@ function Orders() {
           <div className="page-sub">{pageSub}</div>
         </div>
         <button className="back-btn" onClick={() => navigate(routes.dashboard)}>
-          ← Back to Dashboard
+          {/* An icon, not "←": the Stadium font draws that arrow as a dash. */}
+          <ArrowLeft size={16} aria-hidden="true" style={{ verticalAlign: "-3px", marginRight: 6 }} />
+          Back to Dashboard
         </button>
       </div>
 

@@ -142,7 +142,7 @@ describe('Orders', () => {
     emitOrders(ORDERS);
     renderOrders();
 
-    await user.click(screen.getByRole('button', { name: '← Back to Dashboard' }));
+    await user.click(screen.getByRole('button', { name: 'Back to Dashboard' }));
 
     expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
   });
