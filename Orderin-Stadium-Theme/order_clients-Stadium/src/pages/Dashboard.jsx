@@ -6,9 +6,8 @@ import CustomersIcon from "./landingpage/customers.svg";
 import TablesIcon from "./landingpage/tables_occupied.svg";
 import MenuIcon from "./landingpage/menu.svg";
 import FinanceIcon from "./landingpage/finance.svg";
-import OrdersIcon from "./landingpage/orders.svg";
 import InventoryIcon from "./landingpage/inventory.svg";
-import { Bell, LogOut, Calendar, Plus, Package } from "lucide-react";
+import { Bell, LogOut, Calendar, Plus, Package, ClipboardList } from "lucide-react";
 
 import { subscribeAllCustomerOrders } from "../services/orderService";
 import { calculateTodaysRevenue, formatCurrency } from "../utils/financeUtils";
@@ -192,7 +191,7 @@ const Dashboard = () => {
         <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card orders-module" onClick={goTo("/orders")}>
           <div className="module-top">
             <div className="module-icon-circle orders-bg">
-              <img src={OrdersIcon} alt="" />
+              <ClipboardList size={34} strokeWidth={2} aria-hidden="true" />
             </div>
 
             <div>
