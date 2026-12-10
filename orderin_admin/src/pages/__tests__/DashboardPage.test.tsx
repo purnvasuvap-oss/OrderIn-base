@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { DashboardPage } from '../DashboardPage';
 import { useAppStore } from '../../store';
 import { applyStoreMock, buildStoreState, makeRestaurant, makeTransaction } from '../../test/mockStore';
@@ -50,24 +51,55 @@ describe('DashboardPage', () => {
     expect(screen.getAllByText('0').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('aggregates only online transactions into the stat cards', () => {
+  it('counts paid orders in every channel, and the chips narrow it down', async () => {
+    const user = userEvent.setup();
     applyStoreMock(
       useAppStore,
       buildStoreState({
-        restaurants: [makeRestaurant({ id: 'r1' }), makeRestaurant({ id: 'r2', code: 'REST02' })],
+        restaurants: [makeRestaurant({ id: 'r1' })],
         transactions: [
           makeTransaction({ id: 't1', paymentMethod: 'Online', grossAmount: 500, gst: 10, netPlatformEarnings: 40 }),
-          makeTransaction({ id: 't2', paymentMethod: 'Cash', grossAmount: 999, gst: 99 }),
+          makeTransaction({ id: 't2', paymentMethod: 'Cash', grossAmount: 300, gst: 0, netPlatformEarnings: 0 }),
+          makeTransaction({ id: 't3', paymentMethod: 'Cash', grossAmount: 47.16, source: 'pos', netPlatformEarnings: 0 }),
+          // Unpaid: not a sale.
+          makeTransaction({ id: 't4', paymentMethod: 'Cash', grossAmount: 999, status: 'Pending', countsAsSale: false }),
         ],
       }),
     );
 
     render(<DashboardPage />);
+    const total = () => screen.getByText('Total Transactions').parentElement as HTMLElement;
+    expect(total()).toHaveTextContent('3');
 
-    // 2 restaurants
-    expect(screen.getByText('2')).toBeInTheDocument();
-    // 1 online transaction counted (the Cash one is excluded)
-    expect(screen.getByText('1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Online' }));
+    expect(total()).toHaveTextContent('1');
+    await user.click(screen.getByRole('button', { name: 'Cash & card' }));
+    expect(total()).toHaveTextContent('1');
+    await user.click(screen.getByRole('button', { name: 'POS' }));
+    expect(total()).toHaveTextContent('1');
+  });
+
+  it('follows the date range picked in the top bar', () => {
+    applyStoreMock(
+      useAppStore,
+      buildStoreState({
+        restaurants: [makeRestaurant({ id: 'r1' })],
+        selectedDateRange: { from: new Date('2026-12-01T00:00:00Z'), to: new Date('2026-12-31T23:59:59Z') },
+        transactions: [
+          makeTransaction({ id: 'old', createdAt: new Date('2026-02-01T10:00:00Z') }),
+          makeTransaction({ id: 'dec1', createdAt: new Date('2026-12-10T10:00:00Z') }),
+          makeTransaction({ id: 'dec2', paymentMethod: 'Cash', createdAt: new Date('2026-12-11T10:00:00Z') }),
+        ],
+      }),
+    );
+    render(<DashboardPage />);
+    expect((screen.getByText('Total Transactions').parentElement as HTMLElement)).toHaveTextContent('2');
+  });
+
+  it('says Loading instead of 0 while orders load', () => {
+    applyStoreMock(useAppStore, buildStoreState({ isLoadingTransactions: true }));
+    render(<DashboardPage />);
+    expect(screen.getAllByText('Loading…').length).toBe(4);
   });
 
   it('shows small totals in rupees instead of rounding them to 0', () => {

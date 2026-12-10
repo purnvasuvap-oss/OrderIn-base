@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useAppStore } from '../store';
-import { selectOnlineTransactions } from '../store/selectors';
+import { paymentMethodLabel, selectSales, type ChannelFilter } from '../store/selectors';
+import { ChannelChips } from '../components/ChannelChips';
 import { formatCompactINR } from '../lib/money';
 import { topRestaurantsByVolume } from '../lib/topRestaurants';
 import { StatCard } from '../components/StatCard';
@@ -33,19 +34,22 @@ const CustomPieTooltip = (props: Record<string, unknown>) => {
 };
 
 export const DashboardPage = () => {
-  const { restaurants, transactions } = useAppStore();
+  const { restaurants, transactions, selectedDateRange, isLoadingTransactions } = useAppStore();
+  const [channel, setChannel] = useState<ChannelFilter>('all');
 
-  // Filter to only include online transactions
-  const onlineTransactions = useMemo(() => {
-    return selectOnlineTransactions(transactions);
-  }, [transactions]);
+  // One list for every number on this page: paid orders in the chosen
+  // channel (default all: online, cash, card and POS) and date range.
+  const sales = useMemo(
+    () => selectSales(transactions, { channel, range: selectedDateRange }),
+    [transactions, channel, selectedDateRange],
+  );
 
   const stats = useMemo(() => {
     const totalRestaurants = restaurants.length;
-    const totalTransactions = onlineTransactions.length;
-    const totalGrossVolume = onlineTransactions.reduce((sum, t) => sum + t.grossAmount, 0);
-    const totalPlatformEarnings = onlineTransactions.reduce((sum, t) => sum + t.netPlatformEarnings, 0);
-    const totalGstPayable = onlineTransactions.reduce((sum, t) => sum + t.gst, 0);
+    const totalTransactions = sales.length;
+    const totalGrossVolume = sales.reduce((sum, t) => sum + t.grossAmount, 0);
+    const totalPlatformEarnings = sales.reduce((sum, t) => sum + t.netPlatformEarnings, 0);
+    const totalGstPayable = sales.reduce((sum, t) => sum + t.gst, 0);
 
     return {
       totalRestaurants,
@@ -54,42 +58,43 @@ export const DashboardPage = () => {
       totalPlatformEarnings,
       totalGstPayable,
     };
-  }, [restaurants, onlineTransactions]);
+  }, [restaurants, sales]);
 
   const earningsByDate = useMemo(() => {
-    const data: Record<string, { earnings: number; count: number }> = {};
-    onlineTransactions.forEach((t) => {
-      const date = format(new Date(t.createdAt), 'MMM dd');
-      if (!data[date]) data[date] = { earnings: 0, count: 0 };
-      data[date].earnings += t.netPlatformEarnings;
-      data[date].count += 1;
+    const data: Record<string, { day: number; earnings: number; count: number }> = {};
+    sales.forEach((t) => {
+      const when = new Date(t.createdAt);
+      const key = format(when, 'yyyy-MM-dd');
+      if (!data[key]) data[key] = { day: new Date(when.getFullYear(), when.getMonth(), when.getDate()).getTime(), earnings: 0, count: 0 };
+      data[key].earnings += t.netPlatformEarnings;
+      data[key].count += 1;
     });
-    return Object.entries(data).map(([date, { earnings, count }]) => ({
-      date,
-      earnings: Math.round(earnings),
-      transactions: count,
-    }));
-  }, [onlineTransactions]);
+    return Object.values(data)
+      .sort((a, b) => a.day - b.day)
+      .map(({ day, earnings, count }) => ({
+        date: format(new Date(day), 'MMM dd'),
+        earnings: Math.round(earnings),
+        transactions: count,
+      }));
+  }, [sales]);
 
   const paymentMethodSplit = useMemo(() => {
     const data: Record<string, number> = {};
-    onlineTransactions.forEach((t) => {
-      if (t.status !== 'Paid') return;
-      const method = t.OnlinePayMethod;
-      if (!method) return;
+    sales.forEach((t) => {
+      const method = paymentMethodLabel(t);
       data[method] = (data[method] || 0) + t.grossAmount;
     });
     return Object.entries(data).map(([method, amount]) => ({
       name: method,
       value: Math.round(amount),
     }));
-  }, [onlineTransactions]);
+  }, [sales]);
 
   // Every restaurant gets a bar (0 if it has no orders yet). Volume counts
   // online, cash and card orders, not only online payments.
   const topRestaurants = useMemo(
-    () => topRestaurantsByVolume(restaurants, transactions, 10),
-    [restaurants, transactions],
+    () => topRestaurantsByVolume(restaurants, sales, 10),
+    [restaurants, sales],
   );
 
   const colors = ['#06b6d4', '#a855f7', '#ec4899', '#f97316', '#10b981'];
@@ -109,6 +114,8 @@ export const DashboardPage = () => {
           <p style={{ color: 'rgba(255, 255, 255, 0.9)', marginTop: '0.5rem', fontSize: '1.125rem' }}>Global analytics and financial insights</p>
         </div>
 
+        <ChannelChips value={channel} onChange={setChannel} />
+
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
@@ -122,25 +129,25 @@ export const DashboardPage = () => {
           />
           <StatCard
             label="Total Transactions"
-            value={stats.totalTransactions}
+            value={isLoadingTransactions ? 'Loading…' : stats.totalTransactions}
             icon={<Receipt size={28} />}
             color="purple"
           />
           <StatCard
             label="Gross Volume"
-            value={formatCompactINR(stats.totalGrossVolume)}
+            value={isLoadingTransactions ? 'Loading…' : formatCompactINR(stats.totalGrossVolume)}
             icon={<DollarSign size={28} />}
             color="pink"
           />
           <StatCard
             label="Platform Earnings"
-            value={formatCompactINR(stats.totalPlatformEarnings)}
+            value={isLoadingTransactions ? 'Loading…' : formatCompactINR(stats.totalPlatformEarnings)}
             icon={<TrendingUp size={28} />}
             color="orange"
           />
           <StatCard
             label="GST Payable"
-            value={formatCompactINR(stats.totalGstPayable)}
+            value={isLoadingTransactions ? 'Loading…' : formatCompactINR(stats.totalGstPayable)}
             icon={<Zap size={28} />}
             color="emerald"
           />
@@ -178,7 +185,7 @@ export const DashboardPage = () => {
           <div className="card" style={{ animation: 'slideInRight 0.6s ease' }}>
             <h2 style={{ fontSize: '1.125rem', fontWeight: '700', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#a855f7' }}>
               <DollarSign size={20} />
-              Payment Method Split
+              Payment methods (₹)
             </h2>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
@@ -200,7 +207,7 @@ export const DashboardPage = () => {
             Top 10 Restaurants by Volume
           </h2>
           <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginTop: '-0.5rem', marginBottom: '1rem' }}>
-            All orders, online, cash and card. Failed and refunded orders are left out.
+            Paid orders in the chosen channel and dates. Failed, refunded and unpaid orders are left out.
           </p>
           <ResponsiveContainer width="100%" height={380}>
             <BarChart data={topRestaurants}>

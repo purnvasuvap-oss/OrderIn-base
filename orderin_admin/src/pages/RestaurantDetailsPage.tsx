@@ -16,6 +16,10 @@ import { BrandingCard } from '../components/BrandingCard';
 import { MenuToolsCard } from '../components/MenuToolsCard';
 import { loadBankDetails, type BankDetails } from '../lib/bankDetails';
 import { format } from 'date-fns';
+import { selectSales, type ChannelFilter } from '../store/selectors';
+import { ChannelChips } from '../components/ChannelChips';
+import { currentMonth, getPlatformLedger } from '../lib/platformDues';
+import { app } from '../config/firebase';
 import { DollarSign, TrendingUp, Zap, Activity, ChevronLeft, Eye, EyeOff, Plus, KeyRound, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Transaction, PaymentEntry } from '../types';
@@ -81,12 +85,33 @@ export const RestaurantDetailsPage = () => {
   }, [restaurantId]);
   const allTransactions = getRestaurantTransactions(restaurantId!);
   
-  // Filter transactions to only show those explicitly marked as 'online' payment method
+  // Paid orders in every channel (online, cash, card, POS), or one channel.
+  const [channel, setChannel] = useState<ChannelFilter>('all');
   const transactions = useMemo(() => {
-    const filtered = allTransactions.filter(txn => ['online', 'Online'].includes(txn.paymentMethod));
+    const filtered = selectSales(allTransactions, { channel });
     // Sort by date (newest first)
     return filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [allTransactions]);
+  }, [allTransactions, channel]);
+
+  // Platform charges owed this month: the same figure as Admin → Platform
+  // charges (the dues ledger), not worked out again from orders.
+  const [owedThisMonth, setOwedThisMonth] = useState<number | null | 'error'>(null);
+  useEffect(() => {
+    let alive = true;
+    if (!restaurantId) return undefined;
+    setOwedThisMonth(null);
+    getPlatformLedger(app, currentMonth())
+      .then((ledger) => {
+        if (!alive) return;
+        const row = ledger?.rows?.find((r) => r.rid === restaurantId);
+        setOwedThisMonth(row ? row.balance : 0);
+      })
+      .catch((err) => {
+        console.error('[RestaurantDetails] platform ledger failed', err);
+        if (alive) setOwedThisMonth('error');
+      });
+    return () => { alive = false; };
+  }, [restaurantId]);
   
   const settlements = getSettlementsByRestaurant(restaurantId!);
   const settlement = settlements.length > 0 ? settlements[0] : null; // Single settlement per restaurant
@@ -438,8 +463,8 @@ export const RestaurantDetailsPage = () => {
             color="pink"
           />
           <StatCard
-            label="Platform charges owed (cash/card)"
-            value={`₹${rupees(stats.platformFeeOwed)}`}
+            label="Platform charges owed this month (cash/card/POS)"
+            value={owedThisMonth === null ? 'Loading…' : owedThisMonth === 'error' ? '—' : `₹${rupees(owedThisMonth)}`}
             icon={<DollarSign size={24} />}
             color="orange"
           />
@@ -649,11 +674,14 @@ export const RestaurantDetailsPage = () => {
             )}
 
             {activeTab === 'transactions' && (
+              <>
+              <div style={{ marginBottom: '0.75rem' }}><ChannelChips value={channel} onChange={setChannel} /></div>
               <DataTable
                 columns={transactionColumns}
                 data={transactions as unknown as Record<string, unknown>[]}
                 onRowClick={(row) => setSelectedTransaction(row as unknown as Transaction)}
               />
+              </>
             )}
 
             {activeTab === 'settlement' && settlement ? (

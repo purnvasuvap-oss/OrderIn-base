@@ -62,6 +62,7 @@ interface FirebaseOrderData {
   bill?: { platformFeeTax?: unknown };
   restaurantAmount?: string | number;
   paymentStatus?: string;
+  status?: string;
   createdAt?: string | number;
   paidAt?: string | number;
   paymentTimestamp?: string | number;
@@ -382,6 +383,77 @@ const canSystemManageSettlementStatus = (restaurant?: Pick<Restaurant, 'statusMa
   return restaurant?.statusManagedBy !== 'manual';
 };
 
+/**
+ * A sale: paid, or an old counter order saved before orders had a payment
+ * status. An unpaid, cancelled or rejected server order is not a sale.
+ */
+const countsAsSaleOrder = (order: FirebaseOrderData, status: TransactionStatus): boolean => {
+  if (status === 'Paid') return true;
+  if (status === 'Failed' || status === 'Refunded') return false;
+  const orderStatus = String(order.status || '').toLowerCase();
+  if (['cancelled', 'canceled', 'rejected', 'declined'].includes(orderStatus)) return false;
+  return !order.paymentStatus && !order.razorpayStatus;
+};
+
+/** POS order (Restaurant/{rid}/orders) as the POS app saves it. */
+interface FirebasePosOrder {
+  id?: string;
+  source?: string;
+  placedBy?: string;
+  invoiceNo?: string;
+  cashierId?: string;
+  paymentStatus?: string;
+  status?: string;
+  total?: unknown;
+  subtotal?: unknown;
+  discount?: unknown;
+  platformFee?: unknown;
+  platformFeeTax?: unknown;
+  createdAt?: unknown;
+  customerPhone?: string;
+  payments?: Array<{ method?: string }>;
+}
+
+/** Till orders: source 'pos', or an older POS build's order (invoice + cashier, not placed by the server). */
+export const isPosOrder = (o: FirebasePosOrder): boolean =>
+  o.source === 'pos' || (!o.placedBy && Boolean(o.invoiceNo) && Boolean(o.cashierId));
+
+const POS_METHODS: Record<string, PaymentMethod> = { cash: 'Cash', card: 'Card', upi: 'UPI', wallet: 'Wallet' };
+
+export const buildTransactionsFromPosOrders = (
+  restaurant: Pick<Restaurant, 'id'>,
+  orderDocs: Array<{ id: string; data: () => FirebasePosOrder }>,
+): Transaction[] => orderDocs
+  .map((d) => ({ id: d.id, o: d.data() }))
+  .filter(({ o }) => isPosOrder(o))
+  .map(({ id, o }) => {
+    const total = toFiniteNumber(o.total) ?? 0;
+    const platformFee = toFiniteNumber(o.platformFee) ?? 0;
+    const method = POS_METHODS[String(o.payments?.[0]?.method || '').toLowerCase()] || 'Cash';
+    const paid = String(o.paymentStatus || '').toLowerCase() === 'paid';
+    const cancelled = ['cancelled', 'canceled', 'void', 'voided', 'refunded'].includes(String(o.status || '').toLowerCase());
+    return {
+      id: `${restaurant.id}_pos_${id}`,
+      orderId: o.id || id,
+      restaurantId: restaurant.id,
+      customerId: o.customerPhone || 'pos',
+      paymentMethod: method,
+      grossAmount: total,
+      restaurantReceivable: Math.max(0, total - platformFee),
+      platformFee,
+      razorpayFee: 0,
+      gst: toFiniteNumber(o.platformFeeTax) ?? 0,
+      // The restaurant takes the money at the till: the charge is owed, not earned.
+      netPlatformEarnings: 0,
+      platformFeeOwed: platformFee,
+      status: paid ? 'Paid' : 'Pending',
+      countsAsSale: paid && !cancelled,
+      source: 'pos' as const,
+      createdAt: toDateFromUnknown(o.createdAt ?? Date.now()),
+      referenceId: o.invoiceNo || id,
+    };
+  });
+
 const buildTransactionsFromCustomers = (
   restaurant: Restaurant,
   customerDocs: Array<{ id: string; data: () => FirebaseCustomerData }>
@@ -435,6 +507,7 @@ const buildTransactionsFromCustomers = (
           netPlatformEarnings: paymentMethod === 'Online' ? earnings : 0,
           platformFeeOwed: paymentMethod === 'Online' ? 0 : platformFee,
           status: normalizedStatus,
+          countsAsSale: countsAsSaleOrder(orderData, normalizedStatus),
           createdAt: toDateFromUnknown(createdAtSource),
           referenceId: sourceOrderId,
           paymentTimestamp: toOptionalIsoString(orderData.paymentTimestamp),
@@ -488,6 +561,7 @@ export const useAppStore = create<AppState>((set, get) => {
   // Keep snapshot listeners per restaurant to provide realtime updates and avoid duplicate listeners
   const snapshotListeners: Record<string, Unsubscribe> = {};
   const customerOrderListeners: Record<string, Unsubscribe> = {};
+  const posOrderListeners: Record<string, Unsubscribe> = {};
   let restaurantCollectionListener: Unsubscribe | null = null;
 
   const syncRestaurantStatusForCurrentSettlement = (
@@ -1580,7 +1654,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
               set((s) => ({
                 transactions: [
-                  ...s.transactions.filter((transaction) => transaction.restaurantId !== restaurant.id),
+                  ...s.transactions.filter((transaction) => transaction.restaurantId !== restaurant.id || transaction.source === 'pos'),
                   ...restaurantTransactions,
                 ],
               }));
@@ -1609,6 +1683,30 @@ export const useAppStore = create<AppState>((set, get) => {
           if (!hasReceivedInitialSnapshot) {
             hasReceivedInitialSnapshot = true;
             markInitialSnapshotDone();
+          }
+        }
+
+        // POS orders live only in Restaurant/{rid}/orders (no customer copy).
+        if (!posOrderListeners[restaurant.id]) {
+          try {
+            posOrderListeners[restaurant.id] = onSnapshot(
+              collection(db, 'Restaurant', restaurant.id, 'orders'),
+              (ordersSnap) => {
+                const posTransactions = buildTransactionsFromPosOrders(
+                  restaurant,
+                  ordersSnap.docs.map((d) => ({ id: d.id, data: () => d.data() as FirebasePosOrder })),
+                );
+                set((s) => ({
+                  transactions: [
+                    ...s.transactions.filter((t) => t.restaurantId !== restaurant.id || t.source !== 'pos'),
+                    ...posTransactions,
+                  ],
+                }));
+              },
+              (err) => console.error('[Store] POS orders listener error', restaurant.id, err),
+            );
+          } catch (e) {
+            console.error('[Store] failed to listen to POS orders', restaurant.id, e);
           }
         }
       }
@@ -1751,6 +1849,10 @@ export const useAppStore = create<AppState>((set, get) => {
     Object.values(customerOrderListeners).forEach((unsubscribe) => unsubscribe());
     Object.keys(customerOrderListeners).forEach((restaurantId) => {
       delete customerOrderListeners[restaurantId];
+    });
+    Object.values(posOrderListeners).forEach((unsubscribe) => unsubscribe());
+    Object.keys(posOrderListeners).forEach((restaurantId) => {
+      delete posOrderListeners[restaurantId];
     });
     if (restaurantCollectionListener) {
       restaurantCollectionListener();

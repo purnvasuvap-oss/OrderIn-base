@@ -12,6 +12,10 @@ vi.mock('react-router-dom', async (importOriginal) => {
 });
 vi.mock('../../store', () => ({ useAppStore: vi.fn() }));
 vi.mock('../../lib/bankDetails', () => ({ loadBankDetails: vi.fn(async () => null) }));
+vi.mock('../../lib/platformDues', () => ({
+  currentMonth: () => '2026-12',
+  getPlatformLedger: vi.fn(async () => ({ month: '2026-12', rows: [{ rid: 'r1', balance: 9.32 }], settlements: [] })),
+}));
 vi.mock('../../layouts/AppLayout', () => ({
   AppLayout: ({ children }: { children: React.ReactNode }) => <div data-testid="app-layout">{children}</div>,
 }));
@@ -47,7 +51,7 @@ describe('RestaurantDetailsPage', () => {
     expect(screen.getByText('Active')).toBeInTheDocument();
   });
 
-  it('shows the stat cards derived from online transactions', () => {
+  it('counts paid orders in every channel, and shows the dues ledger figure for owed charges', async () => {
     applyStoreMock(
       useAppStore,
       buildStoreState({
@@ -55,15 +59,16 @@ describe('RestaurantDetailsPage', () => {
         getRestaurantTransactions: vi.fn(() => [
           makeTransaction({ id: 't1', paymentMethod: 'Online', grossAmount: 1000 }),
           makeTransaction({ id: 't2', paymentMethod: 'Cash', grossAmount: 500 }),
+          makeTransaction({ id: 't3', paymentMethod: 'Cash', grossAmount: 80, status: 'Pending', countsAsSale: false }),
         ]),
       }),
     );
 
     render(<RestaurantDetailsPage />);
 
-    expect(screen.getByText('Total Orders')).toBeInTheDocument();
-    // only the single online transaction is counted
-    expect(screen.getByText('1')).toBeInTheDocument();
+    expect(screen.getByText('Total Orders').parentElement).toHaveTextContent('2');
+    // Same figure as Admin → Platform charges (the dues ledger).
+    expect(await screen.findByText('₹9.32')).toBeInTheDocument();
   });
 
   it('switches the active tab when a tab button is clicked', async () => {
@@ -91,6 +96,7 @@ describe('RestaurantDetailsPage', () => {
       }),
     );
     render(<RestaurantDetailsPage />);
+    await screen.findByText('₹9.32'); // the owed-charges card has loaded
 
     await user.click(screen.getByRole('button', { name: 'Passcodes' }));
 

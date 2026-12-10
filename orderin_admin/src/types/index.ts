@@ -56,6 +56,10 @@ export interface Transaction {
   netPlatformEarnings: number;
   /** Cash/card: the platform charge the restaurant owes OrderIn (not received yet). */
   platformFeeOwed?: number;
+  /** 'pos' for orders made on the OrderIn POS (Restaurant/{rid}/orders); diner orders leave it unset. */
+  source?: 'pos';
+  /** Counts as a sale (paid, or an old counter order with no payment status). See selectors.countsAsSale. */
+  countsAsSale?: boolean;
   status: TransactionStatus;
   createdAt: Date;
   referenceId: string;
