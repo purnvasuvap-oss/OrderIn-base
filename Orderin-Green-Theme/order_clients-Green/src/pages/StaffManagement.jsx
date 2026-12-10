@@ -490,7 +490,7 @@ function StaffTab({ staffList }) {
       </div>
 
       <div className="sm-table">
-        <div className="sm-thead">
+        <div className="sm-thead sm-thead-staff">
           <span>Employee</span>
           <span>Role &amp; Access</span>
           <span>Contact</span>
@@ -505,8 +505,9 @@ function StaffTab({ staffList }) {
             const meta = ROLE_META[s.role] || ROLE_META.Floor;
             const revealed = !!revealedPins[s.id];
             return (
-              <div className="sm-trow" key={s.id}>
+              <div className="sm-trow sm-trow-staff" key={s.id}>
                 <span className="sm-cell-employee">
+                  <span className="sm-cell-label">Employee</span>
                   <span className="sm-avatar">{(s.name || "?").trim().charAt(0).toUpperCase()}</span>
                   <span>
                     <span className="sm-emp-name">{s.name}</span>
@@ -520,17 +521,23 @@ function StaffTab({ staffList }) {
                     )}
                   </span>
                 </span>
-                <span>
+                <span className="sm-staff-field">
+                  <span className="sm-cell-label">Access role</span>
                   <span className={`sm-rolebadge sm-rolebadge-${meta.key}`}>{meta.label}</span>
                 </span>
-                <span className="sm-cell-contact">{s.phone || "—"}</span>
-                <span className="sm-cell-pin">
+                <span className="sm-cell-contact sm-staff-field">
+                  <span className="sm-cell-label">Contact</span>
+                  {s.phone || "—"}
+                </span>
+                <span className="sm-cell-pin sm-staff-field">
+                  <span className="sm-cell-label">Login PIN</span>
                   <span className="sm-pin-value">{revealed ? "Set securely" : "••••"}</span>
                   <button className="sm-icon-btn sm-icon-btn-inline" aria-label="PIN is hidden" onClick={() => togglePinReveal(s.id)}>
                     {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
                   </button>
                 </span>
-                <span>
+                <span className="sm-staff-field">
+                  <span className="sm-cell-label">Status</span>
                   <span className={`sm-status-dot sm-status-dot-${s.status}`} />
                   {s.status === "active" ? "Active" : "Inactive"}
                 </span>
