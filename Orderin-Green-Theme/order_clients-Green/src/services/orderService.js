@@ -857,16 +857,22 @@ export const acceptOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RE
  */
 export const acceptOrderAndDeduct = async (order, menuItemsByName, restaurantId = RESTAURANT_ID) => {
   const claimed = await acceptOrder(order.phoneNumber, order.id, restaurantId);
+  if (!claimed) return { deduction: Promise.resolve([]) };
 
-  let deductionSummary = [];
-  if (!claimed) return { deductionSummary };
-  try {
-    deductionSummary = await deductInventoryForOrderItems(order.items, menuItemsByName);
-  } catch (error) {
-    console.error("Non-fatal: recipe inventory deduction failed for order", order.id, error);
-  }
-
-  return { deductionSummary };
+  // Best-effort stock deduction runs AFTER the accept is done, so the Accept
+  // button is released as soon as the order is accepted (the deduction can
+  // take several seconds). Callers that need the result can await `deduction`.
+  const started = Date.now();
+  const deduction = deductInventoryForOrderItems(order.items, menuItemsByName)
+    .then((summary) => {
+      console.info(`[order write] stock deduction for ${order.id} took ${Date.now() - started} ms`);
+      return summary;
+    })
+    .catch((error) => {
+      console.error("Non-fatal: recipe inventory deduction failed for order", order.id, error);
+      return [];
+    });
+  return { deduction };
 };
 
 /**

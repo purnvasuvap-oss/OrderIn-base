@@ -26,6 +26,9 @@ import DiscountSettings from "../components/DiscountSettings/DiscountSettings";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import BillTaxLines from "../components/BillTaxLines/BillTaxLines";
 import { showDebugTools } from "../utils/debugTools";
+import { trackPendingWrite } from "../utils/pendingWrites";
+import { notify } from "../utils/notify";
+import "../components/OrderPaymentBadge/OrderPaymentBadge.css"; // .ar-spinner
 
 // Debug button only in development, or with ?debug=1 (never by default in production).
 const showDebug = showDebugTools();
@@ -55,6 +58,7 @@ function App() {
   const [billOrder, setBillOrder] = useState(null);
   const [showBillModal, setShowBillModal] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [updatingAction, setUpdatingAction] = useState(null); // "accept" | "reject" while that write runs
   const [rejectingOrderId, setRejectingOrderId] = useState(null);
   const [showManualOrderModal, setShowManualOrderModal] = useState(false);
   const [menuItems, setMenuItems] = useState([]);
@@ -103,7 +107,9 @@ function App() {
   const handleAcceptOrder = async (order) => {
     try {
       setUpdatingOrderId(order.id);
-      await acceptOrder(order.phoneNumber, order.id);
+      setUpdatingAction("accept");
+      await trackPendingWrite(`accept ${order.id}`, () => acceptOrder(order.phoneNumber, order.id));
+      notify("Order accepted.", "success");
       // Same fields acceptOrder wrote (a confirm-first order becomes
       // "Confirmed", waiting for the diner to pay; others "Preparing").
       setDailyTransitOrders((prev) =>
@@ -111,8 +117,10 @@ function App() {
       );
     } catch (err) {
       console.error("Error accepting order:", err);
+      notify("Could not accept the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
     }
   };
 
@@ -132,12 +140,16 @@ function App() {
     }
     try {
       setUpdatingOrderId(orderId);
-      await rejectOrder(order.phoneNumber, order.id, reason);
+      setUpdatingAction("reject");
+      await trackPendingWrite(`reject ${order.id}`, () => rejectOrder(order.phoneNumber, order.id, reason));
+      notify("Order rejected.", "success");
       setDailyTransitOrders((prev) => prev.filter((o) => o.id !== orderId));
     } catch (err) {
       console.error("Error rejecting order:", err);
+      notify("Could not reject the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
       setRejectingOrderId(null);
     }
   };
@@ -820,14 +832,14 @@ function App() {
                                 disabled={updatingOrderId === order.id}
                                 onClick={() => handleAcceptOrder(order)}
                               >
-                                {updatingOrderId === order.id ? "…" : "Accept"}
+                                {updatingOrderId === order.id && updatingAction === "accept" ? <><span className="ar-spinner" aria-hidden="true" />Accepting…</> : "Accept"}
                               </button>
                               <button
                                 className="fin-rej-btn"
                                 disabled={updatingOrderId === order.id}
                                 onClick={() => handleRejectOrder(order)}
                               >
-                                {updatingOrderId === order.id ? "…" : "Reject"}
+                                {updatingOrderId === order.id && updatingAction === "reject" ? <><span className="ar-spinner" aria-hidden="true" />Rejecting…</> : "Reject"}
                               </button>
                             </div>
                           )}

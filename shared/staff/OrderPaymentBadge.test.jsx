@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import OrderPaymentBadge from "./OrderPaymentBadge";
+import OrderPaymentBadge, { AcceptRejectButtons } from "./OrderPaymentBadge";
 
 describe("OrderPaymentBadge", () => {
   it("shows Unpaid with the method and the counter code", () => {
@@ -20,3 +20,15 @@ describe("OrderPaymentBadge", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("AcceptRejectButtons while a write runs", () => {
+  it("says Accepting… / Rejecting… and disables both buttons", () => {
+    const { rerender } = render(<AcceptRejectButtons order={{ id: "o1" }} busyAction="accept" onAccept={() => {}} onReject={() => {}} />);
+    expect(screen.getByRole("button", { name: /Accepting…/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
+    rerender(<AcceptRejectButtons order={{ id: "o1" }} busyAction="reject" onAccept={() => {}} onReject={() => {}} />);
+    expect(screen.getByRole("button", { name: /Rejecting…/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Accept" })).toBeDisabled();
+  });
+});
+

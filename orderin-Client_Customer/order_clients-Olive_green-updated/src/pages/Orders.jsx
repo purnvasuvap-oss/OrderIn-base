@@ -43,6 +43,9 @@ import { printKot } from "../utils/kot";
 import MarkPaidButton from "../components/MarkPaidButton/MarkPaidButton";
 import useRestaurantName from "../hooks/useRestaurantName";
 import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
+import { trackPendingWrite } from "../utils/pendingWrites";
+import { notify } from "../utils/notify";
+import "../components/OrderPaymentBadge/OrderPaymentBadge.css"; // .ar-spinner
 
 /* =========================================================================
    Manual Order Modal — carried over verbatim (functionality + validation
@@ -378,7 +381,7 @@ function ManualOrderModal({ isOpen, onClose, menuItems, onOrderCreated }) {
    • accepted + editing     -> <select>
    • accepted               -> status pill (click to edit)
    ========================================================================= */
-function StatusPill({ status, onStatusChange, onAccept, onReject, orderId, isLoading, order }) {
+function StatusPill({ status, onStatusChange, onAccept, onReject, orderId, isLoading, loadingAction, order }) {
   const [isEditing, setIsEditing] = useState(false);
   const key = String(status || "").toLowerCase().replace(/\s+/g, "-");
 
@@ -403,14 +406,14 @@ function StatusPill({ status, onStatusChange, onAccept, onReject, orderId, isLoa
           onClick={() => onAccept(orderId)}
           disabled={isLoading}
         >
-          {isLoading ? "…" : "Accept"}
+          {isLoading && loadingAction === "accept" ? <><span className="ar-spinner" aria-hidden="true" />Accepting…</> : "Accept"}
         </button>
         <button
           className="rej-btn"
           onClick={() => onReject(orderId)}
           disabled={isLoading}
         >
-          {isLoading ? "…" : "Reject"}
+          {isLoading && loadingAction === "reject" ? <><span className="ar-spinner" aria-hidden="true" />Rejecting…</> : "Reject"}
         </button>
       </div>
     );
@@ -511,6 +514,7 @@ function Orders() {
   const [filter, setFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [updatingAction, setUpdatingAction] = useState(null); // "accept" | "reject" while that write runs
   const [showManualOrderModal, setShowManualOrderModal] = useState(false);
   const [menuItems, setMenuItems] = useState([]);
   const [itemsListOrder, setItemsListOrder] = useState(null);
@@ -642,12 +646,14 @@ function Orders() {
   const handleAccept = async (orderId) => {
     try {
       setUpdatingOrderId(orderId);
+      setUpdatingAction("accept");
       const order = orders.find((o) => o.id === orderId);
       if (!order) {
         setError("Order not found");
         return;
       }
-      await acceptOrder(order.phoneNumber, order.id);
+      await trackPendingWrite(`accept ${order.id}`, () => acceptOrder(order.phoneNumber, order.id));
+      notify("Order accepted.", "success");
       setOrders((prevOrders) =>
         prevOrders.map((o) =>
           o.id === orderId ? { ...o, awaitingConfirmation: false } : o,
@@ -656,8 +662,10 @@ function Orders() {
     } catch (err) {
       console.error("Error accepting order:", err);
       setError("Failed to accept order");
+      notify("Could not accept the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
     }
   };
 
@@ -669,6 +677,7 @@ function Orders() {
   const handleRejectConfirm = async (orderId, reason) => {
     try {
       setUpdatingOrderId(orderId);
+      setUpdatingAction("reject");
       const order = orders.find((o) => o.id === orderId);
       if (!order) {
         setError("Order not found");
@@ -676,13 +685,16 @@ function Orders() {
       }
       // Marks the order Rejected (with the chosen reason) so the customer's
       // AwaitingConfirmation page can show it in its "Order Not Available" screen.
-      await rejectOrder(order.phoneNumber, order.id, undefined, reason);
+      await trackPendingWrite(`reject ${order.id}`, () => rejectOrder(order.phoneNumber, order.id, undefined, reason));
+      notify("Order rejected.", "success");
       setOrders((prevOrders) => prevOrders.filter((o) => o.id !== orderId));
     } catch (err) {
       console.error("Error rejecting order:", err);
       setError("Failed to reject order");
+      notify("Could not reject the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
     }
   };
 
@@ -967,6 +979,7 @@ function Orders() {
                       onReject={handleRequestReject}
                       orderId={o.id}
                       isLoading={updatingOrderId === o.id}
+                      loadingAction={updatingAction}
                       order={o}
                     />
                   </div>
@@ -1043,10 +1056,10 @@ function Orders() {
                             ) : !accepted ? (
                               <div className="accept-box row">
                                 <button className="acc-btn" disabled={updatingOrderId === o.id} onClick={() => handleAccept(o.id)}>
-                                  {updatingOrderId === o.id ? "…" : "Accept"}
+                                  {updatingOrderId === o.id && updatingAction === "accept" ? <><span className="ar-spinner" aria-hidden="true" />Accepting…</> : "Accept"}
                                 </button>
                                 <button className="rej-btn" disabled={updatingOrderId === o.id} onClick={() => handleRequestReject(o.id)}>
-                                  {updatingOrderId === o.id ? "…" : "Reject"}
+                                  {updatingOrderId === o.id && updatingAction === "reject" ? <><span className="ar-spinner" aria-hidden="true" />Rejecting…</> : "Reject"}
                                 </button>
                               </div>
                             ) : activeOrder ? (

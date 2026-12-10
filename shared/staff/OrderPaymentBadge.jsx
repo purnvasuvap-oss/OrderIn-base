@@ -37,14 +37,18 @@ export default function OrderPaymentBadge({ order }) {
 }
 
 /** Accept / Reject for an order still waiting for the restaurant. */
-export function AcceptRejectButtons({ order, busy, onAccept, onReject }) {
+export function AcceptRejectButtons({ order, busy, busyAction = null, onAccept, onReject }) {
+  // busyAction: "accept" | "reject" while that write runs, so the button says
+  // what is happening (it can take a while); both buttons stay disabled.
+  const working = busy || Boolean(busyAction);
+  const spinner = <span className="ar-spinner" aria-hidden="true" />;
   return (
-    <span className="ar-btns">
-      <button type="button" className="ar-btn accept" disabled={busy} onClick={() => onAccept(order)}>
-        {busy ? "Working…" : "Accept"}
+    <span className="ar-btns" aria-busy={working || undefined}>
+      <button type="button" className="ar-btn accept" disabled={working} onClick={() => onAccept(order)}>
+        {busyAction === "accept" ? <>{spinner}Accepting…</> : busy && !busyAction ? "Working…" : "Accept"}
       </button>
-      <button type="button" className="ar-btn reject" disabled={busy} onClick={() => onReject(order)}>
-        Reject
+      <button type="button" className="ar-btn reject" disabled={working} onClick={() => onReject(order)}>
+        {busyAction === "reject" ? <>{spinner}Rejecting…</> : "Reject"}
       </button>
     </span>
   );

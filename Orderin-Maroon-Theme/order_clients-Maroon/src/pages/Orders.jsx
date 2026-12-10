@@ -35,6 +35,7 @@ import OrderPaymentBadge, { AcceptRejectButtons } from "../components/OrderPayme
 import RejectReasonModal from "../components/RejectReasonModal";
 import useRestaurantName from "../hooks/useRestaurantName";
 import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
+import { trackPendingWrite } from "../utils/pendingWrites";
 
 /** The dishes inside a combo line, indented under it (no prices). */
 export function ComboSubItems({ item }) {
@@ -60,7 +61,7 @@ export function ComboSubItems({ item }) {
  * unaccepted-but-paid order shows a plain, non-interactive "Pending" pill
  * instead of an Accept/Reject box.
  */
-function StatusPill({ status, onStatusChange, orderId, isLoading, order, onAccept, onReject }) {
+function StatusPill({ status, onStatusChange, orderId, isLoading, loadingAction, order, onAccept, onReject }) {
   const [isEditing, setIsEditing] = useState(false);
   const normalizedStatus = normalizeOrderStatus(status);
   const key = normalizedStatus.toLowerCase().replace(/\s+/g, "-");
@@ -80,7 +81,7 @@ function StatusPill({ status, onStatusChange, orderId, isLoading, order, onAccep
 
   if (!accepted && !isEditing) {
     if (onAccept && onReject) {
-      return <AcceptRejectButtons order={order} busy={isLoading} onAccept={onAccept} onReject={onReject} />;
+      return <AcceptRejectButtons order={order} busy={isLoading} busyAction={isLoading ? loadingAction : null} onAccept={onAccept} onReject={onReject} />;
     }
     return (
       <span className="pill pending" title="Awaiting acceptance in Finance → Daily Transit">
@@ -203,19 +204,23 @@ function Orders() {
   const [filter, setFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [updatingAction, setUpdatingAction] = useState(null); // "accept" | "reject" while that write runs
 
   // Accept / Reject on this page too (not only in Finance → Daily Transit).
   const [rejectingOrder, setRejectingOrder] = useState(null);
   const handleAcceptOrder = async (order) => {
     if (updatingOrderId) return;
     setUpdatingOrderId(order.id);
+    setUpdatingAction("accept");
     try {
-      await acceptOrder(order.phoneNumber, order.id);
+      await trackPendingWrite(`accept ${order.id}`, () => acceptOrder(order.phoneNumber, order.id));
+      notify("Order accepted.", "success");
     } catch (err) {
       console.error("Error accepting order:", err);
       notify("Could not accept the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
     }
   };
   const handleConfirmReject = async (reason) => {
@@ -223,13 +228,16 @@ function Orders() {
     setRejectingOrder(null);
     if (!order) return;
     setUpdatingOrderId(order.id);
+    setUpdatingAction("reject");
     try {
-      await rejectOrder(order.phoneNumber, order.id, reason);
+      await trackPendingWrite(`reject ${order.id}`, () => rejectOrder(order.phoneNumber, order.id, reason));
+      notify("Order rejected.", "success");
     } catch (err) {
       console.error("Error rejecting order:", err);
       notify("Could not reject the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
     }
   };
   const [showManualOrderModal, setShowManualOrderModal] = useState(false);
@@ -664,6 +672,7 @@ function Orders() {
                       onStatusChange={handleStatusChange}
                       orderId={o.id}
                       isLoading={updatingOrderId === o.id}
+                      loadingAction={updatingAction}
                       order={o}
                       onAccept={handleAcceptOrder}
                       onReject={setRejectingOrder}
@@ -744,7 +753,7 @@ function Orders() {
                             {delivered ? (
                               <span className="served-mini">Served ✓</span>
                             ) : !accepted ? (
-                              <AcceptRejectButtons order={o} busy={updatingOrderId === o.id} onAccept={handleAcceptOrder} onReject={setRejectingOrder} />
+                              <AcceptRejectButtons order={o} busy={updatingOrderId === o.id} busyAction={updatingOrderId === o.id ? updatingAction : null} onAccept={handleAcceptOrder} onReject={setRejectingOrder} />
                             ) : activeOrder ? (
                               <button
                                 className="adv-btn"
