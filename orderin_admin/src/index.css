@@ -1208,3 +1208,101 @@ p { line-height: 1.6; color: var(--text-secondary); }
     padding: 0.85rem 1rem !important;
   }
 }
+
+/* Disabled buttons look disabled (Platform charges "Mark settled" with nothing owed). */
+.btn:disabled,
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Platform charges page */
+.btn.btn-sm {
+  height: 36px;
+  min-width: 0;
+  padding: 0 0.85rem;
+  font-size: 0.85rem;
+}
+.pc-month {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+.pc-month input {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(6, 182, 212, 0.4);
+  background: rgba(30, 27, 75, 0.5);
+  color: #f1f5f9;
+  color-scheme: dark;
+  font: inherit;
+}
+.pc-table th {
+  color: #06b6d4;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.pc-table .pc-num {
+  text-align: right;
+}
+.pc-table .pc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+/* Phones: one card per restaurant instead of a sideways table. */
+@media (max-width: 640px) {
+  .pc-table thead {
+    display: none;
+  }
+  .pc-table,
+  .pc-table tbody,
+  .pc-table tfoot,
+  .pc-table tr,
+  .pc-table td {
+    display: block;
+    width: 100%;
+  }
+  .pc-table tr {
+    margin-bottom: 0.9rem;
+    border: 1px solid rgba(6, 182, 212, 0.25);
+    border-radius: 0.9rem;
+    padding: 0.4rem 0.2rem;
+    background: rgba(30, 27, 75, 0.35);
+  }
+  .pc-table td {
+    height: auto;
+    padding: 0.45rem 0.9rem;
+    border-bottom: none;
+  }
+  .pc-table td.pc-num {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .pc-table td[data-label]::before {
+    content: attr(data-label);
+    color: #06b6d4;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .pc-table td.pc-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .pc-table td.pc-name::before {
+    content: none;
+  }
+  .pc-table .pc-actions {
+    justify-content: flex-start;
+  }
+}
