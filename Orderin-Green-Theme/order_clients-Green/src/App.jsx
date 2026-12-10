@@ -5,6 +5,7 @@ import routes from "./routes.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import SectionProtectedRoute from "./components/SectionProtectedRoute.jsx";
+import PayrollProtectedRoute from "./components/PayrollProtectedRoute.jsx";
 import Login from "./pages/Login.jsx";
 import MenuLogin from "./pages/MenuLogin.jsx";
 import FinanceLogin from "./pages/FinanceLogin.jsx";
@@ -233,12 +234,12 @@ function App() {
           path={routes.staffPayroll}
           element={
             <ProtectedRoute>
-              <SectionProtectedRoute storageKey="payrollAuth" redirectTo={routes.payrollLogin}>
+              <PayrollProtectedRoute redirectTo={routes.payrollLogin}>
                 <>
                   <Header />
                   <Payroll />
                 </>
-              </SectionProtectedRoute>
+              </PayrollProtectedRoute>
             </ProtectedRoute>
           }
         />
@@ -256,12 +257,12 @@ function App() {
           path={routes.staffPayrollRun}
           element={
             <ProtectedRoute>
-              <SectionProtectedRoute storageKey="payrollAuth" redirectTo={routes.payrollLogin}>
+              <PayrollProtectedRoute redirectTo={routes.payrollLogin}>
                 <>
                   <Header />
                   <Payroll />
                 </>
-              </SectionProtectedRoute>
+              </PayrollProtectedRoute>
             </ProtectedRoute>
           }
         />
