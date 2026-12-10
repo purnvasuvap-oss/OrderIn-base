@@ -73,6 +73,19 @@ describe('Login', () => {
     expect(JSON.parse(localStorage.getItem('user'))).toMatchObject({ username: 'Asha' });
   });
 
+  it('keeps the table from the link (/login?table=3) after logging in', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/login?table=3']}><Login /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Login' })).toBeEnabled());
+
+    await user.type(screen.getByPlaceholderText('Enter your name'), 'Asha');
+    await user.type(screen.getByPlaceholderText('Enter phone number'), '9876543210');
+    await user.click(screen.getByRole('button', { name: 'Login' }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/menu?table=3'));
+    expect(localStorage.getItem('tableNumber')).toBe('3');
+  });
+
   it('disables login when the restaurant status is Off', async () => {
     getDoc.mockResolvedValue({ exists: () => true, data: () => ({ status: 'Off' }) });
     const user = userEvent.setup();

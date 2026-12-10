@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db, auth, subscribeAcceptingOrders } from "../firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
@@ -18,6 +19,7 @@ import { activateOnKey } from "../utils/a11y";
 const Login = () => {
   const { t } = useT(); // diner languages (TODO F5)
   const navigate = useNavigate();
+  const { tableNumber } = useTableNumber();
   const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
   const [countryCode, setCountryCode] = useState("+91");
@@ -229,9 +231,11 @@ const Login = () => {
         rememberLastDiner({ name: username, countryCode, phone });
         const user = { username, phone: fullPhone };
         localStorage.setItem("user", JSON.stringify(user));
-        localStorage.setItem("tableNumber", window.tableNumber || '1');
+        // The table from the link (?table=3), else the one saved earlier, else 1.
+        const table = tableNumber || localStorage.getItem("tableNumber") || '1';
+        localStorage.setItem("tableNumber", table);
         notify(`Welcome ${username}!`);
-        navigate(`/menu?table=${window.tableNumber || '1'}`);
+        navigate(`/menu?table=${encodeURIComponent(table)}`);
       } else {
         setErrorMessage(`Error saving user: ${result.error}`);
       }
