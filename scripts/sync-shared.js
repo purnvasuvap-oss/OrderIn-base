@@ -136,6 +136,11 @@ const COPIES = [
     ['offerPricing.js', 'utils/offerPricing.js'],
     ['offerPricing.test.js', 'utils/__tests__/offerPricing.test.js'],
     ['discountSettings.js', 'utils/discountSettings.js'],
+    // Bill totals: "Calculating…" until the settings load, cached per restaurant,
+    // and the cash round-off note (full recheck item 22).
+    ['billing.js', 'utils/billing.js'],
+    ['billing.test.js', 'utils/billing.test.js'],
+    ['useBillingConfig.js', 'hooks/useBillingConfig.js'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),

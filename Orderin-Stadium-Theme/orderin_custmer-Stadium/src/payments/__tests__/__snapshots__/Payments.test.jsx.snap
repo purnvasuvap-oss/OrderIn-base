@@ -162,33 +162,13 @@ exports[`Payments > matches the snapshot 1`] = `
           Billing Breakdown
         </h4>
         <div
-          class="billing-row"
-        >
-          <span>
-            Items subtotal :
-          </span>
-          <span>
-            ₹240.00
-          </span>
-        </div>
-        <div
-          class="billing-row"
-        >
-          <span>
-            Platform charge :
-          </span>
-          <span>
-            ₹12.00
-          </span>
-        </div>
-        <div
           class="billing-total"
         >
           <span>
             Total :
           </span>
           <span>
-            ₹252.00
+            Calculating…
           </span>
         </div>
         <div

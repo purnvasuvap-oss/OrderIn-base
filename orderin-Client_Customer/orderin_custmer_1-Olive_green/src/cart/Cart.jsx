@@ -380,7 +380,7 @@ function Cart({ onBackClick }) {
     (sum, item) => sum + (item.effectivePrice ?? parsePriceValue(item.price)) * (Number(item.quantity) || 0),
     0
   );
-  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const { loaded: billingLoaded } = useBillingConfig(); // re-render when the restaurant's billing settings load
   // Payment method isn't chosen yet; Cash may round the total at checkout.
   const billing = calculateBilling(cartItems, null);
   const grandTotal = billing.total;
@@ -597,7 +597,7 @@ function Cart({ onBackClick }) {
                 <p>Enjoy your meal with a premium checkout experience.</p>
               </div>
               <div className="summary-list">
-                {billRows(billing).map((line) => (
+                {billingLoaded && billRows(billing).map((line) => (
                   <div className="summary-row" key={line.code}>
                     <span>{line.label}</span>
                     <strong>{line.amount < 0 ? "-" : ""}{formatPrice(Math.abs(line.amount))}</strong>
@@ -606,7 +606,7 @@ function Cart({ onBackClick }) {
                 <div className="summary-divider" />
                 <div className="summary-row grand-total">
                   <span>Grand total</span>
-                  <strong>{formatPrice(grandTotal)}</strong>
+                  <strong>{billingLoaded ? formatPrice(grandTotal) : "Calculating…"}</strong>
                 </div>
               </div>
               <div className="checkout-panel">

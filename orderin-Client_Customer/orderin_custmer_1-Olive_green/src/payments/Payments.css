@@ -273,3 +273,9 @@
 .place-order-btn:hover {
   background-color: #047857;
 }
+/* Cash round-off note under the total (full recheck item 22). */
+.cash-round-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
