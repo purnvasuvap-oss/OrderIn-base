@@ -78,6 +78,11 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
   })),
+  // Staff /orders: payment badge with the counter code, Accept/Reject (full recheck, 10 Dec).
+  ...['OrderPaymentBadge.jsx', 'OrderPaymentBadge.css', 'OrderPaymentBadge.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/OrderPaymentBadge/${name}`),
+  })),
   // Diner features: veg/non-veg marks, table requests, split bill.
   ...[
     ['DietMark.jsx', 'components/DietMark.jsx'],
