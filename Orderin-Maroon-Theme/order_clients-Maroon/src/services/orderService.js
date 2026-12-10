@@ -135,8 +135,22 @@ export const normalizeOrderStatus = (rawStatus) => {
 export const isOrderAccepted = (order) => {
   if (!order) return true;
   if (order.isManualOrder) return true;
+  // Confirm-first orders (the diner pays after staff accept) carry the
+  // awaitingConfirmation flag: accepted means the flag is cleared. Their
+  // status stays "Confirmed" (shown as Pending) until they are paid.
+  if (Object.prototype.hasOwnProperty.call(order, "awaitingConfirmation")) {
+    return order.awaitingConfirmation !== true;
+  }
   return normalizeOrderStatus(order.status) !== "Pending";
 };
+
+/** What Accept writes: confirm-first orders become "Confirmed" (the diner's
+ * page waits for exactly that, then asks how to pay); other orders go
+ * straight to "Preparing". */
+export const acceptedFields = (order) =>
+  order && order.awaitingConfirmation === true
+    ? { awaitingConfirmation: false, status: "Confirmed" }
+    : { status: "Preparing" };
 
 /**
  * Order state flow helpers (ported from the Olive Green admin app, adapted
@@ -854,7 +868,7 @@ export const acceptOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RE
     let claimed = false;
     const order = await mutateOrderByIdOrIndex(phoneNumber, orderIdOrIndex, restaurantId, (order) => {
       claimed = claimInventoryDeduction(order, "Preparing");
-      order.status = "Preparing";
+      Object.assign(order, acceptedFields(order));
     });
     runDeductionIfClaimed(claimed, order);
   } catch (error) {

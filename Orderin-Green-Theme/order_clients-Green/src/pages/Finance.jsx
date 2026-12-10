@@ -817,7 +817,7 @@ function App() {
                         </td>
                         <td>
                           {isOrderAccepted(order) ? (
-                            <span className="fin-accepted-pill">Accepted</span>
+                            <span className="fin-accepted-pill">{isOrderPaymentCollected(order) || order.isManualOrder ? "Accepted" : "Accepted · Awaiting payment"}</span>
                           ) : (
                             <div className="fin-accept-box">
                               <button

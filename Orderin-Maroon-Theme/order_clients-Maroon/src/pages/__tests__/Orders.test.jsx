@@ -27,6 +27,7 @@ vi.mock('../../services/orderService', () => {
     formatTime: vi.fn(() => '12:00 PM'),
     normalizeOrderStatus,
     isOrderAccepted: (o) => normalizeOrderStatus(o?.status) !== 'Pending',
+    isOrderPaymentCollected: (o) => ['paid', 'manual'].includes(String(o?.paymentStatus || '').toLowerCase()),
     isOrderQueued: (o) => normalizeOrderStatus(o?.status) === 'Pending',
     isOrderActive: (o) => ['Preparing', 'Ready'].includes(normalizeOrderStatus(o?.status)),
     isOrderDelivered: (o) => normalizeOrderStatus(o?.status) === 'Delivered',

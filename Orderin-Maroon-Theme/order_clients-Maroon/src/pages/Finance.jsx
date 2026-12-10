@@ -8,7 +8,7 @@ import {
   subscribeTodaysOrders,
   subscribeAllCustomerOrders,
   subscribeOnlineCustomerOrders,
-  acceptOrder,
+  acceptOrder, acceptedFields,
   rejectOrder,
   isOrderAccepted,
   isOrderPaymentCollected,
@@ -99,8 +99,10 @@ function App() {
     try {
       setUpdatingOrderId(order.id);
       await acceptOrder(order.phoneNumber, order.id);
+      // Same fields acceptOrder wrote (a confirm-first order becomes
+      // "Confirmed", waiting for the diner to pay; others "Preparing").
       setDailyTransitOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, status: "Preparing" } : o)),
+        prev.map((o) => (o.id === order.id ? { ...o, ...acceptedFields(o) } : o)),
       );
     } catch (err) {
       console.error("Error accepting order:", err);
@@ -807,7 +809,7 @@ function App() {
                         </td>
                         <td>
                           {isOrderAccepted(order) ? (
-                            <span className="fin-accepted-pill">Accepted</span>
+                            <span className="fin-accepted-pill">{isOrderPaymentCollected(order) || order.isManualOrder ? "Accepted" : "Accepted · Awaiting payment"}</span>
                           ) : (
                             <div className="fin-accept-box">
                               <button

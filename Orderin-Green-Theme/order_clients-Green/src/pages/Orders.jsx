@@ -6,7 +6,7 @@ import {
   updateOrderStatus,
   formatTime,
   subscribeRecentOrders,
-  isOrderAccepted,
+  isOrderAccepted, isOrderPaymentCollected,
   isOrderQueued,
   isOrderActive,
   isOrderDelivered,
@@ -48,9 +48,11 @@ function StatusPill({ status, onStatusChange, orderId, isLoading, order }) {
   const normalizedStatus = normalizeOrderStatus(status);
   const key = normalizedStatus.toLowerCase().replace(/\s+/g, "-");
   const accepted = order ? isOrderAccepted(order) : true;
+  // Accepted but not paid yet (confirm-first): the kitchen must not start it.
+  const awaitingPayment = accepted && order && !order.isManualOrder && !isOrderPaymentCollected(order);
 
   const handleClick = () => {
-    if (!isLoading && accepted) setIsEditing(true);
+    if (!isLoading && accepted && !awaitingPayment) setIsEditing(true);
   };
   const handleChange = async (e) => {
     const newStatus = e.target.value;
@@ -64,6 +66,15 @@ function StatusPill({ status, onStatusChange, orderId, isLoading, order }) {
       <span className="pill pending" title="Awaiting acceptance in Finance → Daily Transit">
         <span className="pill-dot" />
         Pending
+      </span>
+    );
+  }
+
+  if (awaitingPayment) {
+    return (
+      <span className="pill pending" title="Accepted. Waiting for the diner to pay.">
+        <span className="pill-dot" />
+        Accepted · Awaiting payment
       </span>
     );
   }
