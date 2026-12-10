@@ -6,7 +6,7 @@ import routes from "../routes";
 import { useNotification } from "../hooks/useNotification";
 import { db } from "../firebase";
 import { collection, getDocs, doc, setDoc, updateDoc, arrayUnion, Timestamp } from "firebase/firestore";
-import { withRotIndex, ROT_BANDS } from "../utils/rotIndex";
+import { withRotIndex, ROT_BANDS, rotUsageLabel } from "../utils/rotIndex";
 import RotBadge from "../components/RotIndex/RotBadge";
 import IllusionPricingModal from "../components/RotIndex/IllusionPricingModal";
 import InventoryItemManager from "../components/InventoryManager/InventoryItemManager";
@@ -25,6 +25,7 @@ import {
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
 import { formatStock, roundStock, stockNumber, stockUnit } from "../utils/stockQuantity";
+import { inventoryActionMessage } from "../utils/inventoryActivity";
 
 const NEW_OPTION_VALUE = "__new__";
 const isItemActive = (item) => !item.itemStatus || item.itemStatus === "active";
@@ -162,10 +163,8 @@ function App() {
     }
   };
 
-  const ACTION_LABELS = { add: "added to", take: "taken from" };
-
   const buildActivityFromAction = (item, action) => ({
-    message: `${item.name} of ${item.itemCategory} is ${ACTION_LABELS[action.type] || action.type} ${action.quantity} ${item.unit} at ${item.locationOfStorage}`,
+    message: inventoryActionMessage(item, action.type, action.quantity),
     timestamp: action.timestamp.toDate().toLocaleString("en-GB", {
       day: "2-digit",
       month: "2-digit",
@@ -513,7 +512,7 @@ function App() {
           ...rotFields,
         });
         logActivity(
-          `${itemName} of ${existingItem.itemCategory} is ${ACTION_LABELS[selectedAction]} ${qty} ${existingItem.unit} at ${existingItem.locationOfStorage}`
+          inventoryActionMessage({ ...existingItem, name: itemName }, selectedAction, qty)
         );
 
         if (selectedAction === "take") {
@@ -734,13 +733,13 @@ function App() {
         <div className="Inventory-redzone-banner">
           <div className="Inventory-redzone-title">
             <Flame size={16} color="#dc2626" />
-            <span>{redZoneItems.length} item(s) about to spoil — clear stock before it's wasted</span>
+            <span>Freshness: {redZoneItems.length} item(s) expired or about to expire — clear stock before it's wasted</span>
           </div>
           <div className="Inventory-redzone-list">
             {redZoneItems.map((item) => (
               <div key={item.id} className="Inventory-redzone-chip">
-                <span>{item.name} · {item.rotIndex.score}% used</span>
-                <button onClick={() => handleActivateIllusionPricing(item)}>Activate Illusion Pricing</button>
+                <span>{item.name} · {rotUsageLabel(item.rotIndex)}</span>
+                <button onClick={() => handleActivateIllusionPricing(item)}>Start a flash discount</button>
               </div>
             ))}
           </div>

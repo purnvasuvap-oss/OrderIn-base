@@ -266,7 +266,7 @@ exports[`StaffManagement > matches the snapshot 1`] = `
         class="sm-table"
       >
         <div
-          class="sm-thead"
+          class="sm-thead sm-thead-staff"
         >
           <span>
             Employee

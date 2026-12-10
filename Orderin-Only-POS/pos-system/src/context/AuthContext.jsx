@@ -32,6 +32,12 @@ async function cacheAccessUser({ role, username, docId, collectionName }) {
   return next;
 }
 
+// One wording for an unknown username and a wrong password, like the
+// server, so the screen never tells which usernames exist.
+export const WRONG_LOGIN = "Wrong username or password.";
+export const SIGN_IN_UNAVAILABLE = "Sign-in is not available right now. Please try again in a minute.";
+const reallyOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
 const AuthContext = createContext(null);
 const SESSION_KEY = "orderin_pos_session";
 
@@ -71,7 +77,7 @@ export function AuthProvider({ children }) {
     try {
       const access = await verifyAccessLogin(trimmed, password);
       if (access) {
-        if (!access.valid) return { ok: false, error: "Incorrect password." };
+        if (!access.valid) return { ok: false, error: access.message || WRONG_LOGIN };
         const user = await cacheAccessUser(access);
         setUser(user);
         localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
@@ -79,17 +85,24 @@ export function AuthProvider({ children }) {
         return { ok: true, user, home: ROLE_HOME[user.role] || "/dashboard" };
       }
     } catch (err) {
-      console.warn("accessControl login check failed, falling back to local accounts:", err?.message || err);
+      // Online with the sign-in server erroring is not a reason to accept the
+      // device's demo accounts (their passwords are in the source code).
+      // Only a device that is really offline falls back to them.
+      if (!reallyOffline()) {
+        console.warn("Sign-in check failed; not using the device accounts while online:", err?.message || err);
+        return { ok: false, error: SIGN_IN_UNAVAILABLE };
+      }
+      console.warn("Offline: using the accounts stored on this device.");
     }
 
-    // Offline, or a username not (yet) provisioned in accessControl — fall
-    // back to the device-local demo accounts seeded by seed.js.
+    // Offline, or (without server sign-in) a username not provisioned in
+    // accessControl: the device-local demo accounts seeded by seed.js.
     const users = await getAll(STORES.users);
     const found = users.find((u) => u.username.toLowerCase() === trimmed.toLowerCase());
-    if (!found) return { ok: false, error: "No account with that username." };
+    if (!found) return { ok: false, error: WRONG_LOGIN };
     if (found.status !== "active") return { ok: false, error: "This account is disabled." };
     const valid = await verifyPassword(password, found.passwordHash);
-    if (!valid) return { ok: false, error: "Incorrect password." };
+    if (!valid) return { ok: false, error: WRONG_LOGIN };
     setUser(found);
     localStorage.setItem(SESSION_KEY, JSON.stringify({ id: found.id }));
     logAudit({ user: found, action: "auth.login", entity: "auth", entityId: found.id, after: { username: found.username, role: found.role } });

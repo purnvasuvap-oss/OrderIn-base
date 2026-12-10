@@ -124,6 +124,12 @@ export const PaymentHubPage = () => {
   const bankConfiguredParam = searchParams.get('bankConfigured') === '1';
 
   const restaurant = restaurantId ? getRestaurantById(restaurantId) : null;
+  // A bare /pay (no payment link details, nothing saved by a customer app)
+  // is someone who opened the page by hand: explain instead of an empty bill.
+  const [hasStoredPayment] = useState(() => {
+    try { return Boolean(localStorage.getItem('paymentData')); } catch { return false; }
+  });
+  const isBarePage = !restaurantId && !orderId && !billId && !hasStoredPayment;
 
   // Load payment data from localStorage (NOT Firebase - to avoid CORS errors)
   useEffect(() => {
@@ -364,6 +370,28 @@ export const PaymentHubPage = () => {
       navigate(-1);
     }
   };
+
+  if (isBarePage) {
+    return (
+      <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem', background: '#ffffff' }}>
+        <section style={{ maxWidth: '28rem', textAlign: 'center', color: '#1e293b' }} aria-labelledby="pay-hub-bare">
+          <CreditCard size={40} color="#06b6d4" aria-hidden="true" style={{ margin: '0 auto 0.75rem' }} />
+          <h1 id="pay-hub-bare" style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Payment Hub</h1>
+          <p style={{ color: '#475569', marginBottom: '1.25rem' }}>
+            The Payment Hub opens from a customer&apos;s payment link. To see payments, open Ledger or a restaurant&apos;s
+            Transactions tab.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            style={{ padding: '0.65rem 1.25rem', minHeight: '44px', borderRadius: '0.5rem', border: 'none', background: '#06b6d4', color: '#ffffff', fontWeight: 600, cursor: 'pointer' }}
+          >
+            Back to dashboard
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <div style={{

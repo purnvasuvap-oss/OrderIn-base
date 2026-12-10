@@ -4,6 +4,7 @@ import { emit, EVENTS } from "./bus";
 import { reserveNextInvoiceSeq } from "./counters";
 import { syncEmployeeAccessLogin, removeEmployeeAccessLogin } from "./accessControl";
 import { platformFeeFor } from "./platformFee";
+import { applyCashRounding, isAllCash } from "./cashRounding";
 
 async function persist(store, value, { sync = true } = {}) {
   await putOne(store, value);
@@ -182,7 +183,11 @@ export async function nextInvoiceNumber() {
   };
 }
 
-export function computeOrderTotals(items, orderDiscount = 0) {
+/**
+ * Order totals. With { paymentMethod: "Cash" } the total is rounded to the
+ * rupee and `roundOff` says by how much (see lib/cashRounding.js).
+ */
+export function computeOrderTotals(items, orderDiscount = 0, { paymentMethod = null } = {}) {
   const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
   const itemDiscounts = items.reduce((s, it) => s + (it.discount || 0), 0);
   const discount = itemDiscounts + (orderDiscount || 0);
@@ -196,10 +201,10 @@ export function computeOrderTotals(items, orderDiscount = 0) {
   // OrderIn's platform charge: every order pays it (TODO B4).
   const pf = platformFeeFor(taxable);
   const total = +(taxable + tax + pf.amount).toFixed(2);
-  return {
+  return applyCashRounding({
     subtotal: +subtotal.toFixed(2), discount: +discount.toFixed(2), tax: +tax.toFixed(2),
     platformFee: pf.amount, platformFeeTax: pf.feeTax, platformFeeLabel: pf.label, total,
-  };
+  }, paymentMethod);
 }
 
 export async function listOrders() {
@@ -214,7 +219,8 @@ export async function createOrder({ items, orderType, tableNo, discount = 0, pay
   if (!customerPhone || !customerPhone.trim()) {
     throw new Error("Customer phone number is required to complete an order.");
   }
-  const totals = computeOrderTotals(items, discount);
+  // An all-cash payment rounds to the rupee (stored as roundOff); anything else stays exact.
+  const totals = computeOrderTotals(items, discount, { paymentMethod: isAllCash(payments) ? "Cash" : null });
   const { invoiceNo, orderNo } = await nextInvoiceNumber();
   const order = {
     id: genId("ord"),

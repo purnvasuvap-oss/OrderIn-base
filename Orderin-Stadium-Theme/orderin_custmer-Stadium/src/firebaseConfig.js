@@ -40,7 +40,7 @@ export const auth = (() => {
     // and enable a developer testing bypass when running locally. This property
     // gets accessed by the RecaptchaVerifier constructor.
     try {
-      const shouldDisable = (typeof window !== 'undefined' && (window.location && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) || (process && process.env && process.env.NODE_ENV !== 'production');
+      const shouldDisable = (typeof window !== 'undefined' && (window.location && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) || Boolean(import.meta.env && import.meta.env.DEV);
       const value = shouldDisable ? true : false;
       Object.defineProperty(authInstance, 'appVerificationDisabledForTesting', {
         value,
@@ -61,7 +61,7 @@ export const auth = (() => {
     
     // Ensure the property exists on the fallback auth instance as well
     try {
-      const shouldDisable = (typeof window !== 'undefined' && (window.location && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) || (typeof process !== 'undefined' && process.env && process.env.NODE_ENV !== 'production');
+      const shouldDisable = (typeof window !== 'undefined' && (window.location && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) || Boolean(import.meta.env && import.meta.env.DEV);
       const value = shouldDisable ? true : false;
       Object.defineProperty(authInstance, 'appVerificationDisabledForTesting', {
         value,

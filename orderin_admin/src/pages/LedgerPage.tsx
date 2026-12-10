@@ -7,6 +7,7 @@ import { Modal } from '../components/Modal';
 import { format } from 'date-fns';
 import { Eye, Download, Upload } from 'lucide-react';
 import type { Transaction } from '../types';
+import { rupees } from '../lib/rupees';
 
 type LedgerRow = Transaction & {
   transactionDate: Date;
@@ -515,27 +516,27 @@ export const LedgerPage = () => {
     {
       header: 'Collected',
       accessor: 'collectedAmount',
-      render: (value: unknown): React.ReactNode => `₹${value}`,
+      render: (value: unknown): React.ReactNode => `₹${rupees(value)}`,
     },
     {
       header: 'Platform Charge',
       accessor: 'platformFee',
-      render: (value: unknown): React.ReactNode => `₹${value}`,
+      render: (value: unknown): React.ReactNode => `₹${rupees(value)}`,
     },
     {
       header: 'Received by Client',
       accessor: 'receivedByClient',
-      render: (value: unknown): React.ReactNode => `₹${value}`,
+      render: (value: unknown): React.ReactNode => `₹${rupees(value)}`,
     },
     {
       header: 'Received by Admin',
       accessor: 'receivedByAdmin',
-      render: (value: unknown): React.ReactNode => `₹${value}`,
+      render: (value: unknown): React.ReactNode => `₹${rupees(value)}`,
     },
     {
       header: 'GST',
       accessor: 'gst',
-      render: (value: unknown): React.ReactNode => `₹${value}`,
+      render: (value: unknown): React.ReactNode => `₹${rupees(value)}`,
     },
     {
       header: 'Received Status',
@@ -629,7 +630,9 @@ export const LedgerPage = () => {
           </label>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '1rem' }}>
+        {/* Four across on desktop; two or one across on narrow screens, so the
+            amounts are never cut off. */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '1rem' }}>
           {[
             { label: 'Collected From Customer', value: ledgerTotals.collected, tone: 'rgba(34, 197, 94, 0.18)' },
             { label: 'Platform Charges', value: ledgerTotals.platformCharges, tone: 'rgba(249, 115, 22, 0.16)' },
@@ -648,8 +651,8 @@ export const LedgerPage = () => {
               <p style={{ fontSize: '0.75rem', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#94a3b8', marginBottom: '0.5rem' }}>
                 {card.label}
               </p>
-              <p style={{ fontSize: '2rem', fontWeight: '900', color: '#f8fafc' }}>
-                ₹{card.value.toFixed(2)}
+              <p style={{ fontSize: 'clamp(1.5rem, 6vw, 2rem)', fontWeight: '900', color: '#f8fafc', overflowWrap: 'anywhere' }}>
+                ₹{rupees(card.value)}
               </p>
             </div>
           ))}
@@ -746,7 +749,7 @@ export const LedgerPage = () => {
                     <h3 style={{ fontWeight: '700', color: '#f1f5f9', fontSize: '1.125rem' }}>{groupName}</h3>
                     <div style={{ textAlign: 'right' }}>
                       <p style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: '500' }}>Received by Admin</p>
-                      <p style={{ fontSize: '1.75rem', fontWeight: '900', background: 'linear-gradient(135deg, #06b6d4 0%, #a855f7 100%)', backgroundClip: 'text', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>₹{groupTotal}</p>
+                      <p style={{ fontSize: '1.75rem', fontWeight: '900', background: 'linear-gradient(135deg, #06b6d4 0%, #a855f7 100%)', backgroundClip: 'text', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>₹{rupees(groupTotal)}</p>
                     </div>
                   </div>
                   <div style={{ padding: '1.5rem' }}>
@@ -813,34 +816,34 @@ export const LedgerPage = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.875rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#cbd5e1' }}>Collected From Customer</span>
-                    <span style={{ fontWeight: '600', color: '#f1f5f9' }}>₹{selectedTxn.collectedAmount}</span>
+                    <span style={{ fontWeight: '600', color: '#f1f5f9' }}>₹{rupees(selectedTxn.collectedAmount)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '1rem', borderLeft: '2px solid rgba(6, 182, 212, 0.3)' }}>
                     <span style={{ color: '#94a3b8' }}>Received by Client</span>
-                    <span style={{ color: '#cbd5e1' }}>₹{selectedTxn.receivedByClient}</span>
+                    <span style={{ color: '#cbd5e1' }}>₹{rupees(selectedTxn.receivedByClient)}</span>
                   </div>
                   
                   <div style={{ marginTop: '0.5rem', borderTop: '1px solid rgba(6, 182, 212, 0.15)', paddingTop: '0.5rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '1rem', fontWeight: '600', color: '#10b981' }}>
                       <span>Platform Charge (Before Fees)</span>
-                      <span>₹{selectedTxn.platformFee}</span>
+                      <span>₹{rupees(selectedTxn.platformFee)}</span>
                     </div>
                   </div>
 
                   <div style={{ paddingLeft: '2rem', color: '#94a3b8' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginTop: '0.5rem' }}>
                       <span>Less: Razorpay Fee (online only, 2% + 18% of 2%)</span>
-                      <span style={{ color: '#ef4444' }}>-₹{selectedTxn.razorpayFee}</span>
+                      <span style={{ color: '#ef4444' }}>-₹{rupees(selectedTxn.razorpayFee)}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginTop: '0.25rem' }}>
                       <span>Less: tax on platform fee (as billed; older orders 18% on net)</span>
-                      <span style={{ color: '#ef4444' }}>-₹{selectedTxn.gst}</span>
+                      <span style={{ color: '#ef4444' }}>-₹{rupees(selectedTxn.gst)}</span>
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: '2rem', paddingTop: '0.5rem', borderTop: '1px solid rgba(6, 182, 212, 0.15)', fontSize: '0.875rem', fontWeight: '700', color: '#06b6d4', marginTop: '0.5rem' }}>
                     <span>Received by Admin</span>
-                    <span>₹{selectedTxn.receivedByAdmin}</span>
+                    <span>₹{rupees(selectedTxn.receivedByAdmin)}</span>
                   </div>
                 </div>
               </div>

@@ -603,3 +603,16 @@
     align-items: flex-start;
   }
 }
+
+/* Occupied for hours after the last order was served: a reminder only,
+   the table is never freed automatically. */
+.tm-free-hint {
+  margin: 6px 0 2px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+}

@@ -135,19 +135,20 @@ export const deleteUnpaidOrderById = async (phoneNumber, orderId) => {
 export const safeDeleteUnpaidOrders = async (phoneNumber, orderId = null) => {
   console.log('safeDeleteUnpaidOrders: Called with phoneNumber=', phoneNumber, 'orderId=', orderId);
   
+  // Only ever the one order being paid for. With no id, nothing is cancelled:
+  // cancelling "all unpaid orders" also took the diner's other orders.
+  if (!orderId) {
+    console.warn('safeDeleteUnpaidOrders: no order id, nothing cancelled');
+    return;
+  }
   try {
     if (serverOrdersEnabled()) {
       // Past orders are the server's record: the server cancels them.
       await cancelUnpaidOrdersOnServer({ app, rid: APP_RESTAURANT_ID, orderId });
       return;
     }
-    if (orderId) {
-      const deleted = await deleteUnpaidOrderById(phoneNumber, orderId);
-      console.log('safeDeleteUnpaidOrders: deleteUnpaidOrderById returned', deleted);
-    } else {
-      const count = await deleteUnpaidOrders(phoneNumber);
-      console.log('safeDeleteUnpaidOrders: deleteUnpaidOrders deleted', count, 'orders');
-    }
+    const deleted = await deleteUnpaidOrderById(phoneNumber, orderId);
+    console.log('safeDeleteUnpaidOrders: deleteUnpaidOrderById returned', deleted);
   } catch (err) {
     // Log error but don't throw - allow navigation to proceed
     console.error('safeDeleteUnpaidOrders: Failed to delete unpaid orders', err);

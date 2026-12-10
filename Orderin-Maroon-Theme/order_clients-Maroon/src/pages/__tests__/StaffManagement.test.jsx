@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import StaffManagement from '../StaffManagement';
 
 const mockNavigate = vi.fn();
+const mockStaffList = vi.hoisted(() => ({ rows: [] }));
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => mockNavigate };
@@ -21,7 +22,10 @@ vi.mock('../../services/staffService', () => {
   ZONES: ['Zone A'],
   TEAMS: ['Team 1'],
   DAY_LABELS: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-  subscribeStaff: emptySub,
+  subscribeStaff: (cb) => {
+    if (typeof cb === 'function') cb(mockStaffList.rows);
+    return () => {};
+  },
   subscribeStaffConfig: (cb) => {
     if (typeof cb === 'function') cb({ zones: ['Zone A'], teams: ['Team 1'] });
     return () => {};
@@ -64,6 +68,20 @@ const renderPage = () =>
   );
 
 describe('StaffManagement', () => {
+  afterEach(() => {
+    mockStaffList.rows = [];
+  });
+
+  it('gives every staff field its own label, for the phone card layout', () => {
+    mockStaffList.rows = [{ id: 's1', name: 'Asha', email: 'asha@example.com', role: 'Kitchen', phone: '', status: 'active' }];
+    const { container } = renderPage();
+    const row = container.querySelector('.sm-trow-staff');
+    expect(row).not.toBeNull();
+    const labels = [...row.querySelectorAll('.sm-cell-label')].map((el) => el.textContent);
+    expect(labels).toEqual(['Employee', 'Access role', 'Contact', 'Login PIN', 'Status']);
+    expect(container.querySelector('.sm-thead-staff')).not.toBeNull();
+  });
+
   it('matches the snapshot', () => {
     const { asFragment } = renderPage();
     expect(asFragment()).toMatchSnapshot();

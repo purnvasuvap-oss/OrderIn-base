@@ -1,0 +1,387 @@
+[
+ {
+  "slug": "mojito",
+  "emoji": "🍹",
+  "label": "Mojito",
+  "tone": "drink",
+  "twemoji": "1f379"
+ },
+ {
+  "slug": "lassi",
+  "emoji": "🥛",
+  "label": "Lassi",
+  "tone": "drink",
+  "twemoji": "1f95b"
+ },
+ {
+  "slug": "masala-buttermilk",
+  "emoji": "🥛",
+  "label": "Masala Buttermilk",
+  "tone": "drink",
+  "twemoji": "1f95b"
+ },
+ {
+  "slug": "cold-coffee",
+  "emoji": "🧋",
+  "label": "Cold Coffee",
+  "tone": "drink",
+  "twemoji": "1f9cb"
+ },
+ {
+  "slug": "green-detox-juice",
+  "emoji": "🥬",
+  "label": "Green Detox Juice",
+  "tone": "healthy",
+  "twemoji": "1f96c"
+ },
+ {
+  "slug": "packaged-water",
+  "emoji": "💧",
+  "label": "Packaged Water",
+  "tone": "drink",
+  "twemoji": "1f4a7"
+ },
+ {
+  "slug": "oreo-shake",
+  "emoji": "🥤",
+  "label": "Oreo Shake",
+  "tone": "drink",
+  "twemoji": "1f964"
+ },
+ {
+  "slug": "strawberry-shake",
+  "emoji": "🍓",
+  "label": "Strawberry Shake",
+  "tone": "dessert",
+  "twemoji": "1f353"
+ },
+ {
+  "slug": "pizza",
+  "emoji": "🍕",
+  "label": "Pizza",
+  "tone": "pizza",
+  "twemoji": "1f355"
+ },
+ {
+  "slug": "margherita",
+  "emoji": "🍕",
+  "label": "Margherita",
+  "tone": "pizza",
+  "twemoji": "1f355"
+ },
+ {
+  "slug": "chicken-tikka-pizza",
+  "emoji": "🍕",
+  "label": "Chicken Tikka Pizza",
+  "tone": "pizza",
+  "twemoji": "1f355"
+ },
+ {
+  "slug": "farmhouse-pizza",
+  "emoji": "🍕",
+  "label": "Farmhouse Pizza",
+  "tone": "pizza",
+  "twemoji": "1f355"
+ },
+ {
+  "slug": "penne-arrabbiata",
+  "emoji": "🍝",
+  "label": "Penne Arrabbiata",
+  "tone": "main",
+  "twemoji": "1f35d"
+ },
+ {
+  "slug": "paneer-butter-masala",
+  "emoji": "🍛",
+  "label": "Paneer Butter Masala",
+  "tone": "main",
+  "twemoji": "1f35b"
+ },
+ {
+  "slug": "chicken-biryani",
+  "emoji": "🍛",
+  "label": "Chicken Biryani",
+  "tone": "main",
+  "twemoji": "1f35b"
+ },
+ {
+  "slug": "mutton-biryani",
+  "emoji": "🍛",
+  "label": "Mutton Biryani",
+  "tone": "main",
+  "twemoji": "1f35b"
+ },
+ {
+  "slug": "spring-rolls",
+  "emoji": "🥢",
+  "label": "Veg Spring Rolls",
+  "tone": "snack",
+  "twemoji": "1f962"
+ },
+ {
+  "slug": "paneer-tikka",
+  "emoji": "🍢",
+  "label": "Paneer Tikka",
+  "tone": "main",
+  "twemoji": "1f362"
+ },
+ {
+  "slug": "tandoori-platter",
+  "emoji": "🍢",
+  "label": "Tandoori Platter",
+  "tone": "main",
+  "twemoji": "1f362"
+ },
+ {
+  "slug": "gobi-manchurian",
+  "emoji": "🥦",
+  "label": "Gobi Manchurian",
+  "tone": "main",
+  "twemoji": "1f966"
+ },
+ {
+  "slug": "red-velvet-pastry",
+  "emoji": "🍰",
+  "label": "Red Velvet Pastry",
+  "tone": "dessert",
+  "twemoji": "1f370"
+ },
+ {
+  "slug": "tiramisu",
+  "emoji": "🍰",
+  "label": "Tiramisu",
+  "tone": "dessert",
+  "twemoji": "1f370"
+ },
+ {
+  "slug": "pineapple-pastry",
+  "emoji": "🍰",
+  "label": "Pineapple Pastry",
+  "tone": "dessert",
+  "twemoji": "1f370"
+ },
+ {
+  "slug": "blueberry-cheesecake",
+  "emoji": "🫐",
+  "label": "Blueberry Cheesecake",
+  "tone": "dessert",
+  "twemoji": "1fad0"
+ },
+ {
+  "slug": "black-forest-slice",
+  "emoji": "🍰",
+  "label": "Black Forest Slice",
+  "tone": "dessert",
+  "twemoji": "1f370"
+ },
+ {
+  "slug": "chocolate-truffle-pastry",
+  "emoji": "🍫",
+  "label": "Chocolate Truffle Pastry",
+  "tone": "dessert",
+  "twemoji": "1f36b"
+ },
+ {
+  "slug": "brownie",
+  "emoji": "🍫",
+  "label": "Chocolate Brownie",
+  "tone": "dessert",
+  "twemoji": "1f36b"
+ },
+ {
+  "slug": "sizzling-brownie",
+  "emoji": "🍫",
+  "label": "Sizzling Brownie",
+  "tone": "dessert",
+  "twemoji": "1f36b"
+ },
+ {
+  "slug": "lava-cake",
+  "emoji": "🍫",
+  "label": "Chocolate Lava Cake",
+  "tone": "dessert",
+  "twemoji": "1f36b"
+ },
+ {
+  "slug": "gulab-jamun",
+  "emoji": "🍡",
+  "label": "Gulab Jamun",
+  "tone": "dessert",
+  "twemoji": "1f361"
+ },
+ {
+  "slug": "belgian-waffle",
+  "emoji": "🧇",
+  "label": "Belgian Waffle",
+  "tone": "dessert",
+  "twemoji": "1f9c7"
+ },
+ {
+  "slug": "nutella-waffle",
+  "emoji": "🧇",
+  "label": "Nutella Waffle",
+  "tone": "dessert",
+  "twemoji": "1f9c7"
+ },
+ {
+  "slug": "sundae",
+  "emoji": "🍨",
+  "label": "Ice Cream Sundae",
+  "tone": "dessert",
+  "twemoji": "1f368"
+ },
+ {
+  "slug": "mango-sundae",
+  "emoji": "🥭",
+  "label": "Mango Sundae",
+  "tone": "dessert",
+  "twemoji": "1f96d"
+ },
+ {
+  "slug": "dbc-sundae",
+  "emoji": "🍨",
+  "label": "Death by Chocolate Sundae",
+  "tone": "dessert",
+  "twemoji": "1f368"
+ },
+ {
+  "slug": "grilled-chicken-bowl",
+  "emoji": "🍗",
+  "label": "Grilled Chicken Bowl",
+  "tone": "healthy",
+  "twemoji": "1f357"
+ },
+ {
+  "slug": "quinoa-salad-bowl",
+  "emoji": "🥗",
+  "label": "Quinoa Salad Bowl",
+  "tone": "healthy",
+  "twemoji": "1f957"
+ },
+ {
+  "slug": "buddha-bowl",
+  "emoji": "🥗",
+  "label": "Buddha Bowl",
+  "tone": "healthy",
+  "twemoji": "1f957"
+ },
+ {
+  "slug": "khichdi",
+  "emoji": "🍲",
+  "label": "Brown Rice Khichdi",
+  "tone": "healthy",
+  "twemoji": "1f372"
+ },
+ {
+  "slug": "veg-wrap",
+  "emoji": "🌯",
+  "label": "Whole Wheat Veg Wrap",
+  "tone": "healthy",
+  "twemoji": "1f32f"
+ },
+ {
+  "slug": "sprouts-chaat",
+  "emoji": "🌱",
+  "label": "Sprouts Chaat",
+  "tone": "healthy",
+  "twemoji": "1f331"
+ },
+ {
+  "slug": "hummus-platter",
+  "emoji": "🫓",
+  "label": "Hummus Platter",
+  "tone": "healthy",
+  "twemoji": "1fad3"
+ },
+ {
+  "slug": "oats-chilla",
+  "emoji": "🥞",
+  "label": "Oats Chilla",
+  "tone": "healthy",
+  "twemoji": "1f95e"
+ },
+ {
+  "slug": "avocado-toast",
+  "emoji": "🥑",
+  "label": "Avocado Toast",
+  "tone": "healthy",
+  "twemoji": "1f951"
+ },
+ {
+  "slug": "chicken-popcorn",
+  "emoji": "🍗",
+  "label": "Chicken Popcorn",
+  "tone": "snack",
+  "twemoji": "1f357"
+ },
+ {
+  "slug": "hot-dog",
+  "emoji": "🌭",
+  "label": "Hot Dog",
+  "tone": "snack",
+  "twemoji": "1f32d"
+ },
+ {
+  "slug": "samosa",
+  "emoji": "🥟",
+  "label": "Samosa",
+  "tone": "snack",
+  "twemoji": "1f95f"
+ },
+ {
+  "slug": "burger",
+  "emoji": "🍔",
+  "label": "Burger",
+  "tone": "burger",
+  "twemoji": "1f354"
+ },
+ {
+  "slug": "chicken-burger",
+  "emoji": "🍔",
+  "label": "Chicken Burger",
+  "tone": "burger",
+  "twemoji": "1f354"
+ },
+ {
+  "slug": "paneer-burger",
+  "emoji": "🍔",
+  "label": "Paneer Burger",
+  "tone": "burger",
+  "twemoji": "1f354"
+ },
+ {
+  "slug": "cheese-burger",
+  "emoji": "🍔",
+  "label": "Cheese Burger",
+  "tone": "burger",
+  "twemoji": "1f354"
+ },
+ {
+  "slug": "butter-popcorn",
+  "emoji": "🍿",
+  "label": "Butter Popcorn",
+  "tone": "snack",
+  "twemoji": "1f37f"
+ },
+ {
+  "slug": "caramel-popcorn",
+  "emoji": "🍿",
+  "label": "Caramel Popcorn",
+  "tone": "snack",
+  "twemoji": "1f37f"
+ },
+ {
+  "slug": "nachos",
+  "emoji": "🧀",
+  "label": "Nachos with Cheese",
+  "tone": "snack",
+  "twemoji": "1f9c0"
+ },
+ {
+  "slug": "brandy",
+  "emoji": "🥃",
+  "label": "Mansion House",
+  "tone": "bar",
+  "twemoji": "1f943"
+ }
+]

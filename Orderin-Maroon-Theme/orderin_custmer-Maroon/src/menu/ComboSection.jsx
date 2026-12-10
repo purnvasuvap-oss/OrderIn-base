@@ -25,8 +25,10 @@ export const comboContents = (combo, menuById) => slotsOf(combo).map((s) => {
   return `${s.pick} ${String(s.label || "choice").replace(/^pick\s+\d+\s+/i, "")}`.trim();
 }).join(" + ");
 
-export function ComboCard({ combo, menuById, onOpen }) {
-  const preview = previewCombo(combo, menuById);
+export function ComboCard({ combo, menuById, onOpen, realOffersEnabled = true }) {
+  // With offers off (settings/discounts.realOffersEnabled === false) the
+  // server charges the full price, so the card shows one price, no saving.
+  const preview = previewCombo(combo, menuById, { realOffersEnabled });
   const { available } = comboAvailability(combo, menuById);
   return (
     <button
@@ -57,6 +59,7 @@ export default function ComboSection({ products = [] }) {
   const [combos, setCombos] = useState([]);
   const [open, setOpen] = useState(null);
   const enabled = settings.combosEnabled === true && serverOrdersEnabled();
+  const realOffersEnabled = settings.realOffersEnabled !== false;
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -81,13 +84,14 @@ export default function ComboSection({ products = [] }) {
     <section className="combo-section" aria-labelledby="combo-section-title">
       <h2 id="combo-section-title">Combos</h2>
       <div className="combo-section__list">
-        {combos.map((c) => <ComboCard key={c.id} combo={c} menuById={menuById} onOpen={() => setOpen(c)} />)}
+        {combos.map((c) => <ComboCard key={c.id} combo={c} menuById={menuById} realOffersEnabled={realOffersEnabled} onOpen={() => setOpen(c)} />)}
       </div>
       {open && (
         <ComboBuilder
           combo={open}
           comboId={open.id}
           menuById={menuById}
+          realOffersEnabled={realOffersEnabled}
           onClose={() => setOpen(null)}
           onAdd={(picks, priced) => {
             cart?.addCombo?.(comboCartLine(open, open.id, picks, priced));

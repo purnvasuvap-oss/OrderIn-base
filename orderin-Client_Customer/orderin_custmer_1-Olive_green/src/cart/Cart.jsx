@@ -65,6 +65,9 @@ function Cart({ onBackClick }) {
   const [tempInstructions, setTempInstructions] = useState("");
   const [resolvedImages, setResolvedImages] = useState({});
   const [isSavingCart, setIsSavingCart] = useState(false);
+  // setIsSavingCart(true) only shows after the next render, so a quick second
+  // tap on Checkout could place a second order. The ref blocks it at once.
+  const isSavingCartRef = useRef(false);
   const navigate = useNavigate();
   const { getPathWithTable } = useTableNumber();
 
@@ -207,6 +210,8 @@ function Cart({ onBackClick }) {
       notify("Your cart is empty");
       return;
     }
+    if (isSavingCartRef.current) return;
+    isSavingCartRef.current = true;
 
     setIsSavingCart(true);
     let orderId = null;
@@ -349,10 +354,11 @@ function Cart({ onBackClick }) {
       // Use replace:true to prevent going back to checkout state
       setTimeout(() => {
         navigate(getPathWithTable("/awaiting-confirmation"), { replace: true });
-        setTimeout(() => setIsSavingCart(false), 100);
+        setTimeout(() => { setIsSavingCart(false); isSavingCartRef.current = false; }, 100);
       }, 100);
     } catch (err) {
       setIsSavingCart(false);
+      isSavingCartRef.current = false;
       console.error("Error sending order to restaurant:", err);
       notify("Failed to send order: " + err.message);
     }
@@ -374,7 +380,7 @@ function Cart({ onBackClick }) {
     (sum, item) => sum + (item.effectivePrice ?? parsePriceValue(item.price)) * (Number(item.quantity) || 0),
     0
   );
-  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const { loaded: billingLoaded } = useBillingConfig(); // re-render when the restaurant's billing settings load
   // Payment method isn't chosen yet; Cash may round the total at checkout.
   const billing = calculateBilling(cartItems, null);
   const grandTotal = billing.total;
@@ -591,7 +597,7 @@ function Cart({ onBackClick }) {
                 <p>Enjoy your meal with a premium checkout experience.</p>
               </div>
               <div className="summary-list">
-                {billRows(billing).map((line) => (
+                {billingLoaded && billRows(billing).map((line) => (
                   <div className="summary-row" key={line.code}>
                     <span>{line.label}</span>
                     <strong>{line.amount < 0 ? "-" : ""}{formatPrice(Math.abs(line.amount))}</strong>
@@ -600,7 +606,7 @@ function Cart({ onBackClick }) {
                 <div className="summary-divider" />
                 <div className="summary-row grand-total">
                   <span>Grand total</span>
-                  <strong>{formatPrice(grandTotal)}</strong>
+                  <strong>{billingLoaded ? formatPrice(grandTotal) : "Calculating…"}</strong>
                 </div>
               </div>
               <div className="checkout-panel">

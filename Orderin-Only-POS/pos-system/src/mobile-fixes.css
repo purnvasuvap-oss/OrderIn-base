@@ -8,3 +8,40 @@
     font-size: 16px !important;
   }
 }
+
+/* Phones (B9). Every rule is inside this query: tablets and desktops are
+   unchanged. */
+@media (max-width: 600px) {
+  /* Tap targets at least 44 px. */
+  .btn, .sidebar-link, .pos-cat-chip, .pos-type-tab, .topbar-menu-btn, .status-pill {
+    min-height: 44px;
+  }
+  .btn, .topbar-menu-btn {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .input, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select {
+    min-height: 44px;
+  }
+
+  /* Room for the page title: the online pill keeps its icon (and the
+     pending count) but drops the word. */
+  .topbar { padding: 0 8px; }
+  .topbar-left { gap: 6px; }
+  .topbar-right { gap: 6px; }
+  .topbar-right > .status-pill:first-child > span:not(.status-pending) { display: none; }
+  .topbar-avatar { display: none; }
+  /* Long titles ("Kitchen Display") take two lines instead of "Kitchen Dis…". */
+  .topbar-title {
+    font-size: 15px;
+    line-height: 1.15;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* Expenses: the two charts stack instead of overflowing side by side. */
+  .expenses-charts { grid-template-columns: minmax(0, 1fr) !important; }
+  .expenses-charts > * { min-width: 0; }
+}

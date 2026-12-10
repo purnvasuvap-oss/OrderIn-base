@@ -6,7 +6,6 @@ import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { app, db } from "../firebaseConfig";
 import { serverOrdersEnabled, confirmCounterCodeOnServer } from "../utils/serverOrders";
-import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { safeGetUser } from "../utils/userStorage";
 import "./CounterCode.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -16,6 +15,8 @@ const idsMatch = (left, right) => String(left) === String(right);
 
 function CounterCode({ onBackClick }) {
   const [counterCode, setCounterCode] = useState(["", "", "", ""]);
+  // Shown under the boxes until the next digit is typed (a toast was gone in 3 s).
+  const [codeError, setCodeError] = useState("");
   const [restoredOrderId, setRestoredOrderId] = useState(null); // For displaying restored order ID
   const [isVerifying, setIsVerifying] = useState(false);
   const isVerifyingRef = React.useRef(false);
@@ -35,38 +36,28 @@ function CounterCode({ onBackClick }) {
     }
   }, []);
 
-  // Fallback onBackClick: navigate back and clean up unpaid orders from Firestore
+  // Back: the order was accepted and the diner picked Cash or Card. Going
+  // back lets them pick another way to pay for the same order; nothing is
+  // cancelled (that took the diner's other unpaid orders too).
   const handleBackClick = async () => {
-    // Step 1: Delete unpaid orders from Firestore BEFORE navigating back
-    try {
-      const user = safeGetUser();
-      if (user && user.phone) {
-        // Delete all unpaid orders for this user
-        // This is called when user navigates BACK from Counter Code page
-        await safeDeleteUnpaidOrders(user.phone);
-      }
-    } catch (err) {
-      console.error('Error during order cleanup on back navigation:', err);
-      // Continue navigation anyway - don't let cleanup errors block back button
-    }
-
-    // Step 2: Clear session storage
-    sessionStorage.removeItem('pendingOrderId');
-    sessionStorage.removeItem('pendingOrderForFirestore');
     localStorage.removeItem('orderin_countercode_orderId');
     localStorage.removeItem('orderin_countercode_paymentMethod');
-
-    // Step 3: Navigate back
     if (onBackClick) {
       onBackClick();
     } else {
-      navigate(getPathWithTable('/cart'));
+      navigate(getPathWithTable('/payments'));
     }
   };
 
   const focusCodeInput = (index) => {
     const input = document.getElementById(`code-${index}`);
     if (input) input.focus();
+  };
+
+  // Wrong code: empty the 4 boxes and put the cursor back in the first one.
+  const clearCodeBoxes = () => {
+    setCounterCode(["", "", "", ""]);
+    focusCodeInput(0);
   };
 
   const fillCodeFromIndex = (index, value) => {
@@ -82,6 +73,7 @@ function CounterCode({ onBackClick }) {
   };
 
   const handleChange = (index, value) => {
+    if (codeError) setCodeError("");
     const digit = value.replace(/\D/g, '').slice(-1);
     const newCode = [...counterCode];
     newCode[index] = digit;
@@ -139,6 +131,7 @@ function CounterCode({ onBackClick }) {
     if (isVerifyingRef.current) return;
     isVerifyingRef.current = true;
     setIsVerifying(true);
+    setCodeError("");
 
     try {
       const user = safeGetUser();
@@ -153,8 +146,8 @@ function CounterCode({ onBackClick }) {
         try {
           await confirmCounterCodeOnServer({ app, rid: APP_RESTAURANT_ID, orderId: orderIdToCheck, code: fullCode });
         } catch (err) {
-          notify(err?.message || "Could not check the code. Please try again.");
-          setCounterCode(["", "", "", ""]);
+          setCodeError(err?.message || "Could not check the code. Please try again.");
+          clearCodeBoxes();
           return;
         }
         sessionStorage.removeItem('pendingOrderId');
@@ -265,8 +258,8 @@ function CounterCode({ onBackClick }) {
         navigate(getPathWithTable('/payment-success'));
       } else {
         console.warn('CounterCode mismatch for order', orderIdToCheck);
-        notify("That code is not right. Please check with the counter and try again.");
-        setCounterCode(["", "", "", ""]);
+        setCodeError("That code is not right. Please check with the counter and try again.");
+        clearCodeBoxes();
       }
     } catch (err) {
       console.error("Error verifying counter code:", err);
@@ -283,7 +276,7 @@ function CounterCode({ onBackClick }) {
         <button
           className="counter-back-icon"
           onClick={handleBackClick}
-          aria-label="Back to cart"
+          aria-label="Back to payment options"
         >
           <ChevronLeft size={22} />
         </button>
@@ -330,6 +323,9 @@ function CounterCode({ onBackClick }) {
               />
             ))}
           </div>
+          {codeError && (
+            <p className="counter-code-error" role="alert">{codeError}</p>
+          )}
 
           <p className="instruction-text">The code is used only to confirm this counter payment.</p>
 
@@ -338,7 +334,7 @@ function CounterCode({ onBackClick }) {
               {isVerifying ? "Verifying…" : "Verify Payment"}
             </button>
             <button className="counter-back-button" onClick={handleBackClick}>
-              Back to Cart
+              Change payment method
             </button>
           </div>
         </div>

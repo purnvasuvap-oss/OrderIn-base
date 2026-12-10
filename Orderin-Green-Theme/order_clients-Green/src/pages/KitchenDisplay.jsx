@@ -19,6 +19,9 @@ import { db } from "../firebase";
 import RejectReasonModal from "../components/RejectReasonModal";
 import { Printer } from "lucide-react";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { trackPendingWrite } from "../utils/pendingWrites";
+import { notify } from "../utils/notify";
+import "../components/OrderPaymentBadge/OrderPaymentBadge.css"; // .ar-spinner
 
 // Kiosk-style Kitchen Display — a scoped-down extraction of Orders.jsx's
 // board view (same lanes/lifecycle), stripped of admin-only info
@@ -70,6 +73,7 @@ function KitchenDisplay() {
   const [orders, setOrders] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [updatingAction, setUpdatingAction] = useState(null); // "accept" | "reject" while that write runs
   const [rejectingOrderId, setRejectingOrderId] = useState(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -124,14 +128,18 @@ function KitchenDisplay() {
   const handleAccept = async (orderId) => {
     try {
       setUpdatingOrderId(orderId);
+      setUpdatingAction("accept");
       const order = orders.find((o) => o.id === orderId);
       if (!order) return;
-      await acceptOrderAndDeduct(order, menuItemsByName);
+      await trackPendingWrite(`accept ${order.id}`, () => acceptOrderAndDeduct(order, menuItemsByName));
+      notify("Order accepted.", "success");
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: "Preparing" } : o)));
     } catch (err) {
       console.error("KitchenDisplay: error accepting order:", err);
+      notify("Could not accept the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
     }
   };
 
@@ -142,14 +150,18 @@ function KitchenDisplay() {
     if (!orderId) return;
     try {
       setUpdatingOrderId(orderId);
+      setUpdatingAction("reject");
       const order = orders.find((o) => o.id === orderId);
       if (!order) return;
-      await rejectOrder(order.phoneNumber, order.id, reason);
+      await trackPendingWrite(`reject ${order.id}`, () => rejectOrder(order.phoneNumber, order.id, reason));
+      notify("Order rejected.", "success");
       setOrders((prev) => prev.filter((o) => o.id !== orderId));
     } catch (err) {
       console.error("KitchenDisplay: error rejecting order:", err);
+      notify("Could not reject the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
       setRejectingOrderId(null);
     }
   };
@@ -258,7 +270,7 @@ function KitchenDisplay() {
                                 disabled={isUpdating}
                                 onClick={() => handleAccept(o.id)}
                               >
-                                {isUpdating ? "…" : "Accept"}
+                                {isUpdating && updatingAction === "accept" ? <><span className="ar-spinner" aria-hidden="true" />Accepting…</> : "Accept"}
                               </button>
                               <button
                                 type="button"
@@ -266,7 +278,7 @@ function KitchenDisplay() {
                                 disabled={isUpdating}
                                 onClick={() => handleReject(o.id)}
                               >
-                                Reject
+                                {isUpdating && updatingAction === "reject" ? <><span className="ar-spinner" aria-hidden="true" />Rejecting…</> : "Reject"}
                               </button>
                             </div>
                           ) : active ? (

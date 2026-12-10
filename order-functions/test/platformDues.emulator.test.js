@@ -155,14 +155,22 @@ test('POS order: the server works out the charge itself and records it once', { 
     total: 200, platformFee: 0, payments: [{ method: 'cash', amount: 200 }],
   };
   await ref.set(posOrder);
-  assert.deepEqual(await orders.recordPosDues({ rid: RID, orderId: 'pos_1', after: posOrder }), { written: true });
+  assert.deepEqual(await orders.recordPosDues({ rid: RID, orderId: 'pos_1', after: posOrder }).then(({ written, reason }) => ({ written, reason })), { written: true, reason: 'written' });
   const line = (await owed(RID, 'pos_1')).data();
   assert.equal(line.amount, 11.8); // 5% of 200 = 10, + 18% GST = 1.80; the POS's own "0" is ignored
   assert.equal(line.source, 'pos');
   assert.equal(line.method, 'Cash');
-  assert.deepEqual(await orders.recordPosDues({ rid: RID, orderId: 'pos_1', after: posOrder }), { written: false });
+  assert.deepEqual(await orders.recordPosDues({ rid: RID, orderId: 'pos_1', after: posOrder }).then(({ written, reason }) => ({ written, reason })), { written: false, reason: 'already-recorded' });
   assert.equal((await orders.recordPosDues({ rid: RID, orderId: 'x', after: { ...posOrder, source: 'customer' } })).reason, 'not-pos');
   assert.equal((await orders.recordPosDues({ rid: RID, orderId: 'x', after: { ...posOrder, paymentStatus: 'pending' } })).reason, 'not-paid');
+  // 1 × ₹40 Cash, 5% fee with 18% GST on top (the live setting): ₹2 + ₹0.36 = ₹2.36, written once.
+  const RID40 = `${RID}_pos40`;
+  await db.doc(`Restaurant/${RID40}/settings/billing`).set({ platformFee: { enabled: true, mode: 'percent', value: 5, staffOrders: true, tax: { label: 'GST', rate: 18, included: false } } });
+  const pos40 = { source: 'pos', paymentStatus: 'paid', items: [{ name: 'Tea', price: 40, qty: 1 }], payments: [{ method: 'cash' }], total: 47.16 };
+  assert.deepEqual(await orders.recordPosDues({ rid: RID40, orderId: 'pos_40', after: pos40 }), { written: true, reason: 'written', fee: 2.36, feeTax: 0.36, method: 'Cash' });
+  assert.equal((await owed(RID40, 'pos_40')).data().amount, 2.36);
+  assert.equal((await orders.recordPosDues({ rid: RID40, orderId: 'pos_40', after: pos40 })).written, false);
+  assert.equal((await db.collection('platformDues').where('rid', '==', RID40).get()).size, 1);
 });
 
 test('ledger: collected online vs owed; "Mark settled" clears the balance once', { skip }, async () => {

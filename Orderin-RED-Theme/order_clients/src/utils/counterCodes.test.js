@@ -10,6 +10,11 @@ vi.mock("firebase/firestore", () => ({
     return () => {};
   }),
 }));
+const authWatchers = [];
+vi.mock("firebase/auth", () => ({
+  getAuth: vi.fn((app) => { if (!app) throw new Error("no app"); return { app }; }),
+  onAuthStateChanged: vi.fn((auth, fn) => { authWatchers.push(fn); return () => {}; }),
+}));
 // Orders come from the orders collection (TODO F2).
 vi.mock("./orderSource", () => ({
   onOrdersByCustomer: vi.fn((restaurantRef, next) => {
@@ -22,7 +27,7 @@ const { counterCodeFor, onSnapshotWithCounterCodes } = await import("./counterCo
 const customersRef = { path: "Restaurant/r1/customers", parent: { path: "Restaurant/r1" } };
 
 describe("counter codes for staff screens", () => {
-  beforeEach(() => { listeners.length = 0; });
+  beforeEach(() => { listeners.length = 0; authWatchers.length = 0; });
   afterEach(() => { vi.unstubAllEnvs(); });
 
   it("is just the orders listener when the flag is off", () => {
@@ -44,5 +49,16 @@ describe("counter codes for staff screens", () => {
     expect(next).toHaveBeenLastCalledWith("customers-snap");
     codes.next({ forEach: () => {} }); // code used up
     expect(counterCodeFor("ORD-1")).toBe("");
+  });
+
+  it("waits for a signed-in user, and tries again after a refusal when the sign-in changes", () => {
+    vi.stubEnv("VITE_ORDER_API", "server");
+    const signedRef = { path: "Restaurant/r1/customers", parent: { path: "Restaurant/r1", firestore: { app: {} } } };
+    onSnapshotWithCounterCodes(signedRef, () => {}, () => {});
+    expect(listeners.map((l) => l.path)).toEqual(["Restaurant/r1/orders"]); // nobody signed in yet
+    authWatchers[0]({ uid: "guest" });
+    expect(listeners.map((l) => l.path)).toEqual(["Restaurant/r1/orders", "Restaurant/r1/counterCodes"]);
+    authWatchers[0]({ uid: "staff_r1_mainLogin_admin" });
+    expect(listeners.filter((l) => l.path.endsWith("counterCodes"))).toHaveLength(2); // restarted for the staff sign-in
   });
 });

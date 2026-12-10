@@ -38,7 +38,9 @@ describe('BillModal', () => {
     expect(screen.getByText('₹390.00')).toBeInTheDocument();
     expect(screen.getByText('₹409.50')).toBeInTheDocument();
     expect(screen.getByText('UPI')).toBeInTheDocument();
-    expect(screen.getByText('Transaction ID: TX-777')).toBeInTheDocument();
+    // From server data (METHOD-<order id>), never the counter code.
+    expect(screen.getByText('Transaction ID: UPI-ORD-9')).toBeInTheDocument();
+    expect(screen.queryByText(/TX-777/)).not.toBeInTheDocument();
   });
 
   it('falls back gracefully when no order is provided', () => {

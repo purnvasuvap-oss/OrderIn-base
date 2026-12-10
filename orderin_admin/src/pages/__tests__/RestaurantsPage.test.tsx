@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RestaurantsPage } from '../RestaurantsPage';
 import { useAppStore } from '../../store';
-import { applyStoreMock, buildStoreState, makeRestaurant } from '../../test/mockStore';
+import { applyStoreMock, buildStoreState, makeRestaurant, makeTransaction } from '../../test/mockStore';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -80,5 +80,23 @@ describe('RestaurantsPage', () => {
     await user.click(within(screen.getByText('Pizza Place').closest('tr')!).getByText('Pizza Place'));
 
     expect(mockNavigate).toHaveBeenCalledWith('/restaurants/REST01');
+  });
+
+  it('shows volume and earnings with two decimals', () => {
+    applyStoreMock(
+      useAppStore,
+      buildStoreState({
+        restaurants: [makeRestaurant({ id: 'r1', Restaurant_name: 'Pizza Place' })],
+        getRestaurantTransactions: vi.fn(() => [
+          makeTransaction({ paymentMethod: 'online', grossAmount: 2000, netPlatformEarnings: 21.3519 }),
+          makeTransaction({ paymentMethod: 'online', grossAmount: 755, netPlatformEarnings: 8 }),
+        ]),
+      }),
+    );
+    render(<RestaurantsPage />);
+
+    const row = screen.getByText('Pizza Place').closest('tr')!;
+    expect(within(row).getByText('₹2755.00')).toBeInTheDocument();
+    expect(within(row).getByText('₹29.35')).toBeInTheDocument();
   });
 });

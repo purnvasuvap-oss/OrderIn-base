@@ -44,6 +44,27 @@ export const getDefaultsForCategory = (category) => {
 // The item's own customizations, or none. The category defaults above are no
 // longer offered automatically: they added options (e.g. a "Large" portion at
 // the regular price) that the restaurant never defined.
+/**
+ * Which option a customization group starts on. Never a paid add-on by
+ * accident: the option marked default (default / isDefault), otherwise the
+ * first free option, otherwise the cheapest one for a required group, and
+ * nothing for an optional group whose options all cost extra.
+ * Returns the option label, or null.
+ */
+export const pickDefaultOptionLabel = (group) => {
+  const raw = Array.isArray(group?.options) ? group.options : [];
+  if (!raw.length) return null;
+  const marked = raw.find((o) => o && typeof o === "object" && (o.default === true || o.isDefault === true));
+  if (marked) return normalizeOption(marked).label;
+  const opts = raw.map(normalizeOption);
+  const free = opts.find((o) => !(o.price > 0));
+  if (free) return free.label;
+  if (group.required === true) {
+    return opts.reduce((min, o) => (o.price < min.price ? o : min), opts[0]).label;
+  }
+  return null;
+};
+
 export const getCustomizationGroups = (item) =>
   item?.customizations && Array.isArray(item.customizations) && item.customizations.length
     ? item.customizations

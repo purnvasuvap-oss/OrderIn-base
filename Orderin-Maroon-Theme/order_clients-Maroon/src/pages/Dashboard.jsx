@@ -22,9 +22,9 @@ import {
 } from "lucide-react";
 
 import { subscribeAllCustomerOrders, subscribeRecentOrders } from "../services/orderService";
-import { calculateTodaysRevenue, formatCurrency } from "../utils/financeUtils";
+import { formatCurrency } from "../utils/financeUtils";
+import { summarizeTodaysSales } from "../utils/dashboardSales";
 import {
-  subscribeDashboardOrders,
   getTodayCustomers,
 } from "../utils/dashboardStats";
 import { getTodaysCustomersCount } from "../utils/CustomerCount";
@@ -45,6 +45,7 @@ const Dashboard = () => {
   const [dateTime, setDateTime] = useState(new Date());
   const [todayRevenue, setTodayRevenue] = useState(0);
   const [todayOrders, setTodayOrders] = useState(0);
+  const [waitingAmount, setWaitingAmount] = useState(0);
   const [orders, setOrders] = useState([]);
   const todayCustomers = getTodaysCustomersCount(orders);
   const [tablesOccupied, setTablesOccupied] = useState(0);
@@ -59,8 +60,10 @@ const Dashboard = () => {
     const unsubscribe = subscribeAllCustomerOrders((ordersData) => {
       setOrders(ordersData);
 
-      const revenue = calculateTodaysRevenue(ordersData);
-      setTodayRevenue(revenue);
+      const sales = summarizeTodaysSales(ordersData);
+      setTodayRevenue(sales.revenue);
+      setTodayOrders(sales.count);
+      setWaitingAmount(sales.waitingAmount);
     });
 
     return () => {
@@ -174,25 +177,6 @@ const Dashboard = () => {
     applyAcceptingOrders(false);
   };
 
-  useEffect(() => {
-    const unsubscribe = subscribeAllCustomerOrders((orders) => {
-      const revenue = calculateTodaysRevenue(orders);
-      setTodayRevenue(revenue);
-    });
-
-    return () => {
-      if (typeof unsubscribe === "function") {
-        unsubscribe();
-      }
-    };
-  }, []);
-  useEffect(() => {
-    const unsubscribeOrders = subscribeDashboardOrders(setTodayOrders);
-
-    return () => {
-      if (unsubscribeOrders) unsubscribeOrders();
-    };
-  }, []);
   const currentDate = dateTime.toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
@@ -285,7 +269,7 @@ const Dashboard = () => {
           <div>
             <p>Today's Revenue</p>
             <h2>₹{formatCurrency(todayRevenue)}</h2>
-            <span>Live earnings from today's orders</span>
+            <span>{waitingAmount > 0 ? `+ ₹${formatCurrency(waitingAmount)} waiting for payment` : "Live earnings from today's orders"}</span>
           </div>
         </div>
 

@@ -47,4 +47,20 @@ describe('Receipt', () => {
     const { asFragment } = render(<Receipt order={fixedOrder} />);
     expect(asFragment()).toMatchSnapshot();
   });
+
+  it('prints the platform charge, and the printed lines add up to TOTAL', () => {
+    // 1 × ₹40 Cash: tax ₹4.80, platform charge ₹2.36 (₹2 + 18% GST) = ₹47.16.
+    const pos = {
+      ...order, items: [{ name: 'Tea', qty: 1, price: 40 }],
+      subtotal: 40, discount: 0, tax: 4.8, platformFee: 2.36, platformFeeTax: 0.36, platformFeeLabel: 'Platform charge', total: 47.16,
+    };
+    const { container } = render(<Receipt order={pos} />);
+    expect(screen.getByText(/Platform charge \(incl\. GST ₹0\.36\)/)).toBeInTheDocument();
+    const amount = (label) => {
+      const row = [...container.querySelectorAll('.receipt-row')].find((r) => r.firstChild.textContent.startsWith(label));
+      return row ? Number(row.lastChild.textContent.replace(/[^0-9.-]/g, '')) : 0;
+    };
+    const sum = amount('Subtotal') + amount('Discount') + amount('Tax') + amount('Platform charge') + amount('Round off');
+    expect(sum.toFixed(2)).toBe(amount('TOTAL').toFixed(2));
+  });
 });

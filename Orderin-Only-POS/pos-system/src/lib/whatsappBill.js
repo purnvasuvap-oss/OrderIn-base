@@ -10,11 +10,13 @@ export const splitPhone = (phone, countryCode = DEFAULT_COUNTRY_CODE) => {
   const raw = String(phone || "").trim();
   const cc = digitsOnly(countryCode);
   const d = digitsOnly(raw);
-  if (raw.startsWith("+") && d.startsWith(cc) && d.length > cc.length) {
-    return { countryCode: `+${cc}`, local: d.slice(cc.length) };
-  }
-  if (d.length > 10 && d.startsWith(cc)) return { countryCode: `+${cc}`, local: d.slice(cc.length) };
-  return { countryCode: `+${cc}`, local: d.replace(/^0+/, "") };
+  let local;
+  if (raw.startsWith("+") && d.startsWith(cc) && d.length > cc.length) local = d.slice(cc.length);
+  else if (d.length > 10 && d.startsWith(cc)) local = d.slice(cc.length);
+  else local = d.replace(/^0+/, "");
+  // A number typed with the code twice ("+91 +91 98…") keeps only one.
+  while (local.length > 10 && local.startsWith(cc)) local = local.slice(cc.length);
+  return { countryCode: `+${cc}`, local };
 };
 
 /** Build the stored form, "+91" + 10 digits, the same way login does. */

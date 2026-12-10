@@ -6,14 +6,13 @@ import CustomersIcon from "./landingpage/customers.svg";
 import TablesIcon from "./landingpage/tables_occupied.svg";
 import MenuIcon from "./landingpage/menu.svg";
 import FinanceIcon from "./landingpage/finance.svg";
-import OrdersIcon from "./landingpage/orders.svg";
 import InventoryIcon from "./landingpage/inventory.svg";
-import { Bell, LogOut, Calendar, Plus, Package } from "lucide-react";
+import { Bell, LogOut, Calendar, Plus, Package, ClipboardList } from "lucide-react";
 
 import { subscribeAllCustomerOrders } from "../services/orderService";
-import { calculateTodaysRevenue, formatCurrency } from "../utils/financeUtils";
+import { formatCurrency } from "../utils/financeUtils";
+import { summarizeTodaysSales } from "../utils/dashboardSales";
 import {
-  subscribeDashboardOrders,
   getTodayCustomers,
 } from "../utils/dashboardStats";
 import { getTodaysCustomersCount } from "../utils/CustomerCount";
@@ -28,6 +27,7 @@ const Dashboard = () => {
   const [dateTime, setDateTime] = useState(new Date());
   const [todayRevenue, setTodayRevenue] = useState(0);
   const [todayOrders, setTodayOrders] = useState(0);
+  const [waitingAmount, setWaitingAmount] = useState(0);
   const [orders, setOrders] = useState([]);
   const todayCustomers = getTodaysCustomersCount(orders);
   const [tablesOccupied, setTablesOccupied] = useState(0);
@@ -36,8 +36,10 @@ const Dashboard = () => {
     const unsubscribe = subscribeAllCustomerOrders((ordersData) => {
       setOrders(ordersData);
 
-      const revenue = calculateTodaysRevenue(ordersData);
-      setTodayRevenue(revenue);
+      const sales = summarizeTodaysSales(ordersData);
+      setTodayRevenue(sales.revenue);
+      setTodayOrders(sales.count);
+      setWaitingAmount(sales.waitingAmount);
 
       const tables = getOccupiedTablesCount(ordersData);
       setTablesOccupied(tables);
@@ -57,25 +59,6 @@ const Dashboard = () => {
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    const unsubscribe = subscribeAllCustomerOrders((orders) => {
-      const revenue = calculateTodaysRevenue(orders);
-      setTodayRevenue(revenue);
-    });
-
-    return () => {
-      if (typeof unsubscribe === "function") {
-        unsubscribe();
-      }
-    };
-  }, []);
-  useEffect(() => {
-    const unsubscribeOrders = subscribeDashboardOrders(setTodayOrders);
-
-    return () => {
-      if (unsubscribeOrders) unsubscribeOrders();
-    };
-  }, []);
   const currentDate = dateTime.toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
@@ -117,7 +100,7 @@ const Dashboard = () => {
           <div>
             <p>Today's Revenue</p>
             <h2>₹{formatCurrency(todayRevenue)}</h2>
-            <span>Live earnings from today's orders</span>
+            <span>{waitingAmount > 0 ? `+ ₹${formatCurrency(waitingAmount)} waiting for payment` : "Live earnings from today's orders"}</span>
           </div>
         </div>
 
@@ -192,7 +175,7 @@ const Dashboard = () => {
         <div role="button" tabIndex={0} onKeyDown={activateOnKey} className="module-card orders-module" onClick={goTo("/orders")}>
           <div className="module-top">
             <div className="module-icon-circle orders-bg">
-              <img src={OrdersIcon} alt="" />
+              <ClipboardList size={34} strokeWidth={2} aria-hidden="true" />
             </div>
 
             <div>

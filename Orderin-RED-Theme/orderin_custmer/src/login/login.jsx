@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTableNumber } from "../hooks/useTableNumber";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
@@ -10,12 +11,14 @@ import LanguagePicker from "../i18n/LanguagePicker";
 import { useT } from "../i18n/i18n";
 import { dinerOtpEnabled, lastDiner, normalizePhone, rememberLastDiner, requireDinerSession } from "../utils/dinerAuth";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { loginBlockReason, useRestaurantStatus } from "../utils/restaurantStatus";
 import notify from "../utils/notify";
 import { activateOnKey } from "../utils/a11y";
 
 const Login = () => {
   const { t } = useT(); // diner languages (TODO F5)
   const navigate = useNavigate();
+  const { tableNumber } = useTableNumber();
   const [username, setUsername] = useState("");
   const [phone, setPhone] = useState("");
   const [countryCode, setCountryCode] = useState("+91");
@@ -26,9 +29,6 @@ const Login = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [authReady, setAuthReady] = useState(false);
-  const [restaurantStatus, setRestaurantStatus] = useState(null); // 'Active', 'Inactive', 'Off', or null
-  const [inactiveTimestamp, setInactiveTimestamp] = useState(null); // Firestore timestamp (ms)
-  const [statusError, setStatusError] = useState("");
   // Revisits: fill in the last diner's name and number, so they only type the password.
   useEffect(() => {
     const last = lastDiner();
@@ -37,28 +37,10 @@ const Login = () => {
     if (last.countryCode) setCountryCode(last.countryCode);
     setPhone(last.phone);
   }, []);
-    // Fetch restaurant status from Firestore on mount
-  useEffect(() => {
-    const fetchStatus = async () => {
-      try {
-        const restaurantRef = doc(db, "Restaurant", APP_RESTAURANT_ID);
-        const restaurantSnap = await getDoc(restaurantRef);
-        if (restaurantSnap.exists()) {
-          const data = restaurantSnap.data();
-          setRestaurantStatus(data.status || null);
-          setInactiveTimestamp(data.inactiveTimestamp || null);
-        } else {
-          setRestaurantStatus(null);
-          setInactiveTimestamp(null);
-        }
-      } catch (err) {
-        setRestaurantStatus(null);
-        setInactiveTimestamp(null);
-        setStatusError("Could not fetch restaurant status. Please try again later.");
-      }
-    };
-    fetchStatus();
-  }, []);
+  // Restaurant open/closed check (utils/restaurantStatus). Login stays usable
+  // while it loads; a tap before it is back waits for the same read.
+  const { status: restaurantStatus, error: statusError, retry: retryStatus, ensure: ensureStatus } =
+    useRestaurantStatus(db, APP_RESTAURANT_ID);
 
   // Disable back navigation after logout - make login the root page
   useEffect(() => {
@@ -196,20 +178,16 @@ const Login = () => {
 
   // Direct login handler
   const handleDirectLogin = async () => {
-    // Restaurant status logic for login restriction
-    if (
-      restaurantStatus === "Off" ||
-      (restaurantStatus === "Inactive" &&
-        (!inactiveTimestamp ||
-          Date.now() - inactiveTimestamp > 5 * 24 * 60 * 60 * 1000))
-    ) {
-      if (restaurantStatus === "Off") {
-        setErrorMessage("Login is currently disabled. Restaurant is Off.");
-      } else if (restaurantStatus === "Inactive") {
-        setErrorMessage("Login is only allowed for 5 days after Inactive. Please contact the restaurant.");
-      } else {
-        setErrorMessage("Login is currently disabled. Please try again later.");
-      }
+    // Off, or Inactive for more than 5 days, blocks sign-in. If the status
+    // is not back yet, wait for it here instead of greying out the button.
+    setErrorMessage("");
+    setIsLoading(true);
+    const current = await ensureStatus();
+    setIsLoading(false);
+    if (!current) return; // read failed: the "Try again" message is showing
+    const blocked = loginBlockReason(current);
+    if (blocked) {
+      setErrorMessage(blocked);
       return;
     }
     if (phone.trim() === "") {
@@ -231,9 +209,11 @@ const Login = () => {
         rememberLastDiner({ name: username, countryCode, phone });
         const user = { username, phone: fullPhone };
         localStorage.setItem("user", JSON.stringify(user));
-        localStorage.setItem("tableNumber", window.tableNumber || '1');
+        // The table from the link (?table=3), else the one saved earlier, else 1.
+        const table = tableNumber || localStorage.getItem("tableNumber") || '1';
+        localStorage.setItem("tableNumber", table);
         notify(`Welcome ${username}!`);
-        navigate(`/menu?table=${window.tableNumber || '1'}`);
+        navigate(`/menu?table=${encodeURIComponent(table)}`);
       } else {
         setErrorMessage(`Error saving user: ${result.error}`);
       }
@@ -535,20 +515,25 @@ const Login = () => {
             </div>
           )}
 
-              <button
-                onClick={handleDirectLogin}
-                className="login-btn"
-                disabled={isLoading || !!statusError || restaurantStatus === null}
-                style={(!!statusError || restaurantStatus === null) ? { background: '#ccc', cursor: 'not-allowed' } : {}}
-              >
-                {statusError
-                  ? t('login.statusError')
-                  : restaurantStatus === null
-                    ? t('login.checking')
-                    : isLoading
-                      ? t('login.loggingIn')
-                      : t('login.login')}
-              </button>
+              {statusError ? (
+                <div role="alert" style={{ textAlign: 'center' }}>
+                  <p style={{ color: '#b91c1c', fontSize: '14px', margin: '0 0 10px' }}>{t('login.statusFailed')}</p>
+                  <button type="button" className="login-btn" onClick={() => retryStatus()}>
+                    {t('login.retry')}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={handleDirectLogin}
+                  className="login-btn"
+                  disabled={isLoading}
+                  style={isLoading ? { background: '#ccc', cursor: 'wait' } : {}}
+                >
+                  {isLoading
+                        ? t('login.loggingIn')
+                        : t('login.login')}
+                </button>
+              )}
 
               {/* OTP input removed for direct login */}
         </>

@@ -1,4 +1,4 @@
-import { bandMeta, ROT_BANDS } from "../../utils/rotIndex";
+import { bandMeta, ROT_BANDS, rotShortLabel } from "../../utils/rotIndex";
 import "./RotBadge.css";
 
 /**
@@ -18,7 +18,7 @@ const RotBadge = ({ rotIndex, rotBand }) => {
       style={{ color: meta.color, background: meta.bg }}
       title={`${rotIndex.daysElapsed}d of ${rotIndex.shelfLifeDays}d shelf life used`}
     >
-      {meta.label} · {rotIndex.score}%
+      {meta.label} · {rotShortLabel(rotIndex)}
     </span>
   );
 };

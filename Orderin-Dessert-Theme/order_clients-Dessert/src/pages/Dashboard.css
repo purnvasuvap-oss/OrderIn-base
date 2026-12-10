@@ -19,7 +19,10 @@
   display:flex;
   justify-content:space-between;
   align-items:center;
-  height:170px;
+  gap:20px;
+  /* min-height, not height: a fixed height cut the date card off. */
+  min-height:170px;
+  box-sizing:border-box;
   margin-bottom:10px;
 }
 .dashboard-banner p{
@@ -64,7 +67,12 @@
   height: auto; /* ✅ important */
   box-shadow: 0 2px 8px rgba(0,0,0,.05);
   flex-wrap: wrap; /* ✅ allows wrapping */
+  /* Keep the whole date ("Thursday, 10 December 2026") on one line; the
+     welcome text gives way instead (it used to show "202"). */
+  flex-shrink: 0;
+  min-width: max-content;
 }
+.date-card p { white-space: nowrap; }
 .date-card p{
   margin:0;
   font-size:13px;
@@ -380,14 +388,45 @@
     display:none;
   }
 }
+/* Phones and tablets: keep the welcome banner and "Today's numbers" visible,
+   in 2 columns up to 992px and 1 column below 576px, with a compact banner. */
 @media (max-width: 992px) {
   .stats-grid {
-    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
   }
 }
 
 @media (max-width: 576px) {
-  .dashboard-banner {
-    display: none;
+  .stats-grid {
+    grid-template-columns: 1fr;
   }
+
+  .dashboard-banner {
+    height: auto;
+    padding: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .dashboard-banner h1 {
+    font-size: 1.35rem;
+    line-height: 1.25;
+    margin: 0 0 6px;
+  }
+
+  .dashboard-banner p {
+    font-size: 14px;
+  }
+
+  .date-card {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+  }
+
+  .date-card p { white-space: normal; }
 }

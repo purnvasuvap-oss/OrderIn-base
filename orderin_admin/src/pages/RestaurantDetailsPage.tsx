@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import type { AccessRole, RestaurantAccessCredential, RestaurantStatus } from '../types';
 import { useParams } from 'react-router-dom';
 import { useAppStore } from '../store';
+import { settlementMonthKey } from '../lib/monthKey';
+import { rupees } from '../lib/rupees';
 import { AppLayout } from '../layouts/AppLayout';
 import { StatCard } from '../components/StatCard';
 import { Badge } from '../components/Badge';
@@ -15,6 +17,10 @@ import { BrandingCard } from '../components/BrandingCard';
 import { MenuToolsCard } from '../components/MenuToolsCard';
 import { loadBankDetails, type BankDetails } from '../lib/bankDetails';
 import { format } from 'date-fns';
+import { selectSales, type ChannelFilter } from '../store/selectors';
+import { ChannelChips } from '../components/ChannelChips';
+import { currentMonth, getPlatformLedger } from '../lib/platformDues';
+import { app } from '../config/firebase';
 import { DollarSign, TrendingUp, Zap, Activity, ChevronLeft, Eye, EyeOff, Plus, KeyRound, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Transaction, PaymentEntry } from '../types';
@@ -61,11 +67,26 @@ export const RestaurantDetailsPage = () => {
   const [accessHistoryRole, setAccessHistoryRole] = useState<AccessRole | null>(null);
   const [mainUpdateOpen, setMainUpdateOpen] = useState<Record<string, boolean>>({});
   const [accessLoading, setAccessLoading] = useState(false);
+  // Which restaurant the passcode list was last loaded for: until it is, show
+  // "Loading" instead of "Not configured".
+  const [accessLoadedFor, setAccessLoadedFor] = useState<string | null>(null);
   const [accessSaving, setAccessSaving] = useState(false);
   const [accessError, setAccessError] = useState<string | null>(null);
 
-  const getCurrentMonthKey = (): string => {
-    return new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
+  const getCurrentMonthKey = (): string => settlementMonthKey();
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [savingPaymentFor, setSavingPaymentFor] = useState<string | null>(null);
+  /** Saves one payment (this month, or a past month), then clears its box; shows the error if it fails. */
+  const savePayment = async (monthKey: string, inputKey: string) => {
+    if (!settlement) return;
+    const amount = parseFloat(paymentInputs[inputKey] || '0');
+    if (Number.isNaN(amount) || amount <= 0) return;
+    setPaymentError(null);
+    setSavingPaymentFor(inputKey);
+    const result = await addPaymentToSettlementById(settlement.restaurantId, amount, monthKey);
+    setSavingPaymentFor(null);
+    if (result.ok) setPaymentInputs((m) => ({ ...m, [inputKey]: '' }));
+    else setPaymentError(result.error);
   };
 
   const restaurant = getRestaurantById(restaurantId!);
@@ -77,12 +98,33 @@ export const RestaurantDetailsPage = () => {
   }, [restaurantId]);
   const allTransactions = getRestaurantTransactions(restaurantId!);
   
-  // Filter transactions to only show those explicitly marked as 'online' payment method
+  // Paid orders in every channel (online, cash, card, POS), or one channel.
+  const [channel, setChannel] = useState<ChannelFilter>('all');
   const transactions = useMemo(() => {
-    const filtered = allTransactions.filter(txn => ['online', 'Online'].includes(txn.paymentMethod));
+    const filtered = selectSales(allTransactions, { channel });
     // Sort by date (newest first)
     return filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [allTransactions]);
+  }, [allTransactions, channel]);
+
+  // Platform charges owed this month: the same figure as Admin → Platform
+  // charges (the dues ledger), not worked out again from orders.
+  const [owedThisMonth, setOwedThisMonth] = useState<number | null | 'error'>(null);
+  useEffect(() => {
+    let alive = true;
+    if (!restaurantId) return undefined;
+    setOwedThisMonth(null);
+    getPlatformLedger(app, currentMonth())
+      .then((ledger) => {
+        if (!alive) return;
+        const row = ledger?.rows?.find((r) => r.rid === restaurantId);
+        setOwedThisMonth(row ? row.balance : 0);
+      })
+      .catch((err) => {
+        console.error('[RestaurantDetails] platform ledger failed', err);
+        if (alive) setOwedThisMonth('error');
+      });
+    return () => { alive = false; };
+  }, [restaurantId]);
   
   const settlements = getSettlementsByRestaurant(restaurantId!);
   const settlement = settlements.length > 0 ? settlements[0] : null; // Single settlement per restaurant
@@ -186,6 +228,7 @@ export const RestaurantDetailsPage = () => {
     setAccessError(null);
     try {
       setAccessCredentials(await loadRestaurantAccessCredentials(restaurantId));
+      setAccessLoadedFor(restaurantId);
     } catch (error) {
       console.error('Failed to load restaurant access credentials:', error);
       setAccessError('Unable to load passcodes. Check Firebase permissions and try again.');
@@ -199,6 +242,8 @@ export const RestaurantDetailsPage = () => {
       void refreshAccessCredentials();
     }
   }, [activeTab, refreshAccessCredentials, restaurantId]);
+
+  const accessPending = !accessError && (accessLoading || accessLoadedFor !== restaurantId);
 
   const saveAccessCredential = async (role: AccessRole, credential?: RestaurantAccessCredential) => {
     const draftKey = credential ? `${role}:${credential.id}` : role;
@@ -254,11 +299,6 @@ export const RestaurantDetailsPage = () => {
       setDefaultSettlementAmount(restaurantId, amount);
       setDefaultAmountInput('');
     }
-  };
-
-  // Format value to max 4 decimals, removing trailing zeros
-  const formatValue = (value: number): string => {
-    return parseFloat(value.toFixed(4)).toString();
   };
 
   const stats = useMemo(() => {
@@ -323,12 +363,12 @@ export const RestaurantDetailsPage = () => {
     {
       header: 'Gross Amount',
       accessor: 'grossAmount',
-      render: (value: unknown) => `₹${value}`,
+      render: (value: unknown) => `₹${rupees(value)}`,
     },
     {
       header: 'Platform Fee',
       accessor: 'platformFee',
-      render: (value: unknown) => `₹${value}`,
+      render: (value: unknown) => `₹${rupees(value)}`,
     },
     {
       header: 'Status',
@@ -419,44 +459,44 @@ export const RestaurantDetailsPage = () => {
           <StatCard label="Total Orders" value={stats.totalOrders} icon={<Activity size={24} />} color="cyan" />
           <StatCard
             label="Gross Revenue"
-            value={`₹${formatValue(stats.totalRevenue)}`}
+            value={`₹${rupees(stats.totalRevenue)}`}
             icon={<DollarSign size={24} />}
             color="purple"
           />
           <StatCard
             label="Restaurant Share"
-            value={`₹${formatValue(stats.restaurantShare)}`}
+            value={`₹${rupees(stats.restaurantShare)}`}
             icon={<TrendingUp size={24} />}
             color="emerald"
           />
           <StatCard
             label="Platform earnings (online, received)"
-            value={`₹${formatValue(stats.platformEarningsAfterFees)}`}
+            value={`₹${rupees(stats.platformEarningsAfterFees)}`}
             icon={<DollarSign size={24} />}
             color="pink"
           />
           <StatCard
-            label="Platform charges owed (cash/card)"
-            value={`₹${formatValue(stats.platformFeeOwed)}`}
+            label="Platform charges owed this month (cash/card/POS)"
+            value={owedThisMonth === null ? 'Loading…' : owedThisMonth === 'error' ? '—' : `₹${rupees(owedThisMonth)}`}
             icon={<DollarSign size={24} />}
             color="orange"
           />
           <StatCard
             label="Razorpay Fees"
-            value={`₹${formatValue(stats.razorpayFees)}`}
+            value={`₹${rupees(stats.razorpayFees)}`}
             icon={<Zap size={24} />}
             color="orange"
           />
           <StatCard
             label="Tax on platform fee"
-            value={`₹${formatValue(stats.gstPayable)}`}
+            value={`₹${rupees(stats.gstPayable)}`}
             icon={<TrendingUp size={24} />}
             color="cyan"
           />
         </div>
 
         <div className="card">
-          <div style={{ display: 'flex', borderBottom: '1px solid rgba(6, 182, 212, 0.2)', background: 'rgba(30, 27, 75, 0.5)' }}>
+          <div className="restaurant-tabs" style={{ display: 'flex', flexWrap: 'wrap', borderBottom: '1px solid rgba(6, 182, 212, 0.2)', background: 'rgba(30, 27, 75, 0.5)' }}>
             {['overview', 'transactions', 'settlement', 'settings', 'passcodes'].map((tab) => (
               <button
                 key={tab}
@@ -529,6 +569,8 @@ export const RestaurantDetailsPage = () => {
                     Manage the POS staff logins (used by Orderin-Only-POS) and the client theme&apos;s passcodes. Values are shown only when you choose to reveal them.
                   </p>
                 </div>
+
+                {accessPending && <p role="status" style={{ color: '#94a3b8', fontSize: '0.875rem' }}>Loading credentials...</p>}
 
                 {accessError && (
                   <div role="alert" style={{ padding: '0.75rem', borderRadius: '0.5rem', color: '#fecaca', background: 'rgba(127,29,29,0.35)', border: '1px solid rgba(248,113,113,0.35)' }}>
@@ -622,8 +664,10 @@ export const RestaurantDetailsPage = () => {
                     return (
                       <div key={role} style={{ padding: '1rem', borderRadius: '0.75rem', background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(168,85,247,0.15)' }}>
                         <p style={{ color: '#f1f5f9', fontWeight: 700 }}>{label}</p>
-                        <p style={{ color: credentials.length > 0 ? '#34d399' : '#fbbf24', fontSize: '0.75rem', margin: '0.35rem 0 0.75rem' }}>
-                          {credentials.length > 0 ? `${credentials.length} passcode${credentials.length === 1 ? '' : 's'} configured` : 'Not configured'}
+                        <p style={{ color: accessPending ? '#94a3b8' : credentials.length > 0 ? '#34d399' : '#fbbf24', fontSize: '0.75rem', margin: '0.35rem 0 0.75rem' }}>
+                          {accessPending
+                            ? 'Loading…'
+                            : credentials.length > 0 ? `${credentials.length} passcode${credentials.length === 1 ? '' : 's'} configured` : 'Not configured'}
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'stretch' }}>
                           <div style={{ display: 'flex', gap: '0.35rem', flex: 1, width: '100%' }}>
@@ -639,17 +683,18 @@ export const RestaurantDetailsPage = () => {
                     );
                   })}
                 </div>
-
-                {accessLoading && <p style={{ color: '#94a3b8', fontSize: '0.875rem' }}>Loading credentials...</p>}
               </div>
             )}
 
             {activeTab === 'transactions' && (
+              <>
+              <div style={{ marginBottom: '0.75rem' }}><ChannelChips value={channel} onChange={setChannel} /></div>
               <DataTable
                 columns={transactionColumns}
                 data={transactions as unknown as Record<string, unknown>[]}
                 onRowClick={(row) => setSelectedTransaction(row as unknown as Transaction)}
               />
+              </>
             )}
 
             {activeTab === 'settlement' && settlement ? (
@@ -668,7 +713,7 @@ export const RestaurantDetailsPage = () => {
                     <button onClick={handleSetDefaultAmount} style={{ padding: '0.6rem 1rem', borderRadius: '0.5rem', background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', color: 'white', fontWeight: 700 }}>Set</button>
                   </div>
                   {settlement.defaultSettlementAmount > 0 && (
-                    <p style={{ fontSize: '0.875rem', color: '#10b981', marginTop: '0.5rem' }}>Current default: ₹{settlement.defaultSettlementAmount}</p>
+                    <p style={{ fontSize: '0.875rem', color: '#10b981', marginTop: '0.5rem' }}>Current default: ₹{rupees(settlement.defaultSettlementAmount)}</p>
                   )}
                 </div>
 
@@ -685,7 +730,7 @@ export const RestaurantDetailsPage = () => {
                           <p style={{ fontSize: '0.75rem', color: '#cbd5e1', marginTop: '0.25rem' }}>This will be automatically deducted from next month</p>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <p style={{ fontSize: '1.75rem', fontWeight: 900, color: globalOverpayment > 0 ? '#f59e0b' : '#94a3b8' }}>₹{globalOverpayment}</p>
+                          <p style={{ fontSize: '1.75rem', fontWeight: 900, color: globalOverpayment > 0 ? '#f59e0b' : '#94a3b8' }}>₹{rupees(globalOverpayment)}</p>
                           <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Present</p>
                         </div>
                       </div>
@@ -705,7 +750,7 @@ export const RestaurantDetailsPage = () => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <p style={{ fontSize: '0.875rem', color: '#94a3b8' }}>Current Period</p>
-                        {currentMonthData.totalPaid >= currentMonthData.totalAmountDue && (
+                        {currentMonthData.totalAmountDue > 0 && currentMonthData.totalPaid >= currentMonthData.totalAmountDue && (
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.25rem 0.5rem', borderRadius: '0.375rem', background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.4)' }}>
                             <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#22c55e' }}>✓ Completed</span>
                             {currentMonthData.settledDate && (
@@ -717,35 +762,37 @@ export const RestaurantDetailsPage = () => {
                         )}
                       </div>
                       <p style={{ fontSize: '1rem', fontWeight: 700, color: '#f1f5f9' }}>{currentMonthData.period}</p>
-                      <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Days Remaining: {daysRemaining}</p>
+                      {!(currentMonthData.totalAmountDue > 0 && currentMonthData.totalPaid >= currentMonthData.totalAmountDue) && (
+                        <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Days Remaining: {daysRemaining}</p>
+                      )}
                     </div>
                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                       <div style={{ textAlign: 'right' }}>
                         <p style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Default Amount</p>
-                        <p style={{ fontSize: '1rem', fontWeight: 800, color: '#f1f5f9' }}>₹{currentMonthData.defaultAmountForMonth || currentMonthData.totalAmountDue}</p>
+                        <p style={{ fontSize: '1rem', fontWeight: 800, color: '#f1f5f9' }}>₹{rupees(currentMonthData.defaultAmountForMonth || currentMonthData.totalAmountDue)}</p>
                       </div>
                       {(currentMonthData.carryOverCredit ?? 0) > 0 && (
                         <div style={{ textAlign: 'right' }}>
                           <p style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Carryover Credit</p>
-                          <p style={{ fontSize: '1rem', fontWeight: 800, color: '#8b5cf6' }}>-₹{currentMonthData.carryOverCredit ?? 0}</p>
+                          <p style={{ fontSize: '1rem', fontWeight: 800, color: '#8b5cf6' }}>-₹{rupees(currentMonthData.carryOverCredit ?? 0)}</p>
                         </div>
                       )}
                       <div style={{ textAlign: 'right' }}>
                         <p style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Total Due</p>
-                        <p style={{ fontSize: '1rem', fontWeight: 800, color: '#f1f5f9' }}>₹{currentMonthData.totalAmountDue}</p>
+                        <p style={{ fontSize: '1rem', fontWeight: 800, color: '#f1f5f9' }}>₹{rupees(currentMonthData.totalAmountDue)}</p>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <p style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Total Paid</p>
-                        <p style={{ fontSize: '1rem', fontWeight: 800, color: '#10b981' }}>₹{currentMonthData.totalPaid}</p>
+                        <p style={{ fontSize: '1rem', fontWeight: 800, color: '#10b981' }}>₹{rupees(currentMonthData.totalPaid)}</p>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <p style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Pending</p>
-                        <p style={{ fontSize: '1rem', fontWeight: 800, color: '#ef4444' }}>₹{Math.max(0, currentMonthData.totalAmountDue - currentMonthData.totalPaid)}</p>
+                        <p style={{ fontSize: '1rem', fontWeight: 800, color: '#ef4444' }}>₹{rupees(Math.max(0, currentMonthData.totalAmountDue - currentMonthData.totalPaid))}</p>
                       </div>
                       {(currentMonthData.overpaymentAmount ?? 0) > 0 && (
                         <div style={{ textAlign: 'right' }}>
                           <p style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Overpayment</p>
-                          <p style={{ fontSize: '1rem', fontWeight: 800, color: '#f59e0b' }}>₹{currentMonthData.overpaymentAmount ?? 0}</p>
+                          <p style={{ fontSize: '1rem', fontWeight: 800, color: '#f59e0b' }}>₹{rupees(currentMonthData.overpaymentAmount ?? 0)}</p>
                         </div>
                       )}
                     </div>
@@ -757,11 +804,11 @@ export const RestaurantDetailsPage = () => {
                       <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.5rem' }}>Amount Calculation Breakdown</p>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', color: '#cbd5e1' }}>
                         <div>
-                          <div>Default Amount: <span style={{ fontWeight: 700, color: '#f1f5f9' }}>₹{currentMonthData.defaultAmountForMonth || currentMonthData.totalAmountDue}</span></div>
-                          <div style={{ marginTop: '0.25rem' }}>Carryover Credit: <span style={{ fontWeight: 700, color: '#8b5cf6' }}>-₹{currentMonthData.carryOverCredit ?? 0}</span></div>
+                          <div>Default Amount: <span style={{ fontWeight: 700, color: '#f1f5f9' }}>₹{rupees(currentMonthData.defaultAmountForMonth || currentMonthData.totalAmountDue)}</span></div>
+                          <div style={{ marginTop: '0.25rem' }}>Carryover Credit: <span style={{ fontWeight: 700, color: '#8b5cf6' }}>-₹{rupees(currentMonthData.carryOverCredit ?? 0)}</span></div>
                         </div>
                         <div style={{ textAlign: 'right', borderTop: '1px solid rgba(139,92,246,0.3)', paddingTop: '0.5rem' }}>
-                          <div>Amount Due This Month: <span style={{ fontWeight: 700, color: '#f1f5f9' }}>₹{currentMonthData.totalAmountDue}</span></div>
+                          <div>Amount Due This Month: <span style={{ fontWeight: 700, color: '#f1f5f9' }}>₹{rupees(currentMonthData.totalAmountDue)}</span></div>
                         </div>
                       </div>
                     </div>
@@ -771,13 +818,21 @@ export const RestaurantDetailsPage = () => {
                   {(() => {
                     const dueAmount = currentMonthData.totalAmountDue;
                     const totalPaid = currentMonthData.totalPaid;
-                    const isClosed = totalPaid >= dueAmount;
-                    
+                    // Closed only when an amount is set and paid. Due ₹0 means no amount yet.
+                    const isClosed = dueAmount > 0 && totalPaid >= dueAmount;
+                    if (!(dueAmount > 0)) {
+                      return (
+                        <div style={{ marginBottom: '0.75rem', padding: '0.75rem', borderRadius: '0.5rem', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', color: '#fbbf24', fontWeight: 600 }}>
+                          No amount set for this month yet. Set a default amount in Settings.
+                        </div>
+                      );
+                    }
+
                     if (isClosed) {
                       let closureReason = 'Period closed — Paid in full';
                       if (totalPaid > dueAmount) {
                         const overpaid = totalPaid - dueAmount;
-                        closureReason = `Period closed — Overpaid by ₹${overpaid}`;
+                        closureReason = `Period closed — Overpaid by ₹${rupees(overpaid)}`;
                       }
                       return (
                         <div style={{ marginBottom: '0.75rem', padding: '0.75rem', borderRadius: '0.5rem', background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -794,7 +849,7 @@ export const RestaurantDetailsPage = () => {
                     const dueAmount = currentMonthData.totalAmountDue;
                     const totalPaid = currentMonthData.totalPaid;
                     const remaining = Math.max(0, dueAmount - totalPaid);
-                    const isClosed = totalPaid >= dueAmount;
+                    const isClosed = !(dueAmount > 0) || totalPaid >= dueAmount;
                     
                     // If period is closed, don't show this section at all
                     if (isClosed) {
@@ -805,25 +860,24 @@ export const RestaurantDetailsPage = () => {
                       <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem', alignItems: 'center' }}>
                         <input
                           type="number"
-                          placeholder={`Add payment (₹${remaining} remaining)`}
+                          placeholder={`Add payment (₹${rupees(remaining)} remaining)`}
                           value={paymentInputs[settlement.restaurantId] || ''}
                           onChange={(e) => setPaymentInputs((m) => ({ ...m, [settlement.restaurantId]: e.target.value }))}
                           style={{ flex: 1, padding: '0.6rem', borderRadius: '0.5rem', border: '1px solid rgba(6,182,212,0.2)', background: 'transparent', color: '#f1f5f9' }}
                         />
-                        <button onClick={() => {
-                          const raw = paymentInputs[settlement.restaurantId];
-                          const amount = parseFloat(raw || '0');
-                          if (!isNaN(amount) && amount > 0) {
-                            addPaymentToSettlementById(settlement.restaurantId, amount);
-                            setPaymentInputs((m) => ({ ...m, [settlement.restaurantId]: '' }));
-                          }
-                        }} style={{ padding: '0.6rem 1rem', borderRadius: '0.5rem', background: 'linear-gradient(135deg,#10b981,#06b6d4)', color: 'white', fontWeight: 700, display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        <button disabled={savingPaymentFor !== null} onClick={() => { void savePayment(getCurrentMonthKey(), settlement.restaurantId); }} style={{ padding: '0.6rem 1rem', borderRadius: '0.5rem', background: 'linear-gradient(135deg,#10b981,#06b6d4)', color: 'white', fontWeight: 700, display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                           <Plus size={16} />
-                          Add
+                          {savingPaymentFor === settlement.restaurantId ? 'Saving…' : 'Add'}
                         </button>
                       </div>
                     );
                   })()}
+
+                  {paymentError && (
+                    <div role="alert" style={{ marginBottom: '0.75rem', padding: '0.6rem 0.75rem', borderRadius: '0.5rem', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5' }}>
+                      {paymentError}
+                    </div>
+                  )}
 
                   {/* Payment History */}
                   {(() => {
@@ -843,7 +897,7 @@ export const RestaurantDetailsPage = () => {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.5rem' }}>Payment History</p>
-                          <div style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>{isFullyPaid ? 'Settled' : 'Partial'} — {installmentsCount} {installmentsCount > 1 ? 'installments' : 'installment'} • ₹{paymentsTotal}</div>
+                          <div style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>{isFullyPaid ? 'Settled' : 'Partial'} — {installmentsCount} {installmentsCount > 1 ? 'installments' : 'installment'} • ₹{rupees(paymentsTotal)}</div>
                         </div>
 
                         {payments.map((p: PaymentEntry) => (
@@ -854,7 +908,7 @@ export const RestaurantDetailsPage = () => {
                                 <div style={{ fontSize: '0.7rem', color: '#22c55e', marginTop: '0.25rem', fontStyle: 'italic' }}>Auto-paid from Previous Cycle</div>
                               )}
                             </div>
-                            <div style={{ fontWeight: 700, color: p.isAutoPayment ? '#22c55e' : '#10b981' }}>₹{p.amount}</div>
+                            <div style={{ fontWeight: 700, color: p.isAutoPayment ? '#22c55e' : '#10b981' }}>₹{rupees(p.amount)}</div>
                           </div>
                         ))}
                       </div>
@@ -888,19 +942,39 @@ export const RestaurantDetailsPage = () => {
                             </div>
                             <div>
                               <p style={{ color: '#94a3b8', fontSize: '0.7rem' }}>Due</p>
-                              <p style={{ color: '#f1f5f9', fontWeight: 700 }}>₹{period.totalAmountDue}</p>
+                              <p style={{ color: '#f1f5f9', fontWeight: 700 }}>₹{rupees(period.totalAmountDue)}</p>
                             </div>
                             <div>
                               <p style={{ color: '#94a3b8', fontSize: '0.7rem' }}>Paid</p>
-                              <p style={{ color: '#10b981', fontWeight: 700 }}>₹{period.totalPaid}</p>
+                              <p style={{ color: '#10b981', fontWeight: 700 }}>₹{rupees(period.totalPaid)}</p>
                             </div>
                             <div>
                               <p style={{ color: '#94a3b8', fontSize: '0.7rem' }}>Pending</p>
-                              <p style={{ color: pending > 0 ? '#ef4444' : '#10b981', fontWeight: 700 }}>₹{pending}</p>
+                              <p style={{ color: pending > 0 ? '#ef4444' : '#10b981', fontWeight: 700 }}>₹{rupees(pending)}</p>
                             </div>
                             <Badge variant={period.status === 'Paid' ? 'success' : period.status === 'Processing' ? 'warning' : 'error'}>
                               {period.status}
                             </Badge>
+                            {pending > 0 && period.status !== 'Paid' && (
+                              <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '0.5rem' }}>
+                                <input
+                                  type="number"
+                                  aria-label={`Add payment for ${period.period}`}
+                                  placeholder={`Add payment (₹${rupees(pending)} pending)`}
+                                  value={paymentInputs[`past_${period.period}`] || ''}
+                                  onChange={(e) => setPaymentInputs((m) => ({ ...m, [`past_${period.period}`]: e.target.value }))}
+                                  style={{ flex: 1, padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid rgba(6,182,212,0.2)', background: 'transparent', color: '#f1f5f9' }}
+                                />
+                                <button
+                                  type="button"
+                                  disabled={savingPaymentFor !== null}
+                                  onClick={() => { void savePayment(period.period, `past_${period.period}`); }}
+                                  style={{ padding: '0.5rem 0.9rem', borderRadius: '0.5rem', background: 'linear-gradient(135deg,#10b981,#06b6d4)', color: 'white', fontWeight: 700 }}
+                                >
+                                  {savingPaymentFor === `past_${period.period}` ? 'Saving…' : 'Add payment'}
+                                </button>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -914,7 +988,7 @@ export const RestaurantDetailsPage = () => {
                 <div style={{ padding: '1rem', borderRadius: '0.75rem', background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(56,189,248,0.08)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                     <p style={{ fontSize: '0.875rem', color: '#94a3b8' }}>All Registered Payments</p>
-                    <span style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>₹{allSettlementPayments.reduce((sum, payment) => sum + (payment.amount || 0), 0)}</span>
+                    <span style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>₹{rupees(allSettlementPayments.reduce((sum, payment) => sum + (payment.amount || 0), 0))}</span>
                   </div>
                   {allSettlementPayments.length > 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -928,7 +1002,7 @@ export const RestaurantDetailsPage = () => {
                               {payment.period}{payment.isAutoPayment ? ' • Auto-applied additional amount' : ' • Manual payment'}
                             </div>
                           </div>
-                          <div style={{ fontWeight: 800, color: payment.isAutoPayment ? '#22c55e' : '#10b981' }}>₹{payment.amount}</div>
+                          <div style={{ fontWeight: 800, color: payment.isAutoPayment ? '#22c55e' : '#10b981' }}>₹{rupees(payment.amount)}</div>
                         </div>
                       ))}
                     </div>
@@ -1063,34 +1137,34 @@ export const RestaurantDetailsPage = () => {
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between font-semibold">
                     <span className="text-gray-700">Gross Amount</span>
-                    <span className="text-gray-900">₹{selectedTransaction.grossAmount}</span>
+                    <span className="text-gray-900">₹{rupees(selectedTransaction.grossAmount)}</span>
                   </div>
                   <div className="flex justify-between pl-4 border-l-2 border-emerald-300">
                     <span className="text-gray-600">Restaurant Receivable</span>
-                    <span className="text-gray-700">₹{selectedTransaction.restaurantReceivable}</span>
+                    <span className="text-gray-700">₹{rupees(selectedTransaction.restaurantReceivable)}</span>
                   </div>
                   
                   <div className="mt-3 pt-3 border-t">
                     <div className="flex justify-between font-semibold text-emerald-700">
                       <span>Platform Fee (Before Fees)</span>
-                      <span>₹{selectedTransaction.platformFee}</span>
+                      <span>₹{rupees(selectedTransaction.platformFee)}</span>
                     </div>
                   </div>
 
                   <div className="pl-4 text-xs space-y-1">
                     <div className="flex justify-between text-gray-600">
                       <span>Less: Razorpay Fee (online only, 2% + 18% of 2%)</span>
-                      <span className="text-red-600 font-semibold">-₹{selectedTransaction.razorpayFee}</span>
+                      <span className="text-red-600 font-semibold">-₹{rupees(selectedTransaction.razorpayFee)}</span>
                     </div>
                     <div className="flex justify-between text-gray-600">
                       <span>Less: tax on platform fee (as billed; older orders 18% on net)</span>
-                      <span className="text-red-600 font-semibold">-₹{selectedTransaction.gst}</span>
+                      <span className="text-red-600 font-semibold">-₹{rupees(selectedTransaction.gst)}</span>
                     </div>
                   </div>
 
                   <div className="flex justify-between pl-4 pt-3 border-t text-sm font-bold text-cyan-600">
                     <span>Net Platform Earnings</span>
-                    <span>₹{selectedTransaction.netPlatformEarnings}</span>
+                    <span>₹{rupees(selectedTransaction.netPlatformEarnings)}</span>
                   </div>
                 </div>
               </div>

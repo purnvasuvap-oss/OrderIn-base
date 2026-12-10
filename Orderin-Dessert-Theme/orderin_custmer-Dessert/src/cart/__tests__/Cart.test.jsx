@@ -85,6 +85,38 @@ describe('Cart', () => {
     expect(removeFromCart).toHaveBeenCalledWith('Dosa');
   });
 
+  it('turns minus into a remove button at quantity 1 and offers Undo', async () => {
+    const user = userEvent.setup();
+    const removeFromCart = vi.fn();
+    const addToCart = vi.fn();
+    const dosa = { name: 'Dosa', price: '₹120', quantity: 1, instructions: 'crispy' };
+    mockUseCart.mockReturnValue({ ...cartState, removeFromCart, addToCart, cartItems: [dosa] });
+    renderCart();
+
+    expect(screen.queryByRole('button', { name: 'Decrease Dosa quantity' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove Dosa from cart' }));
+    expect(removeFromCart).toHaveBeenCalledWith('Dosa');
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(addToCart).toHaveBeenCalledWith(dosa, 1, 'crispy');
+  });
+
+  it('clears the cart after confirming', async () => {
+    const user = userEvent.setup();
+    const clearCart = vi.fn();
+    mockUseCart.mockReturnValue({
+      ...cartState,
+      clearCart,
+      cartItems: [{ name: 'Dosa', price: '₹120', quantity: 2, instructions: '' }],
+    });
+    renderCart();
+
+    await user.click(screen.getByRole('button', { name: 'Clear cart' }));
+    expect(screen.getByRole('dialog', { name: 'Clear your cart?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear Cart' }));
+    expect(clearCart).toHaveBeenCalled();
+  });
+
   it('switches to the Order Track tab and shows its empty state', async () => {
     const user = userEvent.setup();
     renderCart();
