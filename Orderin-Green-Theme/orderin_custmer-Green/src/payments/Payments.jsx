@@ -167,7 +167,11 @@ function Payments({ onBackClick }) {
         const saved = confirmedOrderId
           ? await choosePaymentOnServer({ app, rid: APP_RESTAURANT_ID, orderId: confirmedOrderId, paymentMethod: selectedPayment })
           : await placeOrderOnServer({ app, rid: APP_RESTAURANT_ID, cartItems, paymentMethod: selectedPayment, tableNo: tableNumber });
-        order = confirmedOrderId ? saved : Object.assign(placeOrder(selectedPayment) || {}, saved);
+        // The confirmed order goes into this browser's history too, so the bill
+        // still shows offline (PR #9 rectification, item 2).
+        order = confirmedOrderId
+          ? (placeOrder(selectedPayment, saved) || saved)
+          : Object.assign(placeOrder(selectedPayment) || {}, saved);
         rememberServerOrder(saved, phoneNumber, APP_RESTAURANT_ID);
         saveOrderTempState(saved.id, cartItems, { subtotal: saved.subtotal, taxes: saved.taxes, total: saved.total }, 'unpaid');
       } else {

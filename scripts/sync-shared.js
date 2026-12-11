@@ -146,6 +146,10 @@ const COPIES = [
     ['billing.js', 'utils/billing.js'],
     ['billing.test.js', 'utils/billing.test.js'],
     ['useBillingConfig.js', 'hooks/useBillingConfig.js'],
+    // /bill finds the order in the cloud first (PR #9 rectification, item 2).
+    ['billOrder.js', 'utils/billOrder.js'],
+    ['billOrder.test.js', 'utils/billOrder.test.js'],
+    ['useBillOrder.js', 'hooks/useBillOrder.js'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),

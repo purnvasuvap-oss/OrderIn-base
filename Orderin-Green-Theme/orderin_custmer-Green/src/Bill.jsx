@@ -16,6 +16,7 @@ import notify from "./utils/notify";
 import InvoiceHeader from "./components/Invoice/InvoiceHeader";
 import useAppBranding from "./brand/useAppBranding";
 import { transactionIdFor } from "./utils/transactionId";
+import { useBillOrder } from "./hooks/useBillOrder";
 
 function Bill() {
   const brand = useAppBranding(); // name on the bill (TODO F9)
@@ -24,41 +25,18 @@ function Bill() {
   const { getPathWithTable } = useTableNumber();
 
 
-  // Resolve order data dynamically: prefer pending order id, then orderHistory last item, then fallback
-  const resolveOrder = () => {
-    try {
-      const pendingFromSession = sessionStorage.getItem('pendingOrderId');
-      const pendingFromLocal = localStorage.getItem('orderin_countercode_orderId') || localStorage.getItem('orderin_orderId');
-      const orderId = pendingFromSession || pendingFromLocal || null;
-
-      let history = Array.isArray(orderHistory) ? orderHistory : [];
-      if (!history.length) {
-        try {
-          const storedHistory = JSON.parse(localStorage.getItem('orderHistory') || '[]');
-          history = Array.isArray(storedHistory) ? storedHistory : [];
-        } catch (parseErr) {
-          history = [];
-        }
-      }
-
-      let found = null;
-      if (orderId && history.length) {
-        found = history.find(o => String(o.id) === String(orderId));
-      }
-      if (!found && history.length) {
-        found = history[history.length - 1];
-      }
-
-      if (found) return found;
-
-      return null;
-    } catch (e) {
-      console.warn('resolveOrder error', e);
-      return null;
-    }
-  };
-
-  const order = resolveOrder();
+  // The order comes from the cloud first (the order record, then the
+  // diner's pastOrders), then this browser's history (PR #9 rectification, item 2).
+  const { order, loading: orderLoading } = useBillOrder(orderHistory);
+  if (orderLoading) {
+    return (
+      <div className="bill-container">
+        <div className="bill-empty" role="status">
+          <h2>Preparing your receipt…</h2>
+        </div>
+      </div>
+    );
+  }
   if (!order) {
     return (
       <div className="bill-container">
