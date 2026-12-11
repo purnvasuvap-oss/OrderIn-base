@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Printer, Save, CheckCircle2, XCircle, Usb, Bluetooth, Wifi, KeyRound, Bell } from "lucide-react";
 import { getSettings, saveSettings } from "../lib/repo";
 import { useAuth } from "../context/AuthContext";
@@ -87,8 +88,10 @@ export default function Settings() {
   const toast = useToast();
   const { online, firebaseEnabled, lastSyncAt } = useOnlineStatus();
   const isAdmin = user?.role === ROLES.ADMIN;
-  const visibleTabs = isAdmin ? TABS : ["My Account", "Notifications"];
-  const [tab, setTab] = useState(isAdmin ? "Restaurant" : "My Account");
+  // Every role sees Sync, so a cashier can see sales that have not reached the cloud.
+  const visibleTabs = isAdmin ? TABS : ["My Account", "Notifications", "Sync"];
+  const askedTab = useLocation().state?.tab;
+  const [tab, setTab] = useState(visibleTabs.includes(askedTab) ? askedTab : isAdmin ? "Restaurant" : "My Account");
   const [restaurant, setRestaurant] = useState(null);
   const [billing, setBilling] = useState(null);
   const [printer, setPrinter] = useState(null);
@@ -237,8 +240,8 @@ export default function Settings() {
             ["avgPrepTimeAlertMin", "Kitchen delay alert threshold (min)"],
           ]} />
         )}
-        {tab === "Sync" && <SyncPanel online={online} firebaseEnabled={firebaseEnabled} lastSyncAt={lastSyncAt} />}
         </>}
+        {tab === "Sync" && <SyncPanel online={online} firebaseEnabled={firebaseEnabled} lastSyncAt={lastSyncAt} canDiscard={isAdmin} />}
       </div>
     </div>
   );

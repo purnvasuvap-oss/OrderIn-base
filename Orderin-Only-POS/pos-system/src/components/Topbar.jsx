@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Menu, Wifi, WifiOff, LogOut, CloudUpload, Printer, Bell } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
+import { useCloudSignIn } from "../hooks/useCloudSignIn";
 import { usePrinterStatus } from "../hooks/usePrinterStatus";
 import { ROLE_LABELS } from "../lib/auth";
 import { permission as notifyPermission, unreadCount } from "../lib/notifications";
@@ -12,7 +13,11 @@ import "./Topbar.css";
 export default function Topbar({ onMenuClick, title }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { online, pending } = useOnlineStatus();
+  const { online, pending, failed } = useOnlineStatus();
+  const { needsSignIn } = useCloudSignIn();
+  // Waiting AND failed items: failed ones are never retried on their own.
+  const unsynced = pending + failed;
+  const syncBad = failed > 0 || needsSignIn;
   const printerConnection = usePrinterStatus();
   const [unread, setUnread] = useState(unreadCount());
 
@@ -39,10 +44,20 @@ export default function Topbar({ onMenuClick, title }) {
         <div className={`status-pill ${online ? "status-online" : "status-offline"}`}>
           {online ? <Wifi size={14} /> : <WifiOff size={14} />}
           <span>{online ? "Online" : "Offline"}</span>
-          {pending > 0 && (
-            <span className="status-pending"><CloudUpload size={12} /> {pending}</span>
-          )}
         </div>
+        {(unsynced > 0 || needsSignIn) && (
+          <button
+            type="button"
+            className={`status-pill ${syncBad ? "status-sync-bad" : "status-neutral"}`}
+            title={`Not yet in the cloud: ${pending} waiting, ${failed} failed${needsSignIn ? " (sign in again to sync)" : ""}`}
+            aria-label={`Cloud sync: ${pending} waiting, ${failed} failed. Open the sync panel`}
+            onClick={() => navigate("/settings", { state: { tab: "Sync" } })}
+            style={{ border: "none", cursor: "pointer" }}
+          >
+            <CloudUpload size={14} />
+            <span>{unsynced}</span>
+          </button>
+        )}
         <button
           type="button"
           className="status-pill status-neutral"

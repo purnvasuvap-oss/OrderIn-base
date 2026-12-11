@@ -3,7 +3,7 @@ import { STORES, genId, getAll, getOne, putOne, removeOne } from "./db";
 import { firebaseEnabled, db as firestore, RESTAURANT_ID } from "./firebase";
 import { emit, EVENTS } from "./bus";
 import { ENTITY_EVENT } from "./entityEvents";
-import { cloudWritesAllowed, onCloudWritesChange, LOCAL_ONLY_STORES } from "./syncGate";
+import { cloudWritesAllowed, onCloudWritesChange, LOCAL_ONLY_STORES, cloudAuthState, isAuthError } from "./syncGate";
 
 let syncing = false;
 let lastSyncAt = null;
@@ -11,6 +11,32 @@ let lastSyncAt = null;
 const MAX_ATTEMPTS = 8;
 const BASE_BACKOFF_MS = 15000;
 const MAX_BACKOFF_MS = 5 * 60 * 1000;
+// One cloud call may not hold the whole queue: a call that never settles used
+// to leave `syncing` on, so the queue froze with no error anywhere.
+export const CLOUD_CALL_TIMEOUT_MS = 20000;
+
+function withTimeout(promise, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error(`${label} got no answer from the cloud in ${CLOUD_CALL_TIMEOUT_MS / 1000} s`);
+      err.code = "deadline-exceeded";
+      reject(err);
+    }, CLOUD_CALL_TIMEOUT_MS);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/** "permission-denied: Missing or insufficient permissions." — the code too, for the sync panel. */
+export const errorText = (err) => {
+  const code = String(err?.code || "").replace(/^firestore\//, "");
+  const msg = String(err?.message || err);
+  return code && !msg.startsWith(code) ? `${code}: ${msg}` : msg;
+};
+
+async function emitCounts(extra = {}) {
+  emit(EVENTS.SYNC_STATUS_CHANGED, { pending: await countPending(), failed: await countFailed(), ...extra });
+}
 
 // Kitchen workflow is monotonic; a status further along should never be
 // clobbered by an older/stale write racing in from another device. Terminal
@@ -37,7 +63,7 @@ export async function enqueueSync(entity, action, payload) {
     lastError: null,
   };
   await putOne(STORES.syncQueue, item);
-  emit(EVENTS.SYNC_STATUS_CHANGED, { pending: await countPending() });
+  await emitCounts();
   if (isOnline()) flushSyncQueue();
   return item;
 }
@@ -64,7 +90,7 @@ export async function retryQueueItem(id) {
   const item = await getOne(STORES.syncQueue, id);
   if (!item) return;
   await putOne(STORES.syncQueue, { ...item, status: "pending", attempts: 0, nextAttemptAt: 0, lastError: null });
-  emit(EVENTS.SYNC_STATUS_CHANGED, { pending: await countPending() });
+  await emitCounts();
   if (isOnline()) flushSyncQueue();
 }
 
@@ -74,13 +100,26 @@ export async function retryAllFailed() {
     all.filter((i) => i.status === "failed")
       .map((i) => putOne(STORES.syncQueue, { ...i, status: "pending", attempts: 0, nextAttemptAt: 0, lastError: null }))
   );
-  emit(EVENTS.SYNC_STATUS_CHANGED, { pending: await countPending() });
+  await emitCounts();
   if (isOnline()) flushSyncQueue();
+}
+
+/**
+ * After a staff sign-in: items that failed only because the till had no
+ * Firebase sign-in go back to the queue (the sales that never reached the
+ * cloud). Returns how many.
+ */
+export async function requeueAuthFailures() {
+  const all = await getAll(STORES.syncQueue);
+  const back = all.filter((i) => i.status === "failed" && isAuthError(i.lastError || ""));
+  await Promise.all(back.map((i) => putOne(STORES.syncQueue, { ...i, status: "pending", attempts: 0, nextAttemptAt: 0 })));
+  if (back.length) await emitCounts();
+  return back.length;
 }
 
 export async function discardQueueItem(id) {
   await removeOne(STORES.syncQueue, id);
-  emit(EVENTS.SYNC_STATUS_CHANGED, { pending: await countPending() });
+  await emitCounts();
 }
 
 export function getLastSyncAt() {
@@ -154,12 +193,12 @@ export async function flushSyncQueue() {
         const ref = doc(firestore, "Restaurant", RESTAURANT_ID, item.entity, item.payload.id);
 
         if (item.action === "delete") {
-          await deleteDoc(ref);
+          await withTimeout(deleteDoc(ref), "Deleting");
           await removeOne(STORES.syncQueue, item.id);
           continue;
         }
 
-        const remoteSnap = await getDoc(ref);
+        const remoteSnap = await withTimeout(getDoc(ref), "Reading");
         let payloadToWrite = item.payload;
         if (remoteSnap.exists()) {
           const remote = remoteSnap.data();
@@ -169,9 +208,15 @@ export async function flushSyncQueue() {
           }
         }
 
-        await setDoc(ref, payloadToWrite, { merge: true });
+        await withTimeout(setDoc(ref, payloadToWrite, { merge: true }), "Saving");
         await removeOne(STORES.syncQueue, item.id);
       } catch (err) {
+        // Refused because this till has no staff sign-in: not the item's
+        // fault, so it keeps its attempts and waits for the sign-in.
+        if (isAuthError(err) && !cloudAuthState().ok) {
+          await putOne(STORES.syncQueue, { ...item, nextAttemptAt: Date.now() + BASE_BACKOFF_MS, lastError: errorText(err) });
+          continue;
+        }
         const attempts = item.attempts + 1;
         const failed = attempts >= MAX_ATTEMPTS;
         await putOne(STORES.syncQueue, {
@@ -179,7 +224,7 @@ export async function flushSyncQueue() {
           attempts,
           status: failed ? "failed" : "pending",
           nextAttemptAt: failed ? 0 : Date.now() + backoffFor(attempts),
-          lastError: String(err?.message || err),
+          lastError: errorText(err),
         });
       }
     }
