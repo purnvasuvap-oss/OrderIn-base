@@ -8,12 +8,21 @@
  */
 const SKIP = new Set(["items", "total"]);
 
+// The server saves each line as { code, label, amount } in rupees
+// (shared/billing/billing.mjs). Reading only `minor` showed ₹0.00.
+const lineAmount = (l) => {
+  if (!l) return NaN;
+  if (l.amount !== undefined && l.amount !== null && l.amount !== "") return Number(l.amount);
+  if (l.minor !== undefined && l.minor !== null) return Number(l.minor) / 100;
+  return NaN;
+};
+
 export const billExtraLines = (order) => {
   const lines = Array.isArray(order?.bill?.lines) ? order.bill.lines : null;
   if (!lines || !lines.length) return null;
   return lines
-    .filter((l) => l && !SKIP.has(l.code) && Number(l.minor) !== 0)
-    .map((l) => ({ code: String(l.code || ""), label: String(l.label || ""), amount: Number(l.minor) / 100 }));
+    .map((l) => ({ code: String(l?.code || ""), label: String(l?.label || ""), amount: lineAmount(l) }))
+    .filter((l) => !SKIP.has(l.code) && Number.isFinite(l.amount) && l.amount !== 0);
 };
 
 const rowStyle = { fontSize: "12px", color: "#666" };
