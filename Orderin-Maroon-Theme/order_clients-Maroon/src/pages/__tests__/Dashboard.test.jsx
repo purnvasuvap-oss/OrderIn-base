@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Dashboard from '../Dashboard';
+import { subscribeAllCustomerOrders } from '../../services/orderService';
+import { subscribeTables } from '../../services/tableService';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -15,6 +17,11 @@ vi.mock('../../services/orderService', () => ({
     return () => {};
   }),
   subscribeRecentOrders: vi.fn(() => () => {}),
+}));
+const mockSales = vi.hoisted(() => ({ value: { revenue: 1234.5, count: 7, waitingAmount: 0, waitingCount: 0 } }));
+vi.mock('../../utils/dashboardSales', () => ({
+  summarizeTodaysSales: () => mockSales.value,
+  shouldSuggestFreeing: () => false,
 }));
 vi.mock('../../utils/financeUtils', () => ({
   calculateTodaysRevenue: vi.fn(() => 1234.5),
@@ -58,6 +65,27 @@ describe('Dashboard', () => {
     vi.useRealTimers();
   });
 
+  it('Tables Occupied leaves out a table whose orders are all delivered', () => {
+    const now = new Date();
+    subscribeTables.mockImplementationOnce((cb) => {
+      cb([
+        { id: 't1', num: 1, status: 'occupied' },
+        { id: 't2', num: 2, status: 'occupied' },
+        { id: 't3', num: 3, status: 'available' },
+      ]);
+      return () => {};
+    });
+    subscribeAllCustomerOrders.mockImplementationOnce((cb) => {
+      cb([
+        { id: 'o1', tableNumber: '1', status: 'Preparing', timestamp: now },
+        { id: 'o2', tableNumber: '2', status: 'Delivered', timestamp: now },
+      ]);
+      return () => {};
+    });
+    renderDashboard();
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+  });
+
   it('renders the welcome heading', () => {
     renderDashboard();
     expect(screen.getByRole('heading', { name: /Welcome To the Dashboard/ })).toBeInTheDocument();
@@ -85,5 +113,12 @@ describe('Dashboard', () => {
     await user.click(screen.getByText('Open Orders →'));
 
     expect(mockNavigate).toHaveBeenCalledWith('/orders');
+  });
+
+  it('shows unpaid orders as "waiting for payment", not as revenue', () => {
+    mockSales.value = { revenue: 0, count: 0, waitingAmount: 129, waitingCount: 1 };
+    renderDashboard();
+    expect(screen.getByText('+ ₹129.00 waiting for payment')).toBeInTheDocument();
+    mockSales.value = { revenue: 1234.5, count: 7, waitingAmount: 0, waitingCount: 0 };
   });
 });

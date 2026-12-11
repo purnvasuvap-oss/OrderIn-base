@@ -350,3 +350,10 @@
   color: #ffe08a;
 }
 .split-per-person span { font-size: 0.72rem; color: var(--st-text-muted, #9a9fa6); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* Cash round-off note under the total (full recheck item 22). */
+.cash-round-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}

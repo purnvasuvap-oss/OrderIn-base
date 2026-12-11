@@ -137,7 +137,7 @@ export default function Login() {
         <div className="contact-info">
           <p>
             Contact PurnVasu for queries:<br/>
-            Email: <strong>OrderIn.vap@gmail.com</strong>
+            Email: <strong><a href="mailto:purnvasu.vap@gmail.com" style={{ color: "inherit" }}>purnvasu.vap@gmail.com</a></strong>
           </p>
         </div>
       </main>

@@ -1016,6 +1016,45 @@
     gap: 4px;
   }
 
+  /* Staff directory rows become labeled cards, like the attendance rows:
+     the header row is hidden and every field carries its own label. */
+  .sm-thead-staff {
+    display: none;
+  }
+  .sm-trow-staff {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--sm-panel-2);
+    border: 1px solid var(--sm-line);
+    border-radius: 10px;
+    margin: 10px;
+    padding: 12px 14px;
+  }
+  .sm-trow-staff .sm-cell-employee {
+    flex-wrap: wrap;
+  }
+  .sm-trow-staff .sm-cell-employee > .sm-cell-label {
+    width: 100%;
+  }
+  .sm-trow-staff .sm-staff-field {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sm-trow-staff .sm-staff-field > .sm-cell-label {
+    margin-right: auto;
+  }
+  .sm-trow-staff .sm-cell-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
+    padding-top: 6px;
+    border-top: 1px solid var(--sm-line);
+  }
+
   /* Attendance rows become labeled cards instead of an unlabeled single
      column — the header row (redundant once every field has its own
      label) is hidden, and each row gets card styling + a wrapping actions
@@ -1073,6 +1112,7 @@
     padding: 16px 14px 40px;
   }
   .sm-pagehead {
+    flex-direction: column;
     align-items: flex-start;
   }
   .sm-keypad {

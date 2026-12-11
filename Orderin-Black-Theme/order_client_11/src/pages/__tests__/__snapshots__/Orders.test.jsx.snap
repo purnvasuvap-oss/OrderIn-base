@@ -586,6 +586,16 @@ exports[`Orders > matches the snapshot with orders loaded 1`] = `
               </b>
                · 999
             </div>
+            <div
+              class="opay"
+              data-state="paid"
+            >
+              <span
+                class="opay-badge paid"
+              >
+                Paid ₹0.00
+              </span>
+            </div>
           </div>
           <div
             class="cell"
@@ -726,6 +736,16 @@ exports[`Orders > matches the snapshot with orders loaded 1`] = `
                 7
               </b>
                · 888
+            </div>
+            <div
+              class="opay"
+              data-state="paid"
+            >
+              <span
+                class="opay-badge paid"
+              >
+                Paid ₹0.00
+              </span>
             </div>
           </div>
           <div

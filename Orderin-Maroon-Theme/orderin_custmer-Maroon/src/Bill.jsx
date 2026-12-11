@@ -17,6 +17,8 @@ import notify from "./utils/notify";
 import InvoiceHeader from "./components/Invoice/InvoiceHeader";
 import useAppBranding from "./brand/useAppBranding";
 import TabBill from "./tab/TabBill";
+import { transactionIdFor } from "./utils/transactionId";
+import { useBillOrder } from "./hooks/useBillOrder";
 
 /** /bill?tab=1: the pay-later table's bill (made by the server). Otherwise the order's bill. */
 function Bill(props) {
@@ -32,41 +34,18 @@ function OrderBill() {
   const { getPathWithTable } = useTableNumber();
 
 
-  // Resolve order data dynamically: prefer pending order id, then orderHistory last item, then fallback
-  const resolveOrder = () => {
-    try {
-      const pendingFromSession = sessionStorage.getItem('pendingOrderId');
-      const pendingFromLocal = localStorage.getItem('orderin_countercode_orderId') || localStorage.getItem('orderin_orderId');
-      const orderId = pendingFromSession || pendingFromLocal || null;
-
-      let history = Array.isArray(orderHistory) ? orderHistory : [];
-      if (!history.length) {
-        try {
-          const storedHistory = JSON.parse(localStorage.getItem('orderHistory') || '[]');
-          history = Array.isArray(storedHistory) ? storedHistory : [];
-        } catch (parseErr) {
-          history = [];
-        }
-      }
-
-      let found = null;
-      if (orderId && history.length) {
-        found = history.find(o => String(o.id) === String(orderId));
-      }
-      if (!found && history.length) {
-        found = history[history.length - 1];
-      }
-
-      if (found) return found;
-
-      return null;
-    } catch (e) {
-      console.warn('resolveOrder error', e);
-      return null;
-    }
-  };
-
-  const order = resolveOrder();
+  // The order comes from the cloud first (the order record, then the
+  // diner's pastOrders), then this browser's history (PR #9 rectification, item 2).
+  const { order, loading: orderLoading } = useBillOrder(orderHistory);
+  if (orderLoading) {
+    return (
+      <div className="bill-container">
+        <div className="bill-empty" role="status">
+          <h2>Preparing your receipt…</h2>
+        </div>
+      </div>
+    );
+  }
   if (!order) {
     return (
       <div className="bill-container">
@@ -107,37 +86,9 @@ function OrderBill() {
   // Orders placed since the billing engine store their exact bill lines.
   const billLines = Array.isArray(order.bill?.lines) ? order.bill.lines.filter((l) => l.code !== 'total') : null;
 
-  // Transaction ID: persist a unique transaction id per order in localStorage map so it's stable forever
-  const getOrCreateTransactionId = (orderId, method) => {
-    try {
-      const key = 'orderin_txns';
-      const raw = localStorage.getItem(key);
-      const map = raw ? JSON.parse(raw) : {};
-      if (map && map[orderId]) return map[orderId];
-      // create new id - prefer crypto.randomUUID when available
-      const prefix = (method || 'TX').toString().toUpperCase().replace(/\s+/g, '')
-        .replace(/[^A-Z0-9]/g, '') || 'TX';
-      let uid = null;
-      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-        uid = crypto.randomUUID();
-      } else {
-        uid = Date.now().toString(36) + Math.floor(Math.random() * 900000 + 100000).toString(36);
-      }
-      const txn = `${prefix}-${uid}`;
-      map[orderId] = txn;
-      try {
-        localStorage.setItem(key, JSON.stringify(map));
-      } catch (e) {
-        console.warn('Could not persist transaction map', e);
-      }
-      return txn;
-    } catch (e) {
-      console.warn('getOrCreateTransactionId failed', e);
-      return `${(paymentMethod||'TX').toUpperCase().replace(/\s+/g,'')}-${Date.now()}`;
-    }
-  };
-
-  const transactionId = order.transactionId || getOrCreateTransactionId(id, paymentMethod);
+  // Transaction ID from server data (payment id, invoice number, or METHOD-<order id>),
+  // so another device, a cleared browser or a reprint shows the same ID.
+  const transactionId = transactionIdFor({ ...order, id }, paymentMethod);
 
   const handleBackClick = () => {
     navigate(getPathWithTable('/menu'));

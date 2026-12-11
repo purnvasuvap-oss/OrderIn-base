@@ -109,7 +109,7 @@ export default function InventoryLogin() {
             <span>Support</span>
             <p>
               Contact PurnVasu for queries<br/>
-              <strong>OrderIn.vap@gmail.com</strong>
+              <strong><a href="mailto:purnvasu.vap@gmail.com" style={{ color: "inherit" }}>purnvasu.vap@gmail.com</a></strong>
             </p>
           </div>
         </div>

@@ -6,12 +6,13 @@ import {
   updateOrderStatus,
   formatTime,
   subscribeRecentOrders,
-  isOrderAccepted,
+  isOrderAccepted, isOrderPaymentCollected,
   isOrderQueued,
   isOrderActive,
   isOrderDelivered,
   isOrderWithinLast24Hours,
   normalizeOrderStatus,
+  acceptOrderAndDeduct, rejectOrder,
 } from "../services/orderService";
 
 import TotalOrdersIcon from "./landingpage/Total_orders.svg";
@@ -30,8 +31,12 @@ import { Printer } from "lucide-react";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { printKot } from "../utils/kot";
 import MarkPaidButton from "../components/MarkPaidButton/MarkPaidButton";
+import notify from "../utils/notify";
+import OrderPaymentBadge, { AcceptRejectButtons } from "../components/OrderPaymentBadge/OrderPaymentBadge";
+import RejectReasonModal from "../components/RejectReasonModal";
 import useRestaurantName from "../hooks/useRestaurantName";
 import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
+import { trackPendingWrite } from "../utils/pendingWrites";
 
 /**
  * Status control — two behaviours, unified into one component (ported
@@ -43,14 +48,16 @@ import ServiceRequests from "../components/ServiceRequests/ServiceRequests";
  * unaccepted-but-paid order shows a plain, non-interactive "Pending" pill
  * instead of an Accept/Reject box.
  */
-function StatusPill({ status, onStatusChange, orderId, isLoading, order }) {
+function StatusPill({ status, onStatusChange, orderId, isLoading, loadingAction, order, onAccept, onReject }) {
   const [isEditing, setIsEditing] = useState(false);
   const normalizedStatus = normalizeOrderStatus(status);
   const key = normalizedStatus.toLowerCase().replace(/\s+/g, "-");
   const accepted = order ? isOrderAccepted(order) : true;
+  // Accepted but not paid yet (confirm-first): the kitchen must not start it.
+  const awaitingPayment = accepted && order && !order.isManualOrder && !isOrderPaymentCollected(order);
 
   const handleClick = () => {
-    if (!isLoading && accepted) setIsEditing(true);
+    if (!isLoading && accepted && !awaitingPayment) setIsEditing(true);
   };
   const handleChange = async (e) => {
     const newStatus = e.target.value;
@@ -60,10 +67,22 @@ function StatusPill({ status, onStatusChange, orderId, isLoading, order }) {
   const handleBlur = () => setIsEditing(false);
 
   if (!accepted && !isEditing) {
+    if (onAccept && onReject) {
+      return <AcceptRejectButtons order={order} busy={isLoading} busyAction={isLoading ? loadingAction : null} onAccept={onAccept} onReject={onReject} />;
+    }
     return (
       <span className="pill pending" title="Awaiting acceptance in Finance → Daily Transit">
         <span className="pill-dot" />
         Pending
+      </span>
+    );
+  }
+
+  if (awaitingPayment) {
+    return (
+      <span className="pill pending" title="Accepted. Waiting for the diner to pay.">
+        <span className="pill-dot" />
+        Accepted · Awaiting payment
       </span>
     );
   }
@@ -172,8 +191,50 @@ function Orders() {
   const [filter, setFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [updatingAction, setUpdatingAction] = useState(null); // "accept" | "reject" while that write runs
+
+  // Accept / Reject on this page too (not only in Finance → Daily Transit).
+  const [rejectingOrder, setRejectingOrder] = useState(null);
+  const handleAcceptOrder = async (order) => {
+    if (updatingOrderId) return;
+    setUpdatingOrderId(order.id);
+    setUpdatingAction("accept");
+    try {
+      await trackPendingWrite(`accept ${order.id}`, () => acceptOrderAndDeduct(order, menuItemsByName));
+      notify("Order accepted.", "success");
+    } catch (err) {
+      console.error("Error accepting order:", err);
+      notify("Could not accept the order. Please try again.");
+    } finally {
+      setUpdatingOrderId(null);
+      setUpdatingAction(null);
+    }
+  };
+  const handleConfirmReject = async (reason) => {
+    const order = rejectingOrder;
+    setRejectingOrder(null);
+    if (!order) return;
+    setUpdatingOrderId(order.id);
+    setUpdatingAction("reject");
+    try {
+      await trackPendingWrite(`reject ${order.id}`, () => rejectOrder(order.phoneNumber, order.id, reason));
+      notify("Order rejected.", "success");
+    } catch (err) {
+      console.error("Error rejecting order:", err);
+      notify("Could not reject the order. Please try again.");
+    } finally {
+      setUpdatingOrderId(null);
+      setUpdatingAction(null);
+    }
+  };
   const [showManualOrderModal, setShowManualOrderModal] = useState(false);
   const [menuItems, setMenuItems] = useState([]);
+  // Recipe lookup for acceptOrderAndDeduct, keyed by name (order lines carry names).
+  const menuItemsByName = useMemo(() => {
+    const map = {};
+    for (const item of menuItems) if (item.name) map[item.name] = item;
+    return map;
+  }, [menuItems]);
   const [itemsListOrder, setItemsListOrder] = useState(null);
   const [showAllOrdersOverlay, setShowAllOrdersOverlay] = useState(false);
 
@@ -261,17 +322,14 @@ function Orders() {
       );
       // Rejected/cancelled/declined orders are excluded from the live list
       // entirely — they're a terminal, non-editable state and shouldn't
-      // clutter the working order queue. Unpaid orders are also excluded
-      // here: Accept/Reject and payment collection now happen in Finance's
-      // Daily Transit tab, and an order only surfaces on this page once its
-      // payment has actually been collected (paid, or manual — manual
-      // orders are marked paid automatically when created).
+      // clutter the working order queue. Unpaid orders stay
+      // on the list (with an Unpaid badge and the counter code), so a cashier
+      // without the Finance PIN can give the diner the code.
       const rejectedStatuses = new Set(["rejected", "cancelled", "canceled", "declined"]);
       const displayOrders = fetchedOrders.filter((o) => {
-        const paymentStatus = String(o.paymentStatus || "").toLowerCase();
         const orderStatus = String(o.status || "").toLowerCase().trim();
         if (rejectedStatuses.has(orderStatus)) return false;
-        return paymentStatus === "paid" || paymentStatus === "manual";
+        return true;
       });
       setOrders(displayOrders);
       setError(null);
@@ -491,9 +549,11 @@ function Orders() {
 
         <div className="tb-spacer" />
 
-        <div className="density" role="group" aria-label="Row density">
-          <button className={density === "comfy" ? "on" : ""} aria-pressed={density === "comfy"} onClick={() => setDensity("comfy")}>Comfortable</button>
-          <button className={density === "dense" ? "on" : ""} aria-pressed={density === "dense"} onClick={() => setDensity("dense")}>Compact</button>
+        {/* Row density only applies to the List view. In Board view the buttons
+            are disabled with a tooltip; they used to swallow clicks silently. */}
+        <div className="density" role="group" aria-label="Row density" title={view === "board" ? "Row density applies to List view" : undefined}>
+          <button type="button" disabled={view === "board"} className={density === "comfy" ? "on" : ""} aria-pressed={density === "comfy"} onClick={() => setDensity("comfy")}>Comfortable</button>
+          <button type="button" disabled={view === "board"} className={density === "dense" ? "on" : ""} aria-pressed={density === "dense"} onClick={() => setDensity("dense")}>Compact</button>
         </div>
 
         <select className="sort" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort orders">
@@ -559,6 +619,7 @@ function Orders() {
                       )}
                       {" "}· {o.phoneNumber}
                     </div>
+                    <OrderPaymentBadge order={o} />
                   </div>
 
                   <div className="cell">
@@ -614,7 +675,10 @@ function Orders() {
                       onStatusChange={handleStatusChange}
                       orderId={o.id}
                       isLoading={updatingOrderId === o.id}
+                      loadingAction={updatingAction}
                       order={o}
+                      onAccept={handleAcceptOrder}
+                      onReject={setRejectingOrder}
                     />
                   </div>
 
@@ -669,6 +733,7 @@ function Orders() {
                               ? `Delivery · ${o.platformLabel}`
                               : o.orderType && o.orderType !== "Dine-in" ? o.orderType : `Table ${o.tableNumber}`} · {o.phoneNumber}
                           </div>
+                          <OrderPaymentBadge order={o} />
                           <div className="ocard-items">
                             {Array.isArray(o.items) &&
                               o.items.slice(0, 4).map((it, i) => (
@@ -700,7 +765,7 @@ function Orders() {
                             {delivered ? (
                               <span className="served-mini">Served ✓</span>
                             ) : !accepted ? (
-                              <span className="await-mini">Awaiting acceptance in Daily Transit</span>
+                              <AcceptRejectButtons order={o} busy={updatingOrderId === o.id} busyAction={updatingOrderId === o.id ? updatingAction : null} onAccept={handleAcceptOrder} onReject={setRejectingOrder} />
                             ) : activeOrder ? (
                               <button
                                 className="adv-btn"
@@ -723,6 +788,12 @@ function Orders() {
           })}
         </div>
       )}
+
+      <RejectReasonModal
+        isOpen={rejectingOrder !== null}
+        onClose={() => setRejectingOrder(null)}
+        onConfirm={handleConfirmReject}
+      />
 
       <ManualOrderModal
         isOpen={showManualOrderModal}

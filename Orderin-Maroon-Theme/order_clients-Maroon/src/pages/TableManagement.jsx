@@ -25,6 +25,7 @@ import {
 } from "../services/tableService";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { activateOnKey } from "../utils/a11y";
+import { shouldSuggestFreeing } from "../utils/dashboardSales";
 
 const STATUS_META = {
   available: { label: "Available", key: "available" },
@@ -519,6 +520,12 @@ function TableTile({ table, liveOrders, onOpen, actions }) {
           </>
         )}
       </div>
+
+      {table.displayStatus === "occupied" && shouldSuggestFreeing(primaryOrder) && (
+        <div className="tm-free-hint" role="note">
+          Free this table? Its last order was served over 3 hours ago.
+        </div>
+      )}
 
       <div className="tm-tile-actions" onClick={(e) => e.stopPropagation()}>
         {table.displayStatus === "available" && (

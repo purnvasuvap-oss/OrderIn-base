@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Search, Plus, Minus, Trash2, StickyNote, Percent } from "lucide-react";
 import { useLiveQuery } from "../hooks/useLiveQuery";
 import { listCategories, listProducts, createOrder, computeOrderTotals, getSettings } from "../lib/repo";
+import { isAllCash, roundCashTotal } from "../lib/cashRounding";
 import { EVENTS } from "../lib/bus";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -210,18 +211,29 @@ function PaymentModal({ open, onClose, total, onConfirm }) {
 
   useMemo(() => {
     if (open) {
-      setSplits([{ method: "Cash", amount: total }]);
+      setSplits([{ method: "Cash", amount: roundCashTotal(total).total }]);
       setCustomerName("");
       setCustomerPhone("");
       setTouched(false);
     }
   }, [open, total]);
 
+  // All cash: the bill rounds to the rupee, as on the receipt (lib/cashRounding.js).
+  const cash = isAllCash(splits) ? roundCashTotal(total) : { total, roundOff: 0 };
+  const due = cash.total;
   const paid = splits.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-  const balance = +(total - paid).toFixed(2);
+  const balance = +(due - paid).toFixed(2);
   const phoneMissing = !customerPhone.trim();
 
-  const updateSplit = (i, patch) => setSplits((s) => s.map((x, idx) => (idx === i ? { ...x, ...patch } : x)));
+  const updateSplit = (i, patch) => setSplits((s) => {
+    const next = s.map((x, idx) => (idx === i ? { ...x, ...patch } : x));
+    // One payment line: changing the method keeps it paying the whole bill
+    // (rounded for cash, exact otherwise).
+    if (next.length === 1 && patch.method) {
+      next[0] = { ...next[0], amount: patch.method === "Cash" ? roundCashTotal(total).total : total };
+    }
+    return next;
+  });
   const addSplit = () => setSplits((s) => [...s, { method: "Cash", amount: 0 }]);
   const removeSplit = (i) => setSplits((s) => s.filter((_, idx) => idx !== i));
 
@@ -237,7 +249,12 @@ function PaymentModal({ open, onClose, total, onConfirm }) {
           Confirm payment
         </button>
       </>}>
-      <div style={{ fontSize: 24, fontWeight: 700, marginBottom: 14 }}>₹{total.toFixed(2)}</div>
+      <div style={{ fontSize: 24, fontWeight: 700, marginBottom: cash.roundOff ? 4 : 14 }}>₹{due.toFixed(2)}</div>
+      {cash.roundOff !== 0 && (
+        <div role="note" style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 14 }}>
+          Cash total rounded from ₹{total.toFixed(2)} (round off {cash.roundOff < 0 ? "-" : "+"}₹{Math.abs(cash.roundOff).toFixed(2)})
+        </div>
+      )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14, paddingBottom: 14, borderBottom: "1px solid var(--border)" }}>
         <label style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)" }}>Customer name</label>

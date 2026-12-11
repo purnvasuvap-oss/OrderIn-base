@@ -24,6 +24,14 @@ import CustomerLoyaltyPanel from "../components/CustomerLoyalty/CustomerLoyaltyP
 import BillingSettings from "../components/BillingSettings/BillingSettings";
 import DiscountSettings from "../components/DiscountSettings/DiscountSettings";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import BillTaxLines from "../components/BillTaxLines/BillTaxLines";
+import { showDebugTools } from "../utils/debugTools";
+import { trackPendingWrite } from "../utils/pendingWrites";
+import { notify } from "../utils/notify";
+import "../components/OrderPaymentBadge/OrderPaymentBadge.css"; // .ar-spinner
+
+// Debug button only in development, or with ?debug=1 (never by default in production).
+const showDebug = showDebugTools();
 
 const money = (n) =>
   "₹" + (Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -50,6 +58,7 @@ function App() {
   const [billOrder, setBillOrder] = useState(null);
   const [showBillModal, setShowBillModal] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [updatingAction, setUpdatingAction] = useState(null); // "accept" | "reject" while that write runs
   const [rejectingOrderId, setRejectingOrderId] = useState(null);
   const [showManualOrderModal, setShowManualOrderModal] = useState(false);
   const [menuItems, setMenuItems] = useState([]);
@@ -98,14 +107,18 @@ function App() {
   const handleAcceptOrder = async (order) => {
     try {
       setUpdatingOrderId(order.id);
-      await acceptOrder(order.phoneNumber, order.id);
+      setUpdatingAction("accept");
+      await trackPendingWrite(`accept ${order.id}`, () => acceptOrder(order.phoneNumber, order.id));
+      notify("Order accepted.", "success");
       setDailyTransitOrders((prev) =>
         prev.map((o) => (o.id === order.id ? { ...o, status: "Preparing" } : o)),
       );
     } catch (err) {
       console.error("Error accepting order:", err);
+      notify("Could not accept the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
     }
   };
 
@@ -125,12 +138,16 @@ function App() {
     }
     try {
       setUpdatingOrderId(orderId);
-      await rejectOrder(order.phoneNumber, order.id, reason);
+      setUpdatingAction("reject");
+      await trackPendingWrite(`reject ${order.id}`, () => rejectOrder(order.phoneNumber, order.id, reason));
+      notify("Order rejected.", "success");
       setDailyTransitOrders((prev) => prev.filter((o) => o.id !== orderId));
     } catch (err) {
       console.error("Error rejecting order:", err);
+      notify("Could not reject the order. Please try again.");
     } finally {
       setUpdatingOrderId(null);
+      setUpdatingAction(null);
       setRejectingOrderId(null);
     }
   };
@@ -588,9 +605,7 @@ function App() {
                           <div style={{ fontSize: "12px", color: "#666" }}>
                             Subtotal: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.subtotal)}</span>
                           </div>
-                          <div style={{ fontSize: "12px", color: "#666" }}>
-                            Tax: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.tax)}</span>
-                          </div>
+                          <BillTaxLines order={order} formatCurrency={formatCurrency} />
                           <div style={{ fontSize: "13px", fontWeight: "700", color: "#e74c3c", paddingTop: "4px", borderTop: "1px solid #eee" }}>
                             Total: ₹{formatCurrency(order.totalCost)}
                           </div>
@@ -628,18 +643,20 @@ function App() {
                             />
                           </svg>
                           </button>
-                          <button
-                            className="debug-btn"
-                            title="Debug order"
-                            onClick={() => toggleDebug(order.id)}
-                            style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', cursor: 'pointer' }}
-                          >
-                            {debugOpen[order.id] ? 'Hide' : 'Debug'}
-                          </button>
+                          {showDebug && (
+                            <button
+                              className="debug-btn"
+                              title="Debug order"
+                              onClick={() => toggleDebug(order.id)}
+                              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', cursor: 'pointer' }}
+                            >
+                              {debugOpen[order.id] ? 'Hide' : 'Debug'}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
-                    {debugOpen[order.id] && (
+                    {showDebug && debugOpen[order.id] && (
                       <tr key={`${order.id}-debug`}>
                         <td colSpan={8} style={{ background: '#fafafa', padding: 16 }}>
                           <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, maxHeight: 300, overflow: 'auto' }}>
@@ -782,9 +799,7 @@ function App() {
                             <div style={{ fontSize: "12px", color: "#666" }}>
                               Subtotal: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.subtotal)}</span>
                             </div>
-                            <div style={{ fontSize: "12px", color: "#666" }}>
-                              Tax: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.tax)}</span>
-                            </div>
+                            <BillTaxLines order={order} formatCurrency={formatCurrency} />
                             <div style={{ fontSize: "13px", fontWeight: "700", color: "#e74c3c", paddingTop: "4px", borderTop: "1px solid #eee" }}>
                               Total: ₹{formatCurrency(order.totalCost)}
                             </div>
@@ -815,14 +830,14 @@ function App() {
                                 disabled={updatingOrderId === order.id}
                                 onClick={() => handleAcceptOrder(order)}
                               >
-                                {updatingOrderId === order.id ? "…" : "Accept"}
+                                {updatingOrderId === order.id && updatingAction === "accept" ? <><span className="ar-spinner" aria-hidden="true" />Accepting…</> : "Accept"}
                               </button>
                               <button
                                 className="fin-rej-btn"
                                 disabled={updatingOrderId === order.id}
                                 onClick={() => handleRejectOrder(order)}
                               >
-                                {updatingOrderId === order.id ? "…" : "Reject"}
+                                {updatingOrderId === order.id && updatingAction === "reject" ? <><span className="ar-spinner" aria-hidden="true" />Rejecting…</> : "Reject"}
                               </button>
                             </div>
                           )}
@@ -846,18 +861,20 @@ function App() {
                               />
                             </svg>
                             </button>
-                            <button
-                              className="debug-btn"
-                              title="Debug order"
-                              onClick={() => toggleDebug(order.id)}
-                              style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', cursor: 'pointer' }}
-                            >
-                              {debugOpen[order.id] ? 'Hide' : 'Debug'}
-                            </button>
+                            {showDebug && (
+                              <button
+                                className="debug-btn"
+                                title="Debug order"
+                                onClick={() => toggleDebug(order.id)}
+                                style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', background: '#fff', cursor: 'pointer' }}
+                              >
+                                {debugOpen[order.id] ? 'Hide' : 'Debug'}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
-                      {debugOpen[order.id] && (
+                      {showDebug && debugOpen[order.id] && (
                         <tr key={`${order.id}-debug`}>
                           <td colSpan={9} style={{ background: '#fafafa', padding: 16 }}>
                             <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, maxHeight: 300, overflow: 'auto' }}>

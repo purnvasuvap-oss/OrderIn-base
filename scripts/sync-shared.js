@@ -74,9 +74,24 @@ const COPIES = [
     source: 'shared/ui/notify.js',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/notify.js`),
   },
-  ...['stockQuantity.js', 'stockQuantity.test.js', 'kot.js', 'kot.test.js', 'counterCodes.js', 'counterCodes.test.js', 'orderSource.js', 'orderSource.test.js'].map((name) => ({
+  // Bill "Transaction ID": from server data, the same on every device (full recheck item 24).
+  ...['transactionId.js', 'transactionId.test.js'].map((name) => ({
+    source: `shared/ui/${name}`,
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/${name}`),
+  })),
+  ...['stockQuantity.js', 'stockQuantity.test.js', 'kot.js', 'kot.test.js', 'counterCodes.js', 'counterCodes.test.js', 'paymentInfo.js', 'paymentInfo.test.js', 'orderSource.js', 'orderSource.test.js', 'rotIndex.js', 'rotIndex.test.js', 'feedbackTime.js', 'feedbackTime.test.js', 'dashboardSales.js', 'dashboardSales.test.js', 'debugTools.js', 'debugTools.test.js', 'pendingWrites.js', 'pendingWrites.test.js', 'inventoryActivity.js', 'inventoryActivity.test.js', 'tableCount.js', 'tableCount.test.js'].map((name) => ({
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
+  })),
+  // Staff /orders: payment badge with the counter code, Accept/Reject (full recheck, 10 Dec).
+  ...['OrderPaymentBadge.jsx', 'OrderPaymentBadge.css', 'OrderPaymentBadge.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/OrderPaymentBadge/${name}`),
+  })),
+  // Finance: platform charge, GST and round-off as their own lines (full recheck, item 5).
+  ...['BillTaxLines.jsx', 'BillTaxLines.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/BillTaxLines/${name}`),
   })),
   // Diner features: veg/non-veg marks, table requests, split bill.
   ...[
@@ -84,6 +99,15 @@ const COPIES = [
     ['SplitBill.jsx', 'components/SplitBill.jsx'],
     ['ServiceRequestButton.jsx', 'components/ServiceRequestButton.jsx'],
     ['serviceRequests.js', 'utils/serviceRequests.js'],
+    // Diner login: restaurant open/closed check, with retry (recheck 9 Dec).
+    ['restaurantStatus.js', 'utils/restaurantStatus.js'],
+    ['restaurantStatus.test.js', 'utils/restaurantStatus.test.js'],
+    // Cart refresh from the menu that keeps cart keys and options (Gayatri's test, 9 Dec).
+    ['cartRefresh.js', 'utils/cartRefresh.js'],
+    ['cartRefresh.test.js', 'utils/cartRefresh.test.js'],
+    // Confirm-first orders: when the waiting page moves on (full recheck, 10 Dec).
+    ['awaitingOrder.js', 'utils/awaitingOrder.js'],
+    ['awaitingOrder.test.js', 'utils/awaitingOrder.test.js'],
     ['dinerFeatures.test.jsx', 'utils/dinerFeatures.test.jsx'],
     // Diner sign-in: OTP first, then password (VITE_DINER_AUTH=otp).
     ['dinerAuth.jsx', 'utils/dinerAuth.jsx'],
@@ -117,6 +141,15 @@ const COPIES = [
     ['offerPricing.js', 'utils/offerPricing.js'],
     ['offerPricing.test.js', 'utils/__tests__/offerPricing.test.js'],
     ['discountSettings.js', 'utils/discountSettings.js'],
+    // Bill totals: "Calculating…" until the settings load, cached per restaurant,
+    // and the cash round-off note (full recheck item 22).
+    ['billing.js', 'utils/billing.js'],
+    ['billing.test.js', 'utils/billing.test.js'],
+    ['useBillingConfig.js', 'hooks/useBillingConfig.js'],
+    // /bill finds the order in the cloud first (PR #9 rectification, item 2).
+    ['billOrder.js', 'utils/billOrder.js'],
+    ['billOrder.test.js', 'utils/billOrder.test.js'],
+    ['useBillOrder.js', 'hooks/useBillOrder.js'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
@@ -170,6 +203,16 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/components/DishPriceOffers/${name}`),
   })),
+  // Phone card layout for the menu and inventory tables (labels for mobile-fixes.css).
+  ...['tableLabels.js', 'tableLabels.test.js'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
+  })),
+  // Phone layout fixes, loaded last by every staff app (B9).
+  {
+    source: 'shared/staff/mobile-fixes.css',
+    targets: STAFF_APPS.map((app) => `${app}/src/mobile-fixes.css`),
+  },
   {
     source: 'shared/staff/ServiceRequests.jsx',
     targets: STAFF_APPS.map((app) => `${app}/src/components/ServiceRequests/ServiceRequests.jsx`),

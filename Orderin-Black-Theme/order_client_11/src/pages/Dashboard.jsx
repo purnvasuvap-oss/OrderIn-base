@@ -16,8 +16,8 @@ import {
 // import Header from "./header.jsx"
 // import Footer from "./footer.jsx"
 import { subscribeAllCustomerOrders } from "../services/orderService";
-import { calculateTodaysRevenue, formatCurrency } from "../utils/financeUtils";
-import { subscribeDashboardOrders } from "../utils/dashboardStats";
+import { formatCurrency } from "../utils/financeUtils";
+import { summarizeTodaysSales } from "../utils/dashboardSales";
 import { getTodaysCustomersCount } from "../utils/CustomerCount";
 import { getOccupiedTablesCount } from "../utils/tableCount";
 
@@ -30,6 +30,7 @@ const Dashboard = () => {
 
 const [todayRevenue, setTodayRevenue] = useState(0);
 const [todayOrders, setTodayOrders] = useState(0);
+const [waitingAmount, setWaitingAmount] = useState(0);
 const [orders, setOrders] = useState([]);
 const [tablesOccupied, setTablesOccupied] = useState(0);
 
@@ -59,7 +60,10 @@ useEffect(() => {
   const unsubscribe = subscribeAllCustomerOrders((ordersData) => {
     setOrders(ordersData);
 
-    setTodayRevenue(calculateTodaysRevenue(ordersData));
+    const sales = summarizeTodaysSales(ordersData);
+    setTodayRevenue(sales.revenue);
+    setTodayOrders(sales.count);
+    setWaitingAmount(sales.waitingAmount);
 
     setTablesOccupied(getOccupiedTablesCount(ordersData));
   });
@@ -71,13 +75,6 @@ useEffect(() => {
   };
 }, []);
 
-useEffect(() => {
-  const unsubscribeOrders = subscribeDashboardOrders(setTodayOrders);
-
-  return () => {
-    if (unsubscribeOrders) unsubscribeOrders();
-  };
-}, []);
 const STATS = [
   {
     icon: DollarSign,
@@ -85,7 +82,7 @@ const STATS = [
     label: "Today's Revenue",
     value: `₹${formatCurrency(todayRevenue)}`,
     delta: "Live",
-    deltaLabel: "Today's earnings",
+    deltaLabel: waitingAmount > 0 ? `+ ₹${formatCurrency(waitingAmount)} waiting for payment` : "Today's earnings",
     deltaTone: "up",
   },
   {
@@ -204,7 +201,7 @@ const STATS = [
           </span>
           <span className="dash-footer-item">
             <Mail size={16} />
-            OrderIn.vap@gmail.com
+            <a href="mailto:purnvasu.vap@gmail.com" style={{ color: "inherit" }}>purnvasu.vap@gmail.com</a>
           </span>
         </footer>
       </div>

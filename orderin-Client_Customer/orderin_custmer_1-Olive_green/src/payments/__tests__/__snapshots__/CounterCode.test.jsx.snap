@@ -9,7 +9,7 @@ exports[`CounterCode > matches the snapshot 1`] = `
       class="counter-code-header"
     >
       <button
-        aria-label="Back to cart"
+        aria-label="Back to payment options"
         class="counter-back-icon"
       >
         <svg
@@ -185,7 +185,7 @@ exports[`CounterCode > matches the snapshot 1`] = `
           <button
             class="counter-back-button"
           >
-            Back to Cart
+            Change payment method
           </button>
         </div>
       </div>

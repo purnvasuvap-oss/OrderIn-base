@@ -22,6 +22,7 @@ const { createDinerGuard, BlockedError } = require('./src/dinerGuard');
 const { createDinerPasswordService } = require('./src/dinerPassword');
 const { createPasswordStamp } = require('./src/passwordStamp');
 const { createDataDeletionService } = require('./src/dataDeletion');
+const { guardCallable, guardBlocking } = require('./src/callableGuard');
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -34,45 +35,40 @@ const service = createAuthService({
   logger: functions.logger,
 });
 
-/** Wraps a service method as a callable, turning AuthError into HttpsError. */
-const callable = (fn) => functions
+/**
+ * Wraps a service method as a callable, turning AuthError into HttpsError.
+ * Other errors are logged with their real code and message (src/callableGuard.js).
+ */
+const callable = (name, fn) => functions
   .region(REGION)
   .runWith(withAppCheck({ maxInstances: 10, timeoutSeconds: 30, memory: '256MB' }))
-  .https.onCall(async (data, context) => {
-    try {
-      return await fn({ ...(data || {}), caller: context.auth?.token || null, ip: clientIp(context.rawRequest) });
-    } catch (err) {
-      if (err instanceof AuthError) throw new functions.https.HttpsError(err.code, err.message);
-      functions.logger.error('auth function failed', { message: err?.message });
-      throw new functions.https.HttpsError('internal', 'Something went wrong. Please try again.');
-    }
-  });
+  .https.onCall(guardCallable(name, fn, { logger: functions.logger, HttpsError: functions.https.HttpsError, AuthError, clientIp }));
 
 // Never let a client pass its own caller claims.
 const strip = ({ caller, ip, ...rest }) => rest;
 
-exports.staffSignIn = callable((d) => service.staffSignIn({ ...strip(d), ip: d.ip }));
-exports.unlockSection = callable((d) => service.unlockSection({ ...strip(d), caller: d.caller, ip: d.ip }));
+exports.staffSignIn = callable('staffSignIn', (d) => service.staffSignIn({ ...strip(d), ip: d.ip }));
+exports.unlockSection = callable('unlockSection', (d) => service.unlockSection({ ...strip(d), caller: d.caller, ip: d.ip }));
 // Admin panel passcode, checked here with a lockout (TODO C7). Grants no access by itself.
-exports.adminPasscodeCheck = callable((d) => service.adminPasscodeCheck({ ...strip(d), caller: d.caller, ip: d.ip }));
+exports.adminPasscodeCheck = callable('adminPasscodeCheck', (d) => service.adminPasscodeCheck({ ...strip(d), caller: d.caller, ip: d.ip }));
 // Diner password, only right after a fresh OTP (TODO D1).
 const passwordUpdatedAt = createPasswordStamp({
   projectId: process.env.GCLOUD_PROJECT || JSON.parse(process.env.FIREBASE_CONFIG || '{}').projectId,
   getAccessToken: async () => (await admin.app().options.credential.getAccessToken()).access_token,
 });
 const dinerPasswords = createDinerPasswordService({ authAdmin: admin.auth(), AuthError, passwordUpdatedAt, logger: functions.logger });
-exports.dinerSetPassword = callable((d) => dinerPasswords.dinerSetPassword({ ...strip(d), caller: d.caller }));
+exports.dinerSetPassword = callable('dinerSetPassword', (d) => dinerPasswords.dinerSetPassword({ ...strip(d), caller: d.caller }));
 // "Delete my data": the diner asks, an admin carries it out (TODO F3).
 const dataDeletion = createDataDeletionService({ db: admin.firestore(), authAdmin: admin.auth(), AuthError, logger: functions.logger });
-exports.requestDataDeletion = callable((d) => dataDeletion.requestDataDeletion({ ...strip(d), caller: d.caller }));
-exports.adminListDeletionRequests = callable((d) => dataDeletion.adminListDeletionRequests({ ...strip(d), caller: d.caller }));
-exports.adminProcessDeletion = callable((d) => dataDeletion.adminProcessDeletion({ ...strip(d), caller: d.caller }));
-exports.staffSetLoginPassword = callable((d) => service.setLoginPassword({ ...strip(d), caller: d.caller }));
-exports.staffSyncEmployeeLogin = callable((d) => service.syncEmployeeLogin({ ...strip(d), caller: d.caller }));
-exports.staffRemoveEmployeeLogin = callable((d) => service.removeEmployeeLogin({ ...strip(d), caller: d.caller }));
-exports.adminListCredentials = callable((d) => service.adminListCredentials({ ...strip(d), caller: d.caller }));
-exports.adminSetCredential = callable((d) => service.adminSetCredential({ ...strip(d), caller: d.caller }));
-exports.adminDeleteCredential = callable((d) => service.adminDeleteCredential({ ...strip(d), caller: d.caller }));
+exports.requestDataDeletion = callable('requestDataDeletion', (d) => dataDeletion.requestDataDeletion({ ...strip(d), caller: d.caller }));
+exports.adminListDeletionRequests = callable('adminListDeletionRequests', (d) => dataDeletion.adminListDeletionRequests({ ...strip(d), caller: d.caller }));
+exports.adminProcessDeletion = callable('adminProcessDeletion', (d) => dataDeletion.adminProcessDeletion({ ...strip(d), caller: d.caller }));
+exports.staffSetLoginPassword = callable('staffSetLoginPassword', (d) => service.setLoginPassword({ ...strip(d), caller: d.caller }));
+exports.staffSyncEmployeeLogin = callable('staffSyncEmployeeLogin', (d) => service.syncEmployeeLogin({ ...strip(d), caller: d.caller }));
+exports.staffRemoveEmployeeLogin = callable('staffRemoveEmployeeLogin', (d) => service.removeEmployeeLogin({ ...strip(d), caller: d.caller }));
+exports.adminListCredentials = callable('adminListCredentials', (d) => service.adminListCredentials({ ...strip(d), caller: d.caller }));
+exports.adminSetCredential = callable('adminSetCredential', (d) => service.adminSetCredential({ ...strip(d), caller: d.caller }));
+exports.adminDeleteCredential = callable('adminDeleteCredential', (d) => service.adminDeleteCredential({ ...strip(d), caller: d.caller }));
 
 // -------------------------------------------- Auth blocking (TODO C5, C6) --
 // Runs inside Firebase Auth before a sign-in completes. Needs Identity
@@ -83,24 +79,16 @@ const dinerGuard = createDinerGuard({
   passwordUpdatedAt,
   logger: functions.logger,
 });
-const blocking = (fn) => async (user, context) => {
-  try {
-    return await fn(user, context);
-  } catch (err) {
-    if (err instanceof BlockedError) throw new functions.auth.HttpsError(err.code, err.message);
-    functions.logger.error('auth blocking check failed', { message: err?.message });
-    throw new functions.auth.HttpsError('internal', 'Could not sign you in. Please try again.');
-  }
-};
+const blocking = (name, fn) => guardBlocking(name, fn, { logger: functions.logger, HttpsError: functions.auth.HttpsError, BlockedError });
 
 exports.beforeSignIn = functions
   .region(REGION)
   .runWith({ maxInstances: 10, timeoutSeconds: 7, memory: '256MB' })
   .auth.user()
-  .beforeSignIn(blocking(dinerGuard.beforeSignIn));
+  .beforeSignIn(blocking('beforeSignIn', dinerGuard.beforeSignIn));
 
 exports.beforeCreate = functions
   .region(REGION)
   .runWith({ maxInstances: 10, timeoutSeconds: 7, memory: '256MB' })
   .auth.user()
-  .beforeCreate(blocking(dinerGuard.beforeCreate));
+  .beforeCreate(blocking('beforeCreate', dinerGuard.beforeCreate));

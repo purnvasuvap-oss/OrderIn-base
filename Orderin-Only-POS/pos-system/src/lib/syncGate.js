@@ -29,3 +29,44 @@ export function onCloudWritesChange(fn) {
  * with password hashes), which must never reach the production database.
  */
 export const LOCAL_ONLY_STORES = ["users"];
+
+/*
+ * Firebase Auth staff identity (server sign-in mode, VITE_STAFF_AUTH=server).
+ * A saved local POS session can outlive the Firebase sign-in, for example a
+ * session restored on a browser whose Firebase session was cleared. Firestore
+ * then refuses this till's writes, so the cloud opens only when both exist.
+ */
+let staffAuth = { ready: false, ok: false };
+const authListeners = new Set();
+
+export const cloudAuthState = () => staffAuth;
+
+export function setCloudAuthState(next) {
+  const n = { ready: Boolean(next?.ready), ok: Boolean(next?.ok) };
+  if (n.ready === staffAuth.ready && n.ok === staffAuth.ok) return;
+  staffAuth = n;
+  authListeners.forEach((fn) => fn(staffAuth));
+}
+
+export function onCloudAuthChange(fn) {
+  authListeners.add(fn);
+  return () => authListeners.delete(fn);
+}
+
+/** The ID token belongs to this restaurant's staff (or an admin). */
+export const staffClaimsOk = (claims, rid) =>
+  Boolean(claims) && (claims.admin === true || (claims.staff === true && claims.rid === rid));
+
+/** Cloud reads and writes run only with a local user and, in server mode, a staff Firebase user. */
+export const cloudGateOpen = ({ localUser, serverAuth, staffOk }) =>
+  Boolean(localUser) && (!serverAuth || Boolean(staffOk));
+
+/** A local session is open but Firebase Auth has no staff user: ask to sign in again. */
+export const needsCloudSignIn = ({ localUser, serverAuth, authReady, staffOk }) =>
+  Boolean(localUser) && Boolean(serverAuth) && Boolean(authReady) && !staffOk;
+
+/** Firestore refused because of who is signed in (not because of the data). */
+export const isAuthError = (errOrText) => {
+  const s = typeof errOrText === "string" ? errOrText : `${errOrText?.code || ""} ${errOrText?.message || ""}`;
+  return /permission-denied|unauthenticated|insufficient permissions/i.test(s);
+};

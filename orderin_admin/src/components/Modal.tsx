@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 
 interface ModalProps {
   isOpen: boolean;
@@ -10,15 +11,18 @@ interface ModalProps {
 export const Modal = ({ isOpen, onClose, title, children }: ModalProps) => {
   if (!isOpen) return null;
 
-  return (
-    <div style={{
+  // On <body>, above everything: rendered in place, the page cards'
+  // backdrop-filter made stacking contexts and their buttons painted over the
+  // overlay (PR #9 rectification, item 8b).
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={title} data-testid="modal-overlay" style={{
       position: 'fixed',
       inset: 0,
       background: 'rgba(0, 0, 0, 0.7)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      zIndex: 2000,
+      zIndex: 10000,
       animation: 'fadeIn 0.3s ease',
     }}>
       <div style={{
@@ -73,6 +77,7 @@ export const Modal = ({ isOpen, onClose, title, children }: ModalProps) => {
         </div>
         <div style={{ padding: '1.5rem' }}>{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

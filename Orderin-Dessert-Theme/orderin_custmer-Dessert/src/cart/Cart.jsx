@@ -17,7 +17,30 @@ import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { activateOnKey } from "../utils/a11y";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
-  const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice } = useCart();
+  const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice, clearCart, addToCart } = useCart();
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // The line just removed with the minus button, for "Removed · Undo".
+  const [lastRemoved, setLastRemoved] = useState(null);
+  useEffect(() => {
+    if (!lastRemoved) return undefined;
+    const timer = setTimeout(() => setLastRemoved(null), 5000);
+    return () => clearTimeout(timer);
+  }, [lastRemoved]);
+
+  // Minus at quantity 1 removes the line (it used to do nothing).
+  const removeLine = (item) => {
+    removeFromCart(item.name);
+    setLastRemoved(item);
+  };
+  const undoRemove = () => {
+    if (!lastRemoved) return;
+    addToCart(lastRemoved, Number(lastRemoved.quantity) || 1, lastRemoved.instructions || "");
+    setLastRemoved(null);
+  };
+  const handleClearCart = () => {
+    clearCart();
+    setShowClearConfirm(false);
+  };
   const [orderHistory, setOrderHistory] = useState([]);
   const deliveredTimers = useRef({});
   const [editingInstructions, setEditingInstructions] = useState(null);
@@ -208,7 +231,7 @@ function Cart({ onBackClick }) {
     return getPlaceholder("No Image");
   };
 
-  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const { loaded: billingLoaded } = useBillingConfig(); // re-render when the restaurant's billing settings load
   // Payment method isn't chosen yet; Cash may round the total at checkout.
   const billing = calculateBilling(cartItems, null);
   const grandTotal = billing.total;
@@ -301,9 +324,15 @@ function Cart({ onBackClick }) {
 
                       <div className="cart-item-actions">
                         <div className="quantity-controls" aria-label={`${item.name} quantity`}>
-                          <button className="qty-btn" aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(item.name, item.quantity - 1)}>
-                            <Minus size={16} />
-                          </button>
+                          {Number(item.quantity) <= 1 ? (
+                            <button className="qty-btn qty-btn-remove" aria-label={`Remove ${item.name} from cart`} onClick={() => removeLine(item)}>
+                              <Trash2 size={16} />
+                            </button>
+                          ) : (
+                            <button className="qty-btn" aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(item.name, item.quantity - 1)}>
+                              <Minus size={16} />
+                            </button>
+                          )}
                           <span className="qty-value">{quantity}</span>
                           <button className="qty-btn" aria-label={`Increase ${item.name} quantity`} onClick={() => updateQuantity(item.name, item.quantity + 1)}>
                             <Plus size={16} />
@@ -358,7 +387,7 @@ function Cart({ onBackClick }) {
                 <p>Enjoy your meal with a premium checkout experience.</p>
               </div>
               <div className="summary-list">
-                {billRows(billing).map((line) => (
+                {billingLoaded && billRows(billing).map((line) => (
                   <div className="summary-row" key={line.code}>
                     <span>{line.label}</span>
                     <strong>{line.amount < 0 ? "-" : ""}{formatPrice(Math.abs(line.amount))}</strong>
@@ -367,7 +396,7 @@ function Cart({ onBackClick }) {
                 <div className="summary-divider" />
                 <div className="summary-row grand-total">
                   <span>Grand total</span>
-                  <strong>{formatPrice(grandTotal)}</strong>
+                  <strong>{billingLoaded ? formatPrice(grandTotal) : "Calculating…"}</strong>
                 </div>
               </div>
               <div className="checkout-panel">
@@ -401,6 +430,38 @@ function Cart({ onBackClick }) {
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "Current Order" && cartItems.length > 0 && (
+        <button
+          type="button"
+          className="clear-cart-fab"
+          aria-label="Clear cart"
+          onClick={() => setShowClearConfirm(true)}
+        >
+          <Trash2 size={18} />
+          <span>Clear</span>
+        </button>
+      )}
+
+      {lastRemoved && (
+        <div className="cart-undo-toast" role="status">
+          <span>Removed {lastRemoved.name}</span>
+          <button type="button" onClick={undoRemove}>Undo</button>
+        </div>
+      )}
+
+      {showClearConfirm && (
+        <div className="clear-cart-overlay" onClick={() => setShowClearConfirm(false)}>
+          <div className="clear-cart-card" role="dialog" aria-modal="true" aria-label="Clear your cart?" onClick={(e) => e.stopPropagation()}>
+            <h3>Clear your cart?</h3>
+            <p>This will remove all {cartItems.length} item{cartItems.length > 1 ? "s" : ""} from your cart.</p>
+            <div className="clear-cart-actions">
+              <button className="clear-cart-cancel" onClick={() => setShowClearConfirm(false)}>Cancel</button>
+              <button className="clear-cart-confirm" onClick={handleClearCart}>Clear Cart</button>
+            </div>
           </div>
         </div>
       )}

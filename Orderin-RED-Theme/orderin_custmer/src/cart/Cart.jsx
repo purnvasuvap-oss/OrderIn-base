@@ -16,7 +16,30 @@ import { activateOnKey } from "../utils/a11y";
 
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
-  const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice } = useCart();
+  const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice, clearCart, addToCart } = useCart();
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // The line just removed with the minus button, for "Removed · Undo".
+  const [lastRemoved, setLastRemoved] = useState(null);
+  useEffect(() => {
+    if (!lastRemoved) return undefined;
+    const timer = setTimeout(() => setLastRemoved(null), 5000);
+    return () => clearTimeout(timer);
+  }, [lastRemoved]);
+
+  // Minus at quantity 1 removes the line (it used to do nothing).
+  const removeLine = (item) => {
+    removeFromCart(item.name);
+    setLastRemoved(item);
+  };
+  const undoRemove = () => {
+    if (!lastRemoved) return;
+    addToCart(lastRemoved, Number(lastRemoved.quantity) || 1, lastRemoved.instructions || "");
+    setLastRemoved(null);
+  };
+  const handleClearCart = () => {
+    clearCart();
+    setShowClearConfirm(false);
+  };
   const [orderHistory, setOrderHistory] = useState([]);
   const deliveredTimers = useRef({});
     // Subscribe to Firestore for real-time order status from pastOrders array
@@ -274,13 +297,23 @@ function Cart({ onBackClick }) {
 
                     <div className="cart-item-actions">
                       <div className="quantity-controls" aria-label={`${item.name} quantity`}>
-                        <button
-                          className="qty-btn"
-                          aria-label={`Decrease ${item.name} quantity`}
-                          onClick={() => updateQuantity(item.name, item.quantity - 1)}
-                        >
-                          <Minus size={16} />
-                        </button>
+                        {Number(item.quantity) <= 1 ? (
+                          <button
+                            className="qty-btn qty-btn-remove"
+                            aria-label={`Remove ${item.name} from cart`}
+                            onClick={() => removeLine(item)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        ) : (
+                          <button
+                            className="qty-btn"
+                            aria-label={`Decrease ${item.name} quantity`}
+                            onClick={() => updateQuantity(item.name, item.quantity - 1)}
+                          >
+                            <Minus size={16} />
+                          </button>
+                        )}
                         <span className="qty-value">{item.quantity}</span>
                         <button
                           className="qty-btn"
@@ -377,6 +410,38 @@ function Cart({ onBackClick }) {
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "Current Order" && cartItems.length > 0 && (
+        <button
+          type="button"
+          className="clear-cart-fab"
+          aria-label="Clear cart"
+          onClick={() => setShowClearConfirm(true)}
+        >
+          <Trash2 size={18} />
+          <span>Clear</span>
+        </button>
+      )}
+
+      {lastRemoved && (
+        <div className="cart-undo-toast" role="status">
+          <span>Removed {lastRemoved.name}</span>
+          <button type="button" onClick={undoRemove}>Undo</button>
+        </div>
+      )}
+
+      {showClearConfirm && (
+        <div className="clear-cart-overlay" onClick={() => setShowClearConfirm(false)}>
+          <div className="clear-cart-card" role="dialog" aria-modal="true" aria-label="Clear your cart?" onClick={(e) => e.stopPropagation()}>
+            <h3>Clear your cart?</h3>
+            <p>This will remove all {cartItems.length} item{cartItems.length > 1 ? "s" : ""} from your cart.</p>
+            <div className="clear-cart-actions">
+              <button className="clear-cart-cancel" onClick={() => setShowClearConfirm(false)}>Cancel</button>
+              <button className="clear-cart-confirm" onClick={handleClearCart}>Clear Cart</button>
+            </div>
           </div>
         </div>
       )}

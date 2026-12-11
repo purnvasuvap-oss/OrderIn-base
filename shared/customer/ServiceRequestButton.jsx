@@ -11,14 +11,33 @@ import { useT } from '../i18n/i18n';
 
 const COOLDOWN_MS = 60 * 1000;
 
-// The button floats bottom-right. These fixed controls sit in that same spot
+// The button floats bottom-right. These controls sit in that same spot
 // on some pages (menu filter button, Maroon's cart bar, the item page's
-// bottom bar, the cart's clear button), so the button moves up above them
-// instead of covering them. While a filter sheet is open it hides.
+// bottom bar, the cart's clear button, and the cart total, checkout button
+// and Place Order button as the page scrolls under the bubble), so the button
+// moves up above them instead of covering them. While a filter sheet is open
+// it hides.
 const BASE_BOTTOM = 88;
 const GAP = 12;
 const SIDE = 16;
-export const AVOID_SELECTOR = '.filter-fab, .mx-cart-bar, .bottom-bar, .clear-cart-fab';
+export const AVOID_SELECTOR = [
+  '.filter-fab', '.mx-cart-bar', '.bottom-bar', '.clear-cart-fab',
+  // Cart: the grand total row (Red: .cart-total-row) and checkout button.
+  '.summary-row.grand-total', '.cart-total-row', '.checkout-btn',
+  // Payments: the total and the Place Order button.
+  '.billing-total', '.place-order-btn',
+].join(', ');
+// Never lift the button past the middle of the screen; above that it would
+// cover the content people are reading instead.
+const MAX_LIFT_SHARE = 0.5;
+// On these pages small phones get a round icon instead of the wide pill.
+const COMPACT_ON = [/^\/cart/, /^\/payments/];
+export const COMPACT_MAX_WIDTH = 400;
+
+/** Whether the bubble should shrink to a round icon. Pure, for tests. */
+export function isCompactHelp(pathname, viewportWidth) {
+  return viewportWidth <= COMPACT_MAX_WIDTH && COMPACT_ON.some((re) => re.test(pathname || ''));
+}
 export const HIDE_SELECTOR = '.filter-sheet';
 
 /**
@@ -36,7 +55,9 @@ export function helpButtonBottom(rects, { viewportWidth, viewportHeight, buttonW
       && r.right > left && r.left < viewportWidth - SIDE
       && r.top < lower && r.bottom > top);
     if (!hit.length) break;
-    bottom = Math.max(bottom, ...hit.map((r) => Math.ceil(viewportHeight - r.top + GAP)));
+    const next = Math.max(bottom, ...hit.map((r) => Math.ceil(viewportHeight - r.top + GAP)));
+    if (next > viewportHeight * MAX_LIFT_SHARE) break;
+    bottom = next;
   }
   return bottom;
 }
@@ -61,7 +82,7 @@ export default function ServiceRequestButton() {
   const [sentAt, setSentAt] = useState({});
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
-  const [place, setPlace] = useState({ bottom: BASE_BOTTOM, hidden: false });
+  const [place, setPlace] = useState({ bottom: BASE_BOTTOM, hidden: false, compact: false });
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
@@ -77,12 +98,16 @@ export default function ServiceRequestButton() {
         buttonHeight: btn?.height || 48,
       });
       const hidden = Boolean(document.querySelector(HIDE_SELECTOR));
-      setPlace((p) => (p.bottom === bottom && p.hidden === hidden ? p : { bottom, hidden }));
+      const compact = isCompactHelp(window.location.pathname, window.innerWidth);
+      setPlace((p) => (p.bottom === bottom && p.hidden === hidden && p.compact === compact
+        ? p : { bottom, hidden, compact }));
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
     window.addEventListener('resize', schedule);
+    // Totals and buttons in the page flow move under the bubble on scroll.
+    window.addEventListener('scroll', schedule, { passive: true, capture: true });
     // Bars that slide in settle only when their animation ends.
     document.addEventListener('animationend', schedule, true);
     document.addEventListener('transitionend', schedule, true);
@@ -91,6 +116,7 @@ export default function ServiceRequestButton() {
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule, { capture: true });
       document.removeEventListener('animationend', schedule, true);
       document.removeEventListener('transitionend', schedule, true);
       clearTimeout(late);
@@ -184,9 +210,13 @@ export default function ServiceRequestButton() {
         aria-expanded={open}
         aria-controls="service-request-menu"
         onClick={() => setOpen((v) => !v)}
-        style={{ minHeight: 48, padding: '12px 18px', borderRadius: 999, border: 0, background: '#111827', color: '#fff', fontWeight: 700, boxShadow: '0 6px 20px rgba(0,0,0,.3)', cursor: 'pointer' }}
+        aria-label={place.compact ? (open ? t('help.close') : t('help.open')) : undefined}
+        title={place.compact ? t('help.open') : undefined}
+        style={place.compact && !open
+          ? { width: 44, height: 44, padding: 0, borderRadius: '50%', border: 0, background: '#111827', color: '#fff', fontWeight: 800, fontSize: 20, lineHeight: 1, boxShadow: '0 6px 20px rgba(0,0,0,.3)', cursor: 'pointer' }
+          : { minHeight: 48, padding: '12px 18px', borderRadius: 999, border: 0, background: '#111827', color: '#fff', fontWeight: 700, boxShadow: '0 6px 20px rgba(0,0,0,.3)', cursor: 'pointer' }}
       >
-        {open ? t('help.close') : t('help.open')}
+        {place.compact && !open ? <span aria-hidden="true">?</span> : (open ? t('help.close') : t('help.open'))}
       </button>
     </div>
   );

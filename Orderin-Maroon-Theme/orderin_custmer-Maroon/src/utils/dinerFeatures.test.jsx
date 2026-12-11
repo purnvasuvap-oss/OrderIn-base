@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import DietMark, { dietOf } from '../components/DietMark';
 import { splitAmounts } from '../components/SplitBill';
 import { requestDocId } from './serviceRequests';
-import { helpButtonBottom } from '../components/ServiceRequestButton';
+import { helpButtonBottom, isCompactHelp, AVOID_SELECTOR } from '../components/ServiceRequestButton';
 
 describe('dietOf / DietMark', () => {
   it('reads common type and tag spellings', () => {
@@ -72,5 +72,23 @@ describe('"Need help" button placement', () => {
     const high = rect({ bottom: 400, height: 44, left: 300, right: 370 });
     const hidden = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
     expect(helpButtonBottom([leftSide, high, hidden], screen390)).toBe(88);
+  });
+  it('moves above the cart total and Place Order button as they scroll under it', () => {
+    for (const cls of ['.summary-row.grand-total', '.cart-total-row', '.checkout-btn', '.billing-total', '.place-order-btn']) {
+      expect(AVOID_SELECTOR).toContain(cls);
+    }
+    const placeOrder = rect({ bottom: 70, height: 52, left: 16, right: 374 });
+    expect(helpButtonBottom([placeOrder], screen390)).toBe(70 + 52 + 12);
+  });
+  it('never climbs past the middle of the screen', () => {
+    const tall = rect({ bottom: 60, height: 500, left: 16, right: 374 });
+    expect(helpButtonBottom([tall], screen390)).toBe(88);
+  });
+  it('shrinks to an icon on cart and payments at 400px and below', () => {
+    expect(isCompactHelp('/cart', 360)).toBe(true);
+    expect(isCompactHelp('/payments', 390)).toBe(true);
+    expect(isCompactHelp('/cart', 768)).toBe(false);
+    expect(isCompactHelp('/menu', 360)).toBe(false);
+    expect(isCompactHelp('/payment-success', 360)).toBe(false);
   });
 });

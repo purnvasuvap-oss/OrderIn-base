@@ -5,8 +5,30 @@ The new app builds use `orderin_restaurant_5`, `orderin_restaurant_6` and
 misspelled `orderin_restuarant_5/6/7`. If the new builds are deployed first,
 Dessert, Green (including payroll) and Stadium look empty.
 
-The script is `scripts/migrations/rename-restaurant-ids.js`. **It has not been
-run. Run it only when Naruto says so.**
+The script is `scripts/migrations/rename-restaurant-ids.js`.
+
+## Done on 8 December 2026 (the owner's OK)
+
+1. The dry run showed 27, 115 and 28 documents for 5, 6 and 7, nothing at the
+   new IDs, and no documents outside `Restaurant/` that mention an old ID.
+2. `--apply` with a backup file, kept outside the repository. The check counts
+   matched: 27, 115 and 28.
+3. The six apps for 5, 6 and 7 (Dessert, Green and Stadium; staff and diner)
+   were rebuilt with the new `VITE_RESTAURANT_ID` and deployed. Each site's
+   previous version is in the hosting channel `before-rename` (7 days).
+4. Checked live: staff sign-in, the passcode sections, the menus, Green Staff
+   Management, and the Green diner menu.
+5. Then the old `Restaurant/orderin_restuarant_N` trees were deleted, but only
+   after checking that every old document was in the backup.
+
+Because the old trees are gone, `--rollback` alone no longer brings them back.
+To undo:
+
+- put the old documents back from the backup file;
+- redeploy the `before-rename` versions;
+- then run `--rollback`.
+
+`restaurantAliases/orderin_restaurant_N` still lists the old ID.
 
 ## What the script does
 

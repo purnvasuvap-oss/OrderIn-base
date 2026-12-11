@@ -59,13 +59,47 @@ const savedOrder = (res) => {
  * confirmFirst (Olive): no payment method yet; staff confirm the order first,
  * then the diner picks how to pay with choosePaymentOnServer.
  */
+const REQUEST_KEY = "orderin_checkout_request";
+
+const newRequestId = () => {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  return `chk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+};
+
+/**
+ * One id per Checkout attempt, kept in sessionStorage until the order is
+ * saved. A second tap, or a retry after a slow reply, sends the same id and
+ * the server gives back the first order instead of making another. A
+ * different cart (or table, or payment method) gets a new id.
+ */
+export function checkoutRequestId(signature) {
+  const sig = String(signature ?? "");
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(REQUEST_KEY) || "null");
+    if (saved && saved.sig === sig && typeof saved.id === "string" && saved.id) return saved.id;
+  } catch { /* fall through to a new id */ }
+  const id = newRequestId();
+  try { sessionStorage.setItem(REQUEST_KEY, JSON.stringify({ id, sig })); } catch { /* private mode: no reuse */ }
+  return id;
+}
+
+/** Call once the order is saved, so the next Checkout is a new attempt. */
+export function clearCheckoutRequestId() {
+  try { sessionStorage.removeItem(REQUEST_KEY); } catch { /* ignore */ }
+}
+
 export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, tableNo, confirmFirst = false, clientCaps = null, sessionId = null }) {
   const fn = orderFunction(app, "placeOrder");
-  return savedOrder(await fn({
+  const items = cartToOrderItems(cartItems);
+  const table = String(tableNo || "1");
+  const clientRequestId = checkoutRequestId(JSON.stringify([rid, items, paymentMethod || "", table, !!confirmFirst, sessionId || ""]));
+  const order = savedOrder(await fn({
     rid,
-    items: cartToOrderItems(cartItems),
+    clientRequestId,
+    items,
     paymentMethod: paymentMethod || "",
-    tableNo: String(tableNo || "1"),
+    tableNo: table,
     ...(confirmFirst ? { confirmFirst: true } : {}),
     // A round on a pay-later table tab (Maroon): no payment method; the tab is paid at the end.
     ...(sessionId ? { sessionId: String(sessionId) } : {}),
@@ -73,6 +107,8 @@ export async function placeOrderOnServer({ app, rid, cartItems, paymentMethod, t
     // are refused combo orders by the server, so they never show a wrong price.
     ...(Array.isArray(clientCaps) && clientCaps.length ? { clientCaps: clientCaps.map(String) } : {}),
   }));
+  clearCheckoutRequestId();
+  return order;
 }
 
 /** Any other order-functions callable (Maroon table tabs): returns the reply's data. */
@@ -94,12 +130,28 @@ export async function confirmCounterCodeOnServer({ app, rid, orderId, code }) {
 }
 
 /**
- * The diner backs out before paying: the server cancels their unpaid
- * order(s) (one order, or all of them when orderId is empty).
+ * The order this diner is in the middle of paying for, if any: the counter
+ * code page, the awaiting page or Checkout saved its id.
+ */
+export function currentPendingOrderId() {
+  try {
+    return sessionStorage.getItem("pendingOrderId")
+      || localStorage.getItem("orderin_countercode_orderId")
+      || localStorage.getItem("orderin_awaiting_orderId")
+      || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The diner backs out before paying: the server cancels that one unpaid
+ * order. With no order id nothing is cancelled (the server refuses too).
  */
 export async function cancelUnpaidOrdersOnServer({ app, rid, orderId = null }) {
+  if (!orderId) return [];
   const fn = orderFunction(app, "cancelUnpaidOrders");
-  const res = await fn({ rid, ...(orderId ? { orderId: String(orderId) } : {}) });
+  const res = await fn({ rid, orderId: String(orderId) });
   return Array.isArray(res?.data?.cancelled) ? res.data.cancelled : [];
 }
 

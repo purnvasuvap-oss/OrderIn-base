@@ -4,7 +4,8 @@ import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { deductInventoryForOrder } from "./inventoryDeductionService";
 import { isConsumingStatus } from "../utils/expiryOffers";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
-import { counterCodeFor, onSnapshotWithCounterCodes } from "../utils/counterCodes";
+import { onSnapshotWithCounterCodes } from "../utils/counterCodes";
+import { derivePaymentInfo } from "../utils/paymentInfo";
 import { getOrdersByCustomer, mutateOrder } from "../utils/orderSource";
 
 const RESTAURANT_ID = APP_RESTAURANT_ID;
@@ -79,122 +80,7 @@ const findProvidedTax = (order) => {
   return null;
 };
 
-/**
- * Normalize and derive payment information from an order object.
- * Returns: { paymentType, paymentStatus, paidDisplay, paidAmount }
- */
-const derivePaymentInfo = (order) => {
-  const normalizedRazorpayStatus = String(order.razorpayStatus || "").toLowerCase().trim();
-  const hasRazorpaySync =
-    Boolean(order.razorpayPaymentId) ||
-    Boolean(order.razorpayOrderId) ||
-    Boolean(order.razorpayMethod) ||
-    Boolean(order.razorpayAmount) ||
-    Boolean(normalizedRazorpayStatus);
-
-  // Possible fields in different writes: paymentMethod, paymentType, paymentMethodType, method, paymentMode
-  // Also check nested payment objects (order.payment, order.transaction, order.card)
-  const nestedPaymentMethod = (order.payment && (order.payment.method || order.payment.type || order.payment.paymentMethod)) ||
-    (order.transaction && (order.transaction.method || order.transaction.type)) ||
-    (order.card && (order.card.type || order.card.brand));
-  const rawMethod = (
-    order.paymentMethod ||
-    order.PaymentMethod ||
-    order.paymentType ||
-    order.OnlinePayMethod ||
-    order.razorpayMethod ||
-    (hasRazorpaySync ? "Online" : "") ||
-    order.method ||
-    order.payment_mode ||
-    order.paymentMode ||
-    nestedPaymentMethod ||
-    ""
-  ).toString();
-  const rawStatus = (order.paymentStatus || order.payment_status || order.razorpayStatus || "").toString();
-  const rawPaidAmount = Number(
-    (order.paidAmount !== undefined && order.paidAmount !== null) ? order.paidAmount :
-    (order.paidAmountValue !== undefined && order.paidAmountValue !== null) ? order.paidAmountValue :
-    (order.paid !== undefined && order.paid !== null) ? order.paid :
-    (order.amountPaid !== undefined && order.amountPaid !== null) ? order.amountPaid :
-    (order.razorpayAmount !== undefined && order.razorpayAmount !== null) ? order.razorpayAmount :
-    0
-  ) || 0;
-  const verificationCode = order.verificationCode || counterCodeFor(order.id) || order.code || order.txnRef || order.transactionId || "";
-
-  // Normalize payment type into a small set
-  const methodLower = rawMethod.toLowerCase();
-  let paymentType = "Unknown";
-  
-  // Check if it's a manual order first
-  if (methodLower.includes("manual")) {
-    paymentType = "Manual";
-  } else if (!methodLower) {
-    // If nothing present, try to infer from paymentStatus or flags
-    if (rawStatus.toLowerCase().includes("card") || String(order.cardLast4) || (order.card && (order.card.last4 || order.card.brand))) paymentType = "Card";
-    else if (order.payment && (order.payment.cardToken || order.payment.last4 || order.payment.cardLast4)) paymentType = "Card";
-    else if (String(order.OnlinePayMethod || "").toLowerCase().includes("upi")) paymentType = "UPI";
-    else if (rawStatus.toLowerCase().includes("manual")) paymentType = "Manual";
-  } else if (methodLower.includes("card") || methodLower.includes("visa") || methodLower.includes("master") || methodLower.includes("rupay")) {
-    paymentType = "Card";
-  } else if (methodLower.includes("upi") || methodLower.includes("google") || methodLower.includes("paytm") || methodLower.includes("phonepe")) {
-    paymentType = "UPI";
-  } else if (methodLower.includes("cash")) {
-    paymentType = "Cash";
-  } else if (methodLower.includes("wallet") || methodLower.includes("online") || methodLower.includes("netbanking") || methodLower.includes("gateway")) {
-    paymentType = "Online";
-  } else {
-    // fallback: use raw but capitalized
-    paymentType = rawMethod ? rawMethod.charAt(0).toUpperCase() + rawMethod.slice(1) : "Unknown";
-  }
-
-  // Normalize status
-  let paymentStatus = "unknown";
-  if (rawStatus) {
-    const s = rawStatus.toLowerCase().trim();
-    // Check for explicit negative statuses first to avoid matching 'paid' inside 'unpaid'
-    if (s.includes("manual")) {
-      paymentStatus = "manual";
-    } else if (s.includes("unpaid") || s.includes("pending") ) {
-      paymentStatus = "unpaid";
-    } else if (s.includes("failed") || s.includes("error") ) {
-      paymentStatus = "failed";
-    } else if (s === "paid" || /\bpaid\b/.test(s) || s === "success" || s === "completed" || s === "captured") {
-      paymentStatus = "paid";
-    } else {
-      paymentStatus = s;
-    }
-  } else {
-    // infer from paid amount
-    if (rawPaidAmount > 0 || normalizedRazorpayStatus === "captured") paymentStatus = "paid";
-    else if (verificationCode) paymentStatus = "unpaid";
-    else paymentStatus = "unknown";
-  }
-
-  // Determine what to display in the 'Paid' column
-  let paidDisplay = "-";
-  if (paymentStatus === "manual") {
-    paidDisplay = "Manual Order";
-  } else if (paymentStatus === "paid") {
-    // show Paid or the paid amount if available
-    paidDisplay = rawPaidAmount > 0 ? `₹${rawPaidAmount.toFixed ? rawPaidAmount.toFixed(2) : rawPaidAmount}` : "Paid";
-  } else if (verificationCode) {
-    paidDisplay = verificationCode;
-  } else if (paymentStatus === "failed") {
-    paidDisplay = "Failed";
-  } else if (paymentType && paymentType !== "Unknown") {
-    // show paymentType as fallback
-    paidDisplay = paymentType;
-  }
-
-  return {
-    paymentType,
-    paymentStatus,
-    paidDisplay,
-    paidAmount: rawPaidAmount,
-    // One-time code: never shown again once the order is paid.
-    verificationCode: paymentStatus === "paid" ? "" : verificationCode,
-  };
-};
+// derivePaymentInfo lives in utils/paymentInfo (shared/staff/paymentInfo.js).
 
 const toNumberOrNull = (value) => {
   if (value === null || value === undefined || value === "") return null;
@@ -249,8 +135,35 @@ export const normalizeOrderStatus = (rawStatus) => {
 export const isOrderAccepted = (order) => {
   if (!order) return true;
   if (order.isManualOrder) return true;
+  // Confirm-first orders (the diner pays after staff accept) carry the
+  // awaitingConfirmation flag: accepted means the flag is cleared. Their
+  // status stays "Confirmed" (shown as Pending) until they are paid.
+  if (Object.prototype.hasOwnProperty.call(order, "awaitingConfirmation")) {
+    return order.awaitingConfirmation !== true;
+  }
+  // "Confirmed" is only ever written by Accept, so it is accepted even when
+  // a list dropped the flag (it used to read as "Pending" and ask for a
+  // second Accept after the diner paid).
+  if (String(order.status || "").trim().toLowerCase() === "confirmed") return true;
   return normalizeOrderStatus(order.status) !== "Pending";
 };
+
+/**
+ * The confirm-first flag for a mapped order: copied only when the source
+ * order has it, so old orders without it keep the status rule above.
+ */
+export const confirmFlag = (order) =>
+  order && Object.prototype.hasOwnProperty.call(order, "awaitingConfirmation")
+    ? { awaitingConfirmation: order.awaitingConfirmation === true }
+    : {};
+
+/** What Accept writes: confirm-first orders become "Confirmed" (the diner's
+ * page waits for exactly that, then asks how to pay); other orders go
+ * straight to "Preparing". */
+export const acceptedFields = (order) =>
+  order && order.awaitingConfirmation === true
+    ? { awaitingConfirmation: false, status: "Confirmed" }
+    : { status: "Preparing" };
 
 /**
  * Order state flow helpers (ported from the Olive Green admin app, adapted
@@ -470,6 +383,7 @@ export const fetchTodaysOrders = async () => {
                 items: order.items || [],
                 timestamp: timestamp,
                 status: order.status || "Pending",
+                ...confirmFlag(order),
                 orderIndex: index,
                 customerRef: phoneNumber,
                 specs: instructions,
@@ -496,6 +410,7 @@ export const fetchTodaysOrders = async () => {
               items: order.items || [],
               timestamp: null,
               status: order.status || "Pending",
+              ...confirmFlag(order),
               orderIndex: index,
               customerRef: phoneNumber,
               specs: instructions,
@@ -661,6 +576,7 @@ export const subscribeTodaysOrders = (onUpdate, dateFilterFn = isOrderFromToday)
                 itemDetails: itemDetails,
                 timestamp: timestamp,
                 status: normalizeOrderStatus(order.status),
+                ...confirmFlag(order),
                 isManualOrder: order.isManualOrder === true,
                 orderIndex: index,
                 customerRef: phoneNumber,
@@ -668,6 +584,7 @@ export const subscribeTodaysOrders = (onUpdate, dateFilterFn = isOrderFromToday)
                 subtotal: subtotal,
                 tax: tax,
                 totalCost: totalCost,
+                bill: order.bill || null,
                 paymentType: paymentInfo.paymentType,
                 paid: paymentInfo.paidDisplay,
                 paymentStatus: paymentInfo.paymentStatus,
@@ -809,6 +726,7 @@ export const subscribeAllCustomerOrders = (onUpdate) => {
                 subtotal: subtotal,
                 tax: tax,
                 totalCost: totalCost,
+                bill: order.bill || null,
                 paidAmount: paymentInfo.paidAmount,
                 paymentType: paymentInfo.paymentType,
                 paymentStatus: paymentInfo.paymentStatus,
@@ -846,6 +764,7 @@ export const subscribeAllCustomerOrders = (onUpdate) => {
                 razorpaySyncedAt: order.razorpaySyncedAt || null,
                 timestamp: timestamp,
                 status: order.status || "Pending",
+                ...confirmFlag(order),
                 orderIndex: index,
                 customerRef: phoneNumber,
               });
@@ -968,7 +887,7 @@ export const acceptOrder = async (phoneNumber, orderIdOrIndex, restaurantId = RE
     let claimed = false;
     const order = await mutateOrderByIdOrIndex(phoneNumber, orderIdOrIndex, restaurantId, (order) => {
       claimed = claimInventoryDeduction(order, "Preparing");
-      order.status = "Preparing";
+      Object.assign(order, acceptedFields(order));
     });
     runDeductionIfClaimed(claimed, order);
   } catch (error) {
@@ -1171,6 +1090,7 @@ export const fetchDailyTransitOrders = async () => {
           subtotal,
           tax,
           totalCost,
+          bill: order.bill || null,
           paymentInfo,
         });
 
@@ -1189,12 +1109,14 @@ export const fetchDailyTransitOrders = async () => {
           subtotal: subtotal,
           tax: tax,
           totalCost: totalCost || order.totalCost || order.amount || subtotal + tax,
+          bill: order.bill || null,
           paid: paymentInfo.paidDisplay,
           paymentType: paymentInfo.paymentType,
           paymentStatus: paymentInfo.paymentStatus,
           verificationCode: paymentInfo.verificationCode || "-",
           timestamp: timestamp,
           status: order.status || "Pending",
+          ...confirmFlag(order),
           orderIndex: index,
           customerRef: phoneNumber,
         });

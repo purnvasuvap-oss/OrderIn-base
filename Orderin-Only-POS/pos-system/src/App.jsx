@@ -8,8 +8,10 @@ import { dedupeLegacySeeds } from "./lib/migrations";
 import { ROLE_HOME } from "./lib/auth";
 import { tryAutoReconnectSerial } from "./lib/printer";
 import { startRealtimeSync, stopRealtimeSync } from "./lib/realtime";
-import { setCloudWritesAllowed } from "./lib/syncGate";
-import { flushSyncQueue } from "./lib/sync";
+import { setCloudWritesAllowed, cloudGateOpen } from "./lib/syncGate";
+import { flushSyncQueue, requeueAuthFailures } from "./lib/sync";
+import { serverAuthMode, watchStaffAuth } from "./lib/cloudAuth";
+import { useCloudSignIn } from "./hooks/useCloudSignIn";
 import { ensureRestaurantDoc } from "./lib/firebase";
 import { watchPlatformFeeConfig } from "./lib/platformFee";
 
@@ -56,13 +58,18 @@ function RootRedirect() {
 }
 
 /**
- * Opens the cloud for this device once a staff member is logged in (or a
- * saved session is restored), and closes it again on logout (TODO D5).
- * Until then sales and edits wait in the local queue.
+ * Opens the cloud for this device once a staff member is logged in, and
+ * closes it again on logout (TODO D5). Until then sales and edits wait in
+ * the local queue. In server sign-in mode a saved local session is not
+ * enough: Firestore checks the Firebase staff sign-in, so the cloud opens
+ * only when that exists too (otherwise CloudSignInBanner asks to sign in again).
  */
 function CloudSyncWhenSignedIn() {
   const { user, ready } = useAuth();
-  const signedIn = ready && Boolean(user);
+  const serverAuth = serverAuthMode();
+  const { staff } = useCloudSignIn();
+  useEffect(() => (serverAuth ? watchStaffAuth() : undefined), [serverAuth]);
+  const signedIn = cloudGateOpen({ localUser: ready && user, serverAuth, staffOk: staff.ok });
   useEffect(() => {
     setCloudWritesAllowed(signedIn);
     if (!signedIn) {
@@ -70,7 +77,8 @@ function CloudSyncWhenSignedIn() {
       return;
     }
     startRealtimeSync();
-    flushSyncQueue();
+    // Sales refused earlier for want of a sign-in go back in the queue first.
+    (serverAuth ? requeueAuthFailures() : Promise.resolve(0)).catch(() => 0).then(() => flushSyncQueue());
     ensureRestaurantDoc();
     // Live: an admin's change reaches the till at once, and after being
     // offline the POS catches up as soon as it reconnects.

@@ -7,6 +7,7 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "../../firebaseConfig";
 import { APP_RESTAURANT_ID } from "../../config/appRestaurant";
 import { priceCombo, isUnavailable, discountLabel } from "../../utils/combo";
+import useDiscountSettings from "../../utils/discountSettings";
 import "./ComboBuilder.css";
 
 export const rupees = (minor) => `₹${(minor / 100).toFixed(2).replace(/\.00$/, "")}`;
@@ -37,7 +38,7 @@ const countsFor = (picks, slotId) => {
   return out;
 };
 
-export default function ComboBuilder({ combo, comboId, menuById, initialPicks = [], submitLabel = "Add combo", onAdd, onClose }) {
+export default function ComboBuilder({ combo, comboId, menuById, initialPicks = [], submitLabel = "Add combo", realOffersEnabled = true, onAdd, onClose }) {
   const [picks, setPicks] = useState(() => initialPicks.filter((p) => slotsOf(combo).some((s) => s.id === p.slotId && s.type === "choice")));
   const choiceSlots = slotsOf(combo).filter((s) => s.type === "choice");
   const complete = choiceSlots.every((s) => picks.filter((p) => p.slotId === s.id).length === Number(s.pick));
@@ -45,11 +46,11 @@ export default function ComboBuilder({ combo, comboId, menuById, initialPicks = 
   const priced = useMemo(() => {
     if (!complete) return null;
     try {
-      return { ok: priceCombo(combo, picks, menuById) };
+      return { ok: priceCombo(combo, picks, menuById, { realOffersEnabled }) };
     } catch (err) {
       return { error: err.message };
     }
-  }, [combo, picks, menuById, complete]);
+  }, [combo, picks, menuById, complete, realOffersEnabled]);
 
   const toggle = (slot, option, add) => {
     const pick = Number(slot.pick);
@@ -146,7 +147,7 @@ export default function ComboBuilder({ combo, comboId, menuById, initialPicks = 
           <div className="combo-builder__total" aria-live="polite">
             {priced?.ok ? (
               <>
-                <s>{rupees(priced.ok.originalMinor)}</s> <strong>{rupees(priced.ok.priceMinor)}</strong>
+                {priced.ok.discountMinor > 0 && <><s>{rupees(priced.ok.originalMinor)}</s> </>}<strong>{rupees(priced.ok.priceMinor)}</strong>
                 {priced.ok.discountMinor > 0 && <span className="combo-builder__save">You save {rupees(priced.ok.discountMinor)}</span>}
               </>
             ) : priced?.error ? (
@@ -174,6 +175,7 @@ export default function ComboBuilder({ combo, comboId, menuById, initialPicks = 
  * the line's picks.
  */
 export function ComboEditSheet({ comboId, initialPicks, onSave, onClose }) {
+  const settings = useDiscountSettings();
   const [data, setData] = useState(null);
   const [problem, setProblem] = useState("");
   useEffect(() => {
@@ -215,6 +217,7 @@ export function ComboEditSheet({ comboId, initialPicks, onSave, onClose }) {
       menuById={data.menuById}
       initialPicks={initialPicks}
       submitLabel="Save changes"
+      realOffersEnabled={settings.realOffersEnabled !== false}
       onAdd={(picks, priced) => onSave(comboCartLine(data.combo, comboId, picks, priced))}
       onClose={onClose}
     />

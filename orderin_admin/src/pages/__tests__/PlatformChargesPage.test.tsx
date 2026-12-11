@@ -36,10 +36,15 @@ describe('Platform charges page', () => {
     expect(ledger).toHaveBeenCalledWith({}, '2026-12');
   });
 
-  it('Mark settled records the payment and reloads', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValue('UPI 123');
+  it('Mark settled opens a styled form, records the payment and reloads', async () => {
+    const prompt = vi.spyOn(window, 'prompt');
     render(<MemoryRouter><PlatformChargesPage /></MemoryRouter>);
     fireEvent.click(await screen.findByText('Mark settled'));
+    expect(screen.getByLabelText('Amount received')).toHaveValue('₹11.80');
+    expect(screen.getByLabelText('For month')).toHaveValue('2026-12');
+    fireEvent.change(screen.getByLabelText(/Note/), { target: { value: 'UPI 123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(prompt).not.toHaveBeenCalled();
     await waitFor(() => expect(settle).toHaveBeenCalledWith({}, 'r1', '2026-12', 'UPI 123'));
     expect(await screen.findByRole('status')).toHaveTextContent('Settled ₹11.80');
     expect(ledger).toHaveBeenCalledTimes(2);
@@ -49,5 +54,31 @@ describe('Platform charges page', () => {
     render(<MemoryRouter><PlatformChargesPage /></MemoryRouter>);
     fireEvent.click(await screen.findByText('Statement (CSV)'));
     await waitFor(() => expect(download).toHaveBeenCalledWith('platform-charges-r1-2026-12.csv', 'a,b\n'));
+  });
+
+  it('Cancel closes the form without settling', async () => {
+    render(<MemoryRouter><PlatformChargesPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByText('Mark settled'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Amount received')).not.toBeInTheDocument();
+    expect(settle).not.toHaveBeenCalled();
+  });
+
+  it('shows "Settled ✓" and no Mark settled when the month is paid', async () => {
+    ledger.mockResolvedValue({
+      month: '2026-12',
+      rows: [{ ...row, settled: 11.8, balance: 0 }],
+      settlements: [{ id: 's1', rid: 'r1', at: '2026-12-05T10:00:00Z', amount: 11.8, count: 2, method: 'manual', note: '' }],
+    });
+    render(<MemoryRouter><PlatformChargesPage /></MemoryRouter>);
+    expect(await screen.findByText('Settled ✓')).toBeInTheDocument();
+    expect(screen.queryByText('Mark settled')).not.toBeInTheDocument();
+    expect(screen.getByText(/2026-12-05 · Green ·/)).toBeInTheDocument();
+  });
+
+  it('disables Mark settled when nothing is due yet', async () => {
+    ledger.mockResolvedValue({ month: '2026-12', rows: [{ ...row, beingDeducted: 11.8 }], settlements: [] });
+    render(<MemoryRouter><PlatformChargesPage /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: 'Mark settled' })).toBeDisabled();
   });
 });

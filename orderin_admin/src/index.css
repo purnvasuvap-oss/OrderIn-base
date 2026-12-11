@@ -605,6 +605,11 @@ p { line-height: 1.6; color: var(--text-secondary); }
   z-index: 50;
 }
 
+/* Shown only on phones (see the 768 px media query). */
+.mobile-menu-btn {
+  display: none;
+}
+
 .page-content {
   flex: 1;
   overflow-y: auto;
@@ -1113,6 +1118,44 @@ p { line-height: 1.6; color: var(--text-secondary); }
     transform: translateX(0);
   }
 
+  /* Phone menu button (AppLayout) and the dimmed area that closes it. */
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    margin-right: 0.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(6, 182, 212, 0.3);
+    background: rgba(30, 27, 75, 0.5);
+    color: #f1f5f9;
+    cursor: pointer;
+  }
+  .topbar > :not(.mobile-menu-btn) {
+    flex: 1;
+    min-width: 0;
+  }
+  /* The top bar's own spacing is set inline for desktop; on phones it
+     must fit next to the menu button. */
+  .topbar-inner {
+    padding: 0 !important;
+    gap: 0.5rem !important;
+  }
+  .topbar-actions {
+    gap: 0.5rem !important;
+  }
+  .topbar-user-name {
+    display: none;
+  }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.6);
+    z-index: 999;
+  }
+
   .topbar {
     height: 60px;
     padding: 0 1rem;
@@ -1127,6 +1170,12 @@ p { line-height: 1.6; color: var(--text-secondary); }
   
   .card { padding: 1.25rem; }
   .btn { padding: 0.625rem 1.25rem; height: 40px; }
+
+  /* Tap targets at least 44 px tall on phones. */
+  button, .btn, .btn-primary, .btn-secondary, select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]) {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1147,5 +1196,113 @@ p { line-height: 1.6; color: var(--text-secondary); }
   .modal-content {
     padding: 1.5rem;
     max-width: 95%;
+  }
+}
+
+/* Restaurant page tabs on phones: wrap onto two rows so Settlement, Settings
+   and Passcodes are visible without a hidden sideways swipe. */
+@media (max-width: 768px) {
+  .restaurant-tabs > button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0.85rem 1rem !important;
+  }
+}
+
+/* Disabled buttons look disabled (Platform charges "Mark settled" with nothing owed). */
+.btn:disabled,
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Platform charges page */
+.btn.btn-sm {
+  height: 36px;
+  min-width: 0;
+  padding: 0 0.85rem;
+  font-size: 0.85rem;
+}
+.pc-month {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+.pc-month input {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(6, 182, 212, 0.4);
+  background: rgba(30, 27, 75, 0.5);
+  color: #f1f5f9;
+  color-scheme: dark;
+  font: inherit;
+}
+.pc-table th {
+  color: #06b6d4;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.pc-table .pc-num {
+  text-align: right;
+}
+.pc-table .pc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+/* Phones: one card per restaurant instead of a sideways table. */
+@media (max-width: 640px) {
+  .pc-table thead {
+    display: none;
+  }
+  .pc-table,
+  .pc-table tbody,
+  .pc-table tfoot,
+  .pc-table tr,
+  .pc-table td {
+    display: block;
+    width: 100%;
+  }
+  .pc-table tr {
+    margin-bottom: 0.9rem;
+    border: 1px solid rgba(6, 182, 212, 0.25);
+    border-radius: 0.9rem;
+    padding: 0.4rem 0.2rem;
+    background: rgba(30, 27, 75, 0.35);
+  }
+  .pc-table td {
+    height: auto;
+    padding: 0.45rem 0.9rem;
+    border-bottom: none;
+  }
+  .pc-table td.pc-num {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .pc-table td[data-label]::before {
+    content: attr(data-label);
+    color: #06b6d4;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .pc-table td.pc-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .pc-table td.pc-name::before {
+    content: none;
+  }
+  .pc-table .pc-actions {
+    justify-content: flex-start;
   }
 }

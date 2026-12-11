@@ -15,6 +15,11 @@ vi.mock('../../services/orderService', () => ({
     return () => {};
   }),
 }));
+const mockSales = vi.hoisted(() => ({ value: { revenue: 1234.5, count: 7, waitingAmount: 0, waitingCount: 0 } }));
+vi.mock('../../utils/dashboardSales', () => ({
+  summarizeTodaysSales: () => mockSales.value,
+  shouldSuggestFreeing: () => false,
+}));
 vi.mock('../../utils/financeUtils', () => ({
   calculateTodaysRevenue: vi.fn(() => 1234.5),
   formatCurrency: vi.fn((v) => Number(v).toFixed(2)),
@@ -73,5 +78,12 @@ describe('Dashboard', () => {
     await user.click(screen.getByText('Open Orders →'));
 
     expect(mockNavigate).toHaveBeenCalledWith('/orders');
+  });
+
+  it('shows unpaid orders as "waiting for payment", not as revenue', () => {
+    mockSales.value = { revenue: 0, count: 0, waitingAmount: 129, waitingCount: 1 };
+    renderDashboard();
+    expect(screen.getByText('+ ₹129.00 waiting for payment')).toBeInTheDocument();
+    mockSales.value = { revenue: 1234.5, count: 7, waitingAmount: 0, waitingCount: 0 };
   });
 });

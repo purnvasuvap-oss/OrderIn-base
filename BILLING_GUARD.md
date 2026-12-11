@@ -14,7 +14,9 @@ Allowed deployed functions:
 - `verifyRazorpayPayment`
 - `razorpayWebhook` in `/order-functions` (codebase `orders`) is **required**: it marks an online order paid when the diner closes the page before it confirms, records refunds and failed payments, and needs the `RAZORPAY_WEBHOOK_SECRET` secret. It runs only when Razorpay calls it (no schedules) and is capped at 10 instances. Do not delete it.
 - `syncRazorpayPayment` (old root functions) is an optional reconciliation helper. Keep it deleted unless exact Razorpay settlement reconciliation is explicitly needed and the billing impact is accepted.
-- The daily settlement sync (`scheduledRazorpaySettlementSync`, once a day at 23:30 India time) was approved by the owner on 2026-12-06. It is the only allowed scheduled function: one run a day, nothing more frequent.
+- Exactly two scheduled functions are allowed, nothing more frequent:
+  - the daily settlement sync (`scheduledRazorpaySettlementSync`, once a day at 23:30 India time), approved by the owner on 2026-12-06;
+  - `tabWatcher` in `/order-functions` (pay-later table tabs), once every 2 hours (India time zone), approved by the owner on 2026-12-08. It raises alerts, expires old join requests and unfinished online payments, closes paid tabs and marks tabs with nothing ordered as abandoned. Staff can still settle or close any tab by hand from the Tables board.
 
 Pending billing review (written and tested, **not allowed to deploy yet**):
 
