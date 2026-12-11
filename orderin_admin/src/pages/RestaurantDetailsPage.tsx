@@ -17,7 +17,7 @@ import { BrandingCard } from '../components/BrandingCard';
 import { MenuToolsCard } from '../components/MenuToolsCard';
 import { loadBankDetails, type BankDetails } from '../lib/bankDetails';
 import { format } from 'date-fns';
-import { selectSales, type ChannelFilter } from '../store/selectors';
+import { selectSales, paymentMethodLabel, type ChannelFilter } from '../store/selectors';
 import { ChannelChips } from '../components/ChannelChips';
 import { currentMonth, getPlatformLedger } from '../lib/platformDues';
 import { app } from '../config/firebase';
@@ -356,8 +356,9 @@ export const RestaurantDetailsPage = () => {
       header: 'Method',
       accessor: 'id',
       render: (_value: unknown, row: unknown): React.ReactNode => {
-        const txn = row as Transaction;
-        return txn.OnlinePayMethod || 'N/A';
+        // Cash, Card, POS · Cash, Online · UPI…: Cash/Card/POS orders have no
+        // OnlinePayMethod and showed "N/A" (PR #9 rectification, item 8a).
+        return paymentMethodLabel(row as Transaction);
       },
     },
     {

@@ -71,6 +71,30 @@ describe('RestaurantDetailsPage', () => {
     expect(await screen.findByText('₹9.32')).toBeInTheDocument();
   });
 
+  it('names the payment method of every transaction, not "N/A" (PR #9 rectification, item 8a)', async () => {
+    const user = userEvent.setup();
+    applyStoreMock(
+      useAppStore,
+      buildStoreState({
+        getRestaurantById: vi.fn(() => makeRestaurant({ id: 'r1' })),
+        getRestaurantTransactions: vi.fn(() => [
+          makeTransaction({ id: 't1', orderId: 'ORD-1', paymentMethod: 'Online', OnlinePayMethod: 'UPI' }),
+          makeTransaction({ id: 't2', orderId: 'ORD-2', paymentMethod: 'Cash', OnlinePayMethod: undefined }),
+          makeTransaction({ id: 't3', orderId: 'ORD-3', paymentMethod: 'Card', OnlinePayMethod: undefined }),
+          makeTransaction({ id: 't4', orderId: 'ORD-4', paymentMethod: 'Cash', OnlinePayMethod: undefined, source: 'pos' }),
+        ]),
+      }),
+    );
+    render(<RestaurantDetailsPage />);
+    await user.click(screen.getByRole('button', { name: 'Transactions' }));
+    const table = screen.getByRole('table');
+    expect(table).toHaveTextContent('Online · UPI');
+    expect(table).toHaveTextContent('Cash');
+    expect(table).toHaveTextContent('Card');
+    expect(table).toHaveTextContent('POS · Cash');
+    expect(table).not.toHaveTextContent('N/A');
+  });
+
   it('switches the active tab when a tab button is clicked', async () => {
     const user = userEvent.setup();
     applyStoreMock(
