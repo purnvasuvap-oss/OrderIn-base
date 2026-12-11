@@ -102,6 +102,14 @@ describe('DashboardPage', () => {
     expect(screen.getAllByText('Loading…').length).toBe(4);
   });
 
+  it('says Loading, not 0, before the first data arrives (PR #9 rectification, item 5)', () => {
+    applyStoreMock(useAppStore, buildStoreState({ hasLoadedRestaurants: false, hasLoadedTransactions: false }));
+    render(<DashboardPage />);
+    // Total Restaurants and the four money/count tiles.
+    expect(screen.getAllByText('Loading…').length).toBe(5);
+    expect((screen.getByText('Total Transactions').parentElement as HTMLElement)).not.toHaveTextContent('0');
+  });
+
   it('shows small totals in rupees instead of rounding them to 0', () => {
     applyStoreMock(
       useAppStore,

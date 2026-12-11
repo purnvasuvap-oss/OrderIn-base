@@ -16,6 +16,8 @@ export const buildStoreState = (overrides: Record<string, unknown> = {}) => ({
   searchQuery: '',
   showStaticRestaurantInfo: false,
   isLoadingTransactions: false,
+  hasLoadedRestaurants: true,
+  hasLoadedTransactions: true,
   defaultSettlementAmounts: {},
   defaultSettlementStartDates: {},
   setDateRange: vi.fn(),

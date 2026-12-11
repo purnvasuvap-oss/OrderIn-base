@@ -11,7 +11,9 @@ import { AddRestaurantModal } from '../components/AddRestaurantModal';
 
 export const RestaurantsPage = () => {
   const navigate = useNavigate();
-  const { restaurants, searchQuery, getRestaurantTransactions, loadCustomerTransactions, isLoadingTransactions } = useAppStore();
+  const { restaurants, searchQuery, getRestaurantTransactions, loadCustomerTransactions, isLoadingTransactions, hasLoadedRestaurants, hasLoadedTransactions } = useAppStore();
+  // Counts only once the first load is in (they used to flash 0 for seconds).
+  const txLoading = isLoadingTransactions || !hasLoadedTransactions;
   const [localSearch, setLocalSearch] = useState('');
   const [adding, setAdding] = useState(false);
 
@@ -88,7 +90,7 @@ export const RestaurantsPage = () => {
       header: 'Orders',
       accessor: 'id',
       render: (value: unknown) => {
-        if (isLoadingTransactions) return 'Loading…';
+        if (txLoading) return 'Loading…';
         try {
           const restaurantId = value as string;
           const transactions = getRestaurantTransactions(restaurantId);
@@ -104,7 +106,7 @@ export const RestaurantsPage = () => {
       header: 'Volume',
       accessor: 'id',
       render: (value: unknown) => {
-        if (isLoadingTransactions) return 'Loading…';
+        if (txLoading) return 'Loading…';
         try {
           const restaurantId = value as string;
           const transactions = getRestaurantTransactions(restaurantId);
@@ -121,7 +123,7 @@ export const RestaurantsPage = () => {
       header: 'Your Earnings',
       accessor: 'id',
       render: (value: unknown) => {
-        if (isLoadingTransactions) return 'Loading…';
+        if (txLoading) return 'Loading…';
         try {
           const restaurantId = value as string;
           const transactions = getRestaurantTransactions(restaurantId);
@@ -205,6 +207,7 @@ export const RestaurantsPage = () => {
           <DataTable
             columns={columns}
             data={filteredRestaurants as unknown as Record<string, unknown>[]}
+            loadingMessage={hasLoadedRestaurants ? undefined : 'Loading restaurants…'}
             onRowClick={(row) => {
               const r = row as unknown as { code?: string; id?: string };
               const key = r.code || r.id;

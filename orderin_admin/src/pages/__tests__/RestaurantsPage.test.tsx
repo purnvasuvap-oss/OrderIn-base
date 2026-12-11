@@ -24,6 +24,19 @@ describe('RestaurantsPage', () => {
     expect(asFragment()).toMatchSnapshot();
   });
 
+  it('says "Loading restaurants…", not "No data available", before the first load (PR #9 rectification, item 5)', () => {
+    applyStoreMock(useAppStore, buildStoreState({ hasLoadedRestaurants: false, hasLoadedTransactions: false }));
+    render(<RestaurantsPage />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading restaurants…');
+    expect(screen.queryByText('No data available')).not.toBeInTheDocument();
+  });
+
+  it('shows Loading in the order columns until the orders are in', () => {
+    applyStoreMock(useAppStore, buildStoreState({ restaurants: [makeRestaurant({ id: 'r1' })], hasLoadedTransactions: false }));
+    render(<RestaurantsPage />);
+    expect(screen.getAllByText('Loading…').length).toBeGreaterThanOrEqual(3);
+  });
+
   it('renders the heading and the search box', () => {
     render(<RestaurantsPage />);
 

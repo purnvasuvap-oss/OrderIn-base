@@ -34,7 +34,9 @@ const CustomPieTooltip = (props: Record<string, unknown>) => {
 };
 
 export const DashboardPage = () => {
-  const { restaurants, transactions, selectedDateRange, isLoadingTransactions } = useAppStore();
+  const { restaurants, transactions, selectedDateRange, isLoadingTransactions, hasLoadedRestaurants, hasLoadedTransactions } = useAppStore();
+  // Numbers only once the first load is in (they used to flash 0 for seconds).
+  const txLoading = isLoadingTransactions || !hasLoadedTransactions;
   const [channel, setChannel] = useState<ChannelFilter>('all');
 
   // One list for every number on this page: paid orders in the chosen
@@ -123,31 +125,31 @@ export const DashboardPage = () => {
         }}>
           <StatCard
             label="Total Restaurants"
-            value={stats.totalRestaurants}
+            value={hasLoadedRestaurants ? stats.totalRestaurants : 'Loading…'}
             icon={<Users size={28} />}
             color="cyan"
           />
           <StatCard
             label="Total Transactions"
-            value={isLoadingTransactions ? 'Loading…' : stats.totalTransactions}
+            value={txLoading ? 'Loading…' : stats.totalTransactions}
             icon={<Receipt size={28} />}
             color="purple"
           />
           <StatCard
             label="Gross Volume"
-            value={isLoadingTransactions ? 'Loading…' : formatCompactINR(stats.totalGrossVolume)}
+            value={txLoading ? 'Loading…' : formatCompactINR(stats.totalGrossVolume)}
             icon={<DollarSign size={28} />}
             color="pink"
           />
           <StatCard
             label="Platform Earnings"
-            value={isLoadingTransactions ? 'Loading…' : formatCompactINR(stats.totalPlatformEarnings)}
+            value={txLoading ? 'Loading…' : formatCompactINR(stats.totalPlatformEarnings)}
             icon={<TrendingUp size={28} />}
             color="orange"
           />
           <StatCard
             label="GST Payable"
-            value={isLoadingTransactions ? 'Loading…' : formatCompactINR(stats.totalGstPayable)}
+            value={txLoading ? 'Loading…' : formatCompactINR(stats.totalGstPayable)}
             icon={<Zap size={28} />}
             color="emerald"
           />

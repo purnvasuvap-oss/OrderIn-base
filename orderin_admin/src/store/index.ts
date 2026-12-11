@@ -127,6 +127,10 @@ interface AppState {
   searchQuery: string;
   showStaticRestaurantInfo: boolean;
   isLoadingTransactions: boolean;
+  // First load done (or failed): until then pages show "Loading…", not 0 or
+  // "No data available"; later refreshes keep the last good numbers.
+  hasLoadedRestaurants: boolean;
+  hasLoadedTransactions: boolean;
   defaultSettlementAmounts: Record<string, number>; // per-restaurant default amount due
   defaultSettlementStartDates: Record<string, number>; // when default amount was set (timestamp in ms)
   setDateRange: (from: Date, to: Date) => void;
@@ -731,6 +735,8 @@ export const useAppStore = create<AppState>((set, get) => {
   searchQuery: '',
   showStaticRestaurantInfo: false,
   isLoadingTransactions: false,
+  hasLoadedRestaurants: false,
+  hasLoadedTransactions: false,
   defaultSettlementAmounts: {}, // empty initially, populated as user sets defaults
   defaultSettlementStartDates: {}, // tracks when default was set
 
@@ -1421,6 +1427,8 @@ export const useAppStore = create<AppState>((set, get) => {
     } catch (err) {
       console.error('❌ [Store] loadPrimaryRestaurants FAILED:', err);
       console.error('[Store] Error details:', { message: (err as Error)?.message, code: (err as Record<string, unknown>)?.code });
+    } finally {
+      set({ hasLoadedRestaurants: true });
     }
   },
 
@@ -1584,7 +1592,7 @@ export const useAppStore = create<AppState>((set, get) => {
       );
 
       if (restaurantsNeedingListeners.length === 0) {
-        set({ isLoadingTransactions: false });
+        set({ isLoadingTransactions: false, hasLoadedTransactions: true });
         return;
       }
 
@@ -1594,7 +1602,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const markInitialSnapshotDone = () => {
         pendingInitialSnapshots -= 1;
         if (pendingInitialSnapshots <= 0) {
-          set({ isLoadingTransactions: false });
+          set({ isLoadingTransactions: false, hasLoadedTransactions: true });
         }
       };
 
@@ -1679,7 +1687,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }
     } catch (err) {
       console.error('Failed to load customer transactions from Firebase', err);
-      set({ isLoadingTransactions: false });
+      set({ isLoadingTransactions: false, hasLoadedTransactions: true });
     }
   },
 
