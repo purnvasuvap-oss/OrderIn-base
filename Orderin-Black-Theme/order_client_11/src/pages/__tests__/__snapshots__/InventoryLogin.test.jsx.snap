@@ -124,7 +124,12 @@ exports[`InventoryLogin > matches the snapshot 1`] = `
           <br />
           Email: 
           <strong>
-            OrderIn.vap@gmail.com
+            <a
+              href="mailto:purnvasu.vap@gmail.com"
+              style="color: inherit;"
+            >
+              purnvasu.vap@gmail.com
+            </a>
           </strong>
         </p>
       </div>

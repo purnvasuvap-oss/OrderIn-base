@@ -600,7 +600,12 @@ exports[`Dashboard > matches the snapshot 1`] = `
               y="4"
             />
           </svg>
-          OrderIn.vap@gmail.com
+          <a
+            href="mailto:purnvasu.vap@gmail.com"
+            style="color: inherit;"
+          >
+            purnvasu.vap@gmail.com
+          </a>
         </span>
       </footer>
     </div>

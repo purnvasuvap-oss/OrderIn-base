@@ -201,7 +201,7 @@ const STATS = [
           </span>
           <span className="dash-footer-item">
             <Mail size={16} />
-            OrderIn.vap@gmail.com
+            <a href="mailto:purnvasu.vap@gmail.com" style={{ color: "inherit" }}>purnvasu.vap@gmail.com</a>
           </span>
         </footer>
       </div>
