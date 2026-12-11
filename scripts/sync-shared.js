@@ -79,7 +79,7 @@ const COPIES = [
     source: `shared/ui/${name}`,
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/${name}`),
   })),
-  ...['stockQuantity.js', 'stockQuantity.test.js', 'kot.js', 'kot.test.js', 'counterCodes.js', 'counterCodes.test.js', 'paymentInfo.js', 'paymentInfo.test.js', 'orderSource.js', 'orderSource.test.js', 'rotIndex.js', 'rotIndex.test.js', 'feedbackTime.js', 'feedbackTime.test.js', 'dashboardSales.js', 'dashboardSales.test.js', 'debugTools.js', 'debugTools.test.js', 'pendingWrites.js', 'pendingWrites.test.js', 'inventoryActivity.js', 'inventoryActivity.test.js'].map((name) => ({
+  ...['stockQuantity.js', 'stockQuantity.test.js', 'kot.js', 'kot.test.js', 'counterCodes.js', 'counterCodes.test.js', 'paymentInfo.js', 'paymentInfo.test.js', 'orderSource.js', 'orderSource.test.js', 'rotIndex.js', 'rotIndex.test.js', 'feedbackTime.js', 'feedbackTime.test.js', 'dashboardSales.js', 'dashboardSales.test.js', 'debugTools.js', 'debugTools.test.js', 'pendingWrites.js', 'pendingWrites.test.js', 'inventoryActivity.js', 'inventoryActivity.test.js', 'tableCount.js', 'tableCount.test.js'].map((name) => ({
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
   })),

@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Dashboard from '../Dashboard';
+import { subscribeAllCustomerOrders } from '../../services/orderService';
+import { subscribeTables } from '../../services/tableService';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -61,6 +63,27 @@ describe('Dashboard', () => {
     const { asFragment } = renderDashboard();
     expect(asFragment()).toMatchSnapshot();
     vi.useRealTimers();
+  });
+
+  it('Tables Occupied leaves out a table whose orders are all delivered', () => {
+    const now = new Date();
+    subscribeTables.mockImplementationOnce((cb) => {
+      cb([
+        { id: 't1', num: 1, status: 'occupied' },
+        { id: 't2', num: 2, status: 'occupied' },
+        { id: 't3', num: 3, status: 'available' },
+      ]);
+      return () => {};
+    });
+    subscribeAllCustomerOrders.mockImplementationOnce((cb) => {
+      cb([
+        { id: 'o1', tableNumber: '1', status: 'Preparing', timestamp: now },
+        { id: 'o2', tableNumber: '2', status: 'Delivered', timestamp: now },
+      ]);
+      return () => {};
+    });
+    renderDashboard();
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
   });
 
   it('renders the welcome heading', () => {
