@@ -123,8 +123,21 @@ export const isOrderAccepted = (order) => {
   if (Object.prototype.hasOwnProperty.call(order, "awaitingConfirmation")) {
     return order.awaitingConfirmation !== true;
   }
+  // "Confirmed" is only ever written by Accept, so it is accepted even when
+  // a list dropped the flag (it used to read as "Pending" and ask for a
+  // second Accept after the diner paid).
+  if (String(order.status || "").trim().toLowerCase() === "confirmed") return true;
   return normalizeOrderStatus(order.status) !== "Pending";
 };
+
+/**
+ * The confirm-first flag for a mapped order: copied only when the source
+ * order has it, so old orders without it keep the status rule above.
+ */
+export const confirmFlag = (order) =>
+  order && Object.prototype.hasOwnProperty.call(order, "awaitingConfirmation")
+    ? { awaitingConfirmation: order.awaitingConfirmation === true }
+    : {};
 
 /** What Accept writes: confirm-first orders become "Confirmed" (the diner's
  * page waits for exactly that, then asks how to pay); other orders go
@@ -353,6 +366,7 @@ export const fetchTodaysOrders = async () => {
                 items: order.items || [],
                 timestamp: timestamp,
                 status: order.status || "Pending",
+                ...confirmFlag(order),
                 orderIndex: index,
                 customerRef: phoneNumber,
                 specs: instructions,
@@ -379,6 +393,7 @@ export const fetchTodaysOrders = async () => {
               items: order.items || [],
               timestamp: null,
               status: order.status || "Pending",
+              ...confirmFlag(order),
               orderIndex: index,
               customerRef: phoneNumber,
               specs: instructions,
@@ -545,6 +560,7 @@ export const subscribeTodaysOrders = (onUpdate, dateFilterFn = isOrderFromToday)
                 itemDetails: itemDetails,
                 timestamp: timestamp,
                 status: normalizeOrderStatus(order.status),
+                ...confirmFlag(order),
                 isManualOrder: order.isManualOrder === true,
                 orderIndex: index,
                 customerRef: phoneNumber,
@@ -732,6 +748,7 @@ export const subscribeAllCustomerOrders = (onUpdate) => {
                 razorpaySyncedAt: order.razorpaySyncedAt || null,
                 timestamp: timestamp,
                 status: order.status || "Pending",
+                ...confirmFlag(order),
                 orderIndex: index,
                 customerRef: phoneNumber,
               });
@@ -1096,6 +1113,7 @@ export const fetchDailyTransitOrders = async () => {
           verificationCode: paymentInfo.verificationCode || "-",
           timestamp: timestamp,
           status: order.status || "Pending",
+          ...confirmFlag(order),
           orderIndex: index,
           customerRef: phoneNumber,
         });
