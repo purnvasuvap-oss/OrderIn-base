@@ -7,11 +7,13 @@
   --color-text: #1C1B17;
 }
 
+.clear-cart-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 14px;
+}
+
 .clear-cart-fab {
-  position: fixed;
-  right: 16px;
-  bottom: 66px;
-  z-index: 40;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -907,4 +909,32 @@ button {
   .summary-card {
     max-width: 100%;
   }
+}
+/* Minus at quantity 1 removes the line, with Undo (PR #9 rectification, item 9a). */
+.qty-btn.qty-btn-remove {
+  color: #B83A3A;
+}
+.cart-undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--color-accent-dark, #3F441C);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+.cart-undo-toast button {
+  border: none;
+  background: transparent;
+  color: #F1EFD8;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }

@@ -85,6 +85,36 @@ describe('Cart', () => {
     expect(removeFromCart).toHaveBeenCalledWith('Dosa');
   });
 
+  it('minus at quantity 1 removes the line and Undo puts it back', async () => {
+    const user = userEvent.setup();
+    const removeFromCart = vi.fn();
+    const restoreCartLine = vi.fn();
+    const updateQuantity = vi.fn();
+    const line = { name: 'Dosa', price: '₹120', quantity: 1, instructions: '' };
+    mockUseCart.mockReturnValue({ ...cartState, removeFromCart, restoreCartLine, updateQuantity, cartItems: [line] });
+    renderCart();
+
+    await user.click(screen.getByRole('button', { name: 'Remove Dosa from cart' }));
+    expect(removeFromCart).toHaveBeenCalledWith('Dosa');
+    expect(updateQuantity).not.toHaveBeenCalled();
+    expect(screen.getByText('Removed Dosa')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(restoreCartLine).toHaveBeenCalledWith(expect.objectContaining({ name: 'Dosa', quantity: 1 }), 0);
+    expect(screen.queryByText('Removed Dosa')).not.toBeInTheDocument();
+  });
+
+  it('Clear Cart sits in the page above the summary, not over it', () => {
+    mockUseCart.mockReturnValue({
+      ...cartState,
+      cartItems: [{ name: 'Dosa', price: '₹120', quantity: 2, instructions: '' }],
+    });
+    const { container } = renderCart();
+    const row = container.querySelector('.clear-cart-row');
+    expect(row).not.toBeNull();
+    expect(row.nextElementSibling).toHaveClass('summary-card');
+  });
+
   it('switches to the Order Track tab and shows its empty state', async () => {
     const user = userEvent.setup();
     renderCart();

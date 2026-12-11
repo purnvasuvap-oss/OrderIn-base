@@ -367,6 +367,23 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
     }
   };
 
+  // "Removed · Undo" in the cart: puts the exact line back where it was
+  // (same options and price), unless that line is in the cart again already.
+  const restoreCartLine = (line, index = null) => {
+    if (!line || !isUsableKey(line.cartKey)) return;
+    const insert = (list) => {
+      if (list.some((item) => item.cartKey === line.cartKey)) return list;
+      const next = [...list];
+      next.splice(index == null ? next.length : Math.min(Math.max(0, index), next.length), 0, line);
+      return next;
+    };
+    setCartItems(insert);
+    const tempState = loadOrderTempState();
+    if (tempState) {
+      saveOrderTempState(tempState.orderin_orderId, insert(tempState.orderin_cart || []), tempState.orderin_billing, tempState.orderin_paymentStatus);
+    }
+  };
+
   const getTotalPrice = () => {
     return cartItems.reduce((total, item) => {
       const num = item.effectivePrice ?? parsePriceValue(item.price);
@@ -520,6 +537,7 @@ export const CartProvider = ({ children, tableNo = '1' }) => {
       updateInstructions,
       updateSelectedOptions,
       removeFromCart,
+      restoreCartLine,
       getTotalPrice,
       clearCart,
       placeOrder,
