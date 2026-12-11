@@ -83,7 +83,7 @@ const Dashboard = () => {
         </div>
 
         <div className="date-card">
-          <Calendar size={38} color="white" strokeWidth={2.2} />
+          <Calendar size={38} color="#3F0B11" strokeWidth={2.2} aria-hidden="true" />
 
           <div>
             <p>{currentDate}</p>

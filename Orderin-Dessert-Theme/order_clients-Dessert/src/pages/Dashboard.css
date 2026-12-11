@@ -76,7 +76,8 @@
 .date-card p{
   margin:0;
   font-size:13px;
-  color:#ffffff;
+  /* Dark on the gold card: white was 1.75:1. */
+  color:#3F0B11;
 }
 
 .date-card h4{
@@ -84,7 +85,7 @@
   margin-bottom:0;
   font-size:18px;
   font-weight:700;
-  color:#fffefe;
+  color:#3F0B11;
 }
 /* ===========================
    KPI Cards
@@ -127,7 +128,8 @@
 .stat-card p {
   margin: 0;
   font-size: 13px;
-  color: #555;
+  /* Light on the dark card: #555 was about 2.4:1 (PR #9 rectification, item 6). */
+  color: #e6d2bb;
   font-weight: 500;
 }
 
@@ -139,7 +141,7 @@
 
 .stat-card span {
   font-size: 12px;
-  color: #666;
+  color: #e6d2bb;
 }
 
 /* KPI Colors */
