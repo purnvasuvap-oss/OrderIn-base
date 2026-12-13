@@ -13,6 +13,7 @@ import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { HiOutlineShoppingCart } from "react-icons/hi2";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { activateOnKey } from "../utils/a11y";
+import { trackStatus } from "../utils/trackStatus";
 
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
@@ -60,12 +61,7 @@ function Cart({ onBackClick }) {
         // Map and sort by createdAt desc
         const now = Date.now();
         const mapped = arr.map((order, idx) => {
-          let status = (order.status || 'Pending').toLowerCase();
-          let displayStatus = 'Pending';
-          if (status === 'preparing') displayStatus = 'Preparing';
-          else if (status === 'ready') displayStatus = 'Ready';
-          else if (status === 'delivered') displayStatus = 'Delivered';
-          else if (status === 'paid') displayStatus = 'Paid';
+          const { status: displayStatus, label: statusLabel } = trackStatus(order);
           const ts = parseOrderTimestamp(order);
           // Hide delivered orders after 2-5 minutes
           if (displayStatus === 'Delivered') {
@@ -78,11 +74,11 @@ function Cart({ onBackClick }) {
                   delete deliveredTimers.current[order.id || idx];
                 }, Math.max(2 * 60 * 1000, 5 * 60 * 1000 - msSinceDelivered));
               }
-              return { ...order, id: order.id || idx, status: displayStatus, timestamp: ts, _idx: idx };
+              return { ...order, id: order.id || idx, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
             }
             return null;
           }
-          return { ...order, id: order.id || idx, status: displayStatus, timestamp: ts, _idx: idx };
+          return { ...order, id: order.id || idx, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
         }).filter(Boolean);
         // Sort by timestamp desc
         mapped.sort((a, b) => b.timestamp - a.timestamp);
@@ -403,7 +399,7 @@ function Cart({ onBackClick }) {
                     </div>
                     <div className="status-details">
                       <h4>Order #{order.id}</h4>
-                      <p className="status-text">{order.status}</p>
+                      <p className="status-text">{order.statusLabel || order.status}</p>
                       <p className="timestamp">{order.timestamp.toLocaleString()}</p>
                     </div>
                   </div>

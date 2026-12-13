@@ -15,6 +15,7 @@ import { calculateBilling, billRows } from "../utils/billing";
 import useBillingConfig from "../hooks/useBillingConfig";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { activateOnKey } from "../utils/a11y";
+import { trackStatus } from "../utils/trackStatus";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
   const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice, clearCart, addToCart } = useCart();
@@ -69,12 +70,7 @@ function Cart({ onBackClick }) {
       const now = Date.now();
       const mapped = arr
         .map((order, idx) => {
-          let status = (order.status || "Pending").toLowerCase();
-          let displayStatus = "Pending";
-          if (status === "preparing") displayStatus = "Preparing";
-          else if (status === "ready") displayStatus = "Ready";
-          else if (status === "delivered") displayStatus = "Delivered";
-          else if (status === "paid") displayStatus = "Paid";
+          const { status: displayStatus, label: statusLabel } = trackStatus(order);
 
           const ts = parseOrderTimestamp(order);
           if (displayStatus === "Delivered") {
@@ -92,12 +88,12 @@ function Cart({ onBackClick }) {
                   delete deliveredTimers.current[order.id || idx];
                 }, Math.max(2 * 60 * 1000, 5 * 60 * 1000 - msSinceDelivered));
               }
-              return { ...order, id: order.id || idx, status: displayStatus, timestamp: ts, _idx: idx };
+              return { ...order, id: order.id || idx, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
             }
             return null;
           }
 
-          return { ...order, id: order.id || idx, status: displayStatus, timestamp: ts, _idx: idx };
+          return { ...order, id: order.id || idx, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
         })
         .filter(Boolean);
 
@@ -423,7 +419,7 @@ function Cart({ onBackClick }) {
                     </div>
                     <div className="status-details">
                       <h4>Order #{order.id}</h4>
-                      <p className="status-text">{order.status}</p>
+                      <p className="status-text">{order.statusLabel || order.status}</p>
                       <p className="timestamp">{order.timestamp.toLocaleString()}</p>
                     </div>
                   </div>

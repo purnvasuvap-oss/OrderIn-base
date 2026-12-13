@@ -30,6 +30,7 @@ import notify from "../utils/notify";
 import { activateOnKey } from "../utils/a11y";
 import { ComboEditSheet } from "../components/ComboBuilder/ComboBuilder";
 import "../components/ComboBuilder/ComboBuilder.css";
+import { trackStatus } from "../utils/trackStatus";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
   const { cartItems, updateQuantity, updateInstructions, updateSelectedOptions, removeFromCart, clearCart, getTotalPrice, saveOrderTempState, addCombo } = useCart();
@@ -121,12 +122,7 @@ function Cart({ onBackClick }) {
       const now = Date.now();
       const mapped = filteredArr
         .map((order, idx) => {
-          let status = (order.status || "Pending").toLowerCase();
-          let displayStatus = "Pending";
-          if (status === "preparing") displayStatus = "Preparing";
-          else if (status === "ready") displayStatus = "Ready";
-          else if (status === "delivered") displayStatus = "Delivered";
-          else if (status === "paid") displayStatus = "Paid";
+          const { status: displayStatus, label: statusLabel } = trackStatus(order);
 
           const ts = parseOrderTimestamp(order);
           // Stable fallback identity for orders without an `id` — derived from
@@ -149,12 +145,12 @@ function Cart({ onBackClick }) {
                   delete deliveredTimers.current[orderKey];
                 }, Math.max(2 * 60 * 1000, 5 * 60 * 1000 - msSinceDelivered));
               }
-              return { ...order, id: orderKey, status: displayStatus, timestamp: ts, _idx: idx };
+              return { ...order, id: orderKey, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
             }
             return null;
           }
 
-          return { ...order, id: orderKey, status: displayStatus, timestamp: ts, _idx: idx };
+          return { ...order, id: orderKey, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
         })
         .filter(Boolean);
 
@@ -777,7 +773,7 @@ function Cart({ onBackClick }) {
                     </div>
                     <div className="status-details">
                       <h4>Order #{order.id}</h4>
-                      <p className="status-text">{order.status}</p>
+                      <p className="status-text">{order.statusLabel || order.status}</p>
                       <p className="timestamp">{order.timestamp.toLocaleString()}</p>
                     </div>
                   </div>

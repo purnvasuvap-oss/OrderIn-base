@@ -160,6 +160,9 @@ const COPIES = [
     ['useRestaurantProfile.test.js', 'hooks/useRestaurantProfile.test.js'],
     ['HeaderBrand.jsx', 'header/HeaderBrand.jsx'],
     ['HeaderBrand.test.jsx', 'header/HeaderBrand.test.jsx'],
+    // Order Track: a paid order waiting for the kitchen says so (final-ready, item 4).
+    ['trackStatus.js', 'utils/trackStatus.js'],
+    ['trackStatus.test.js', 'utils/trackStatus.test.js'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
