@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/services/attendanceService.js by scripts/sync-shared.js. Do not edit this copy.
+
 // src/services/attendanceService.js
 //
 // Staff attendance: entrance-tablet QR + registered device + face check, with

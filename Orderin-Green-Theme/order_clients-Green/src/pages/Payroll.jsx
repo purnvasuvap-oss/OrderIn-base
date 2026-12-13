@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/Payroll.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // Admin-only payroll (guarded by the Payroll Login / payrollAuth session).
 // Tabs: Pay periods · Employees & roles · Settings.
 import React, { useEffect, useMemo, useState } from "react";

@@ -1,3 +1,5 @@
+/* GENERATED from shared/staff/features/pages/KitchenDisplay.css by scripts/sync-shared.js. Do not edit this copy. */
+
 /* Kitchen Display System — kiosk screen, read from a few feet away.
    Dark background + large type + high-contrast status colors, matching this
    theme's maroon/gold brand palette used on Login/Dashboard. */
@@ -5,8 +7,8 @@
 .kds-wrapper {
   min-height: 100vh;
   min-height: 100dvh;
-  background: #132019;
-  color: #F4F6F4;
+  background: var(--sf-ink, #132019);
+  color: var(--sf-light, #f4f6f4);
   padding: 16px 20px 28px;
   box-sizing: border-box;
   font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -29,16 +31,16 @@
 }
 
 .kds-back {
-  background: #043927;
-  border: 1px solid #A3B899;
-  color: #D4AF37;
+  background: var(--sf-primary, #043927);
+  border: 1px solid var(--sf-soft, #a3b899);
+  color: var(--sf-accent, #d4af37);
   border-radius: 10px;
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
-.kds-back:hover { background: #A3B899; color: #043927; }
+.kds-back:hover { background: var(--sf-soft, #a3b899); color: var(--sf-primary, #043927); }
 
 .kds-live {
   display: inline-flex;
@@ -65,7 +67,7 @@
 
 .kds-lane {
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(244, 246, 244, 0.15);
+  border: 1px solid rgba(var(--sf-light-rgb, 244, 246, 244), 0.15);
   border-radius: 16px;
   padding: 12px;
   min-height: 200px;
@@ -76,7 +78,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px 6px 12px;
-  border-bottom: 1px solid rgba(244, 246, 244, 0.15);
+  border-bottom: 1px solid rgba(var(--sf-light-rgb, 244, 246, 244), 0.15);
   margin-bottom: 10px;
 }
 
@@ -88,8 +90,8 @@
 }
 
 .kds-lane-count {
-  background: #D4AF37;
-  color: #132019;
+  background: var(--sf-accent, #d4af37);
+  color: var(--sf-ink, #132019);
   font-weight: 800;
   font-size: 13px;
   border-radius: 999px;
@@ -102,7 +104,7 @@
 }
 
 .kds-lane--queued .kds-lane-title { color: #5B9BD5; }
-.kds-lane--pending .kds-lane-title { color: #A3B899; }
+.kds-lane--pending .kds-lane-title { color: var(--sf-soft, #a3b899); }
 .kds-lane--preparing .kds-lane-title { color: #D2691E; }
 .kds-lane--ready .kds-lane-title { color: #3FA34D; }
 .kds-lane--delivered .kds-lane-title { color: #5B9BD5; }
@@ -114,7 +116,7 @@
 }
 
 .kds-lane-empty {
-  color: rgba(244, 246, 244, 0.4);
+  color: rgba(var(--sf-light-rgb, 244, 246, 244), 0.4);
   font-size: 13px;
   text-align: center;
   padding: 24px 0;
@@ -122,7 +124,7 @@
 
 .kds-ticket {
   background: #0d281d;
-  border: 1px solid rgba(244, 246, 244, 0.2);
+  border: 1px solid rgba(var(--sf-light-rgb, 244, 246, 244), 0.2);
   border-radius: 12px;
   padding: 12px;
 }
@@ -142,7 +144,7 @@
 .kds-ticket-id {
   font-size: 13px;
   font-weight: 700;
-  color: rgba(244, 246, 244, 0.7);
+  color: rgba(var(--sf-light-rgb, 244, 246, 244), 0.7);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -167,12 +169,12 @@
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  border: 1px solid rgba(244, 246, 244, 0.25);
-  background: rgba(244, 246, 244, 0.06);
-  color: #F4F6F4;
+  border: 1px solid rgba(var(--sf-light-rgb, 244, 246, 244), 0.25);
+  background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.06);
+  color: var(--sf-light, #f4f6f4);
   cursor: pointer;
 }
-.kds-print-btn:hover { background: rgba(244, 246, 244, 0.16); }
+.kds-print-btn:hover { background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.16); }
 
 .kds-overdue-label {
   font-size: 10px;
@@ -187,7 +189,7 @@
 .kds-ticket-meta {
   font-size: 13px;
   font-weight: 700;
-  color: #D4AF37;
+  color: var(--sf-accent, #d4af37);
   margin-top: 6px;
 }
 
@@ -205,7 +207,7 @@
 
 .kds-ticket-qty {
   font-weight: 800;
-  color: #D4AF37;
+  color: var(--sf-accent, #d4af37);
   margin-right: 6px;
 }
 
@@ -216,7 +218,7 @@
 .kds-ticket-instructions {
   font-size: 12.5px;
   font-style: italic;
-  color: rgba(244, 246, 244, 0.65);
+  color: rgba(var(--sf-light-rgb, 244, 246, 244), 0.65);
   margin-left: 22px;
 }
 
@@ -245,11 +247,11 @@
 .kds-btn--accept { background: #3FA34D; color: #fff; }
 .kds-btn--accept:hover:not(:disabled) { background: #368f42; }
 
-.kds-btn--reject { background: #4a1418; color: #F4F6F4; border: 1px solid #E14B4B; }
+.kds-btn--reject { background: #4a1418; color: var(--sf-light, #f4f6f4); border: 1px solid #E14B4B; }
 .kds-btn--reject:hover:not(:disabled) { background: #E14B4B; color: #fff; }
 
-.kds-btn--advance { background: #D4AF37; color: #132019; }
-.kds-btn--advance:hover:not(:disabled) { background: #BB9A30; }
+.kds-btn--advance { background: var(--sf-accent, #d4af37); color: var(--sf-ink, #132019); }
+.kds-btn--advance:hover:not(:disabled) { background: var(--sf-accent-strong, #bb9a30); }
 
 .kds-done {
   display: block;
@@ -263,7 +265,7 @@
   display: block;
   text-align: center;
   font-size: 12.5px;
-  color: rgba(244, 246, 244, 0.5);
+  color: rgba(var(--sf-light-rgb, 244, 246, 244), 0.5);
 }
 
 /* Tablet/large-display responsiveness — fewer columns instead of squeezing

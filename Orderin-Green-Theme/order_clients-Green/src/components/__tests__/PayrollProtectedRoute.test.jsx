@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/components/__tests__/PayrollProtectedRoute.test.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import PayrollProtectedRoute from '../PayrollProtectedRoute';

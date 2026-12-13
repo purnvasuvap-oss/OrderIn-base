@@ -2,6 +2,7 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import routes from "./routes.jsx";
+import StaffNotFound from "./pages/StaffNotFound.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import SectionProtectedRoute from "./components/SectionProtectedRoute.jsx";
@@ -32,6 +33,8 @@ const Payroll = React.lazy(() => import("./pages/Payroll.jsx"));
 const AttendanceDisplay = React.lazy(() => import("./pages/AttendanceDisplay.jsx"));
 const StaffSelfService = React.lazy(() => import("./pages/StaffSelfService.jsx"));
 const KitchenDisplay = React.lazy(() => import("./pages/KitchenDisplay.jsx"));
+const StaffSettings = React.lazy(() => import("./pages/StaffSettings.jsx"));
+const StaffReports = React.lazy(() => import("./pages/StaffReports.jsx"));
 
 function App() {
   return (
@@ -289,6 +292,31 @@ function App() {
           }
         />
 
+        {/* Settings and Reports (shared/staff/features) */}
+        <Route
+          path={routes.settings}
+          element={
+            <ProtectedRoute>
+              <>
+                  <Header />
+                  <StaffSettings />
+                </>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.reports}
+          element={
+            <ProtectedRoute>
+              <>
+                  <Header />
+                  <StaffReports />
+                </>
+            </ProtectedRoute>
+          }
+        />
+        {/* /tables is the Tables page */}
+        <Route path={routes.tables} element={<Navigate to={routes.tableManagement} replace />} />
         {/* Notification Route */}
         <Route
           path={routes.notification}
@@ -303,7 +331,7 @@ function App() {
         />
 
         {/* Redirect unknown paths */}
-        <Route path="*" element={<Navigate to={routes.login} replace />} />
+        <Route path="*" element={<StaffNotFound />} />
       </Routes>
       </React.Suspense>
       </Router>

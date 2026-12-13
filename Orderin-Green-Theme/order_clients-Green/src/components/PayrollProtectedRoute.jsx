@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/components/PayrollProtectedRoute.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 import React, { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";

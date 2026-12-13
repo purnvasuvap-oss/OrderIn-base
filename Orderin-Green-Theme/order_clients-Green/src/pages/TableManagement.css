@@ -1,26 +1,28 @@
+/* GENERATED from shared/staff/features/pages/TableManagement.css by scripts/sync-shared.js. Do not edit this copy. */
+
 /* =========================================================================
    Table Management — layout/visual language ported from the supplied static
    demo mockup (stat strip, tile floor grid with SVG table+chair diagrams,
    status pills, detail modal), recolored to match THIS app's already-
    established literal-hex convention (see Orders.css / RejectReasonModal.css):
-     surfaces  #043927 (panel) / #132019 (bg)
-     text      #F4F6F4
-     accents   #A3B899 / #D4AF37
+     surfaces  var(--sf-primary, #043927) (panel) / var(--sf-ink, #132019) (bg)
+     text      var(--sf-light, #f4f6f4)
+     accents   var(--sf-soft, #a3b899) / var(--sf-accent, #d4af37)
      danger    #e53935
    All custom properties are scoped under .table-mgmt-page (not :root) so
    nothing here leaks into other pages.
    ========================================================================= */
 .table-mgmt-page {
-  --tm-bg: #132019;
-  --tm-panel: #043927;
-  --tm-panel-2: #043927;
-  --tm-line: rgba(244, 246, 244, 0.12);
-  --tm-line-2: rgba(244, 246, 244, 0.22);
-  --tm-text: #F4F6F4;
-  --tm-text-2: rgba(244, 246, 244, 0.72);
-  --tm-text-3: rgba(244, 246, 244, 0.5);
-  --tm-gold: #D4AF37;
-  --tm-gold-deep: #A3B899;
+  --tm-bg: var(--sf-ink, #132019);
+  --tm-panel: var(--sf-primary, #043927);
+  --tm-panel-2: var(--sf-primary, #043927);
+  --tm-line: rgba(var(--sf-light-rgb, 244, 246, 244), 0.12);
+  --tm-line-2: rgba(var(--sf-light-rgb, 244, 246, 244), 0.22);
+  --tm-text: var(--sf-light, #f4f6f4);
+  --tm-text-2: rgba(var(--sf-light-rgb, 244, 246, 244), 0.72);
+  --tm-text-3: rgba(var(--sf-light-rgb, 244, 246, 244), 0.5);
+  --tm-gold: var(--sf-accent, #d4af37);
+  --tm-gold-deep: var(--sf-soft, #a3b899);
   --tm-danger: #e53935;
   --tm-danger-t: rgba(229, 57, 53, 0.14);
 
@@ -101,7 +103,7 @@
 }
 .tm-back-btn:hover {
   background: var(--tm-gold);
-  color: #043927;
+  color: var(--sf-primary, #043927);
   border-color: var(--tm-gold);
 }
 
@@ -203,7 +205,7 @@
 }
 .tm-btn-gold {
   background: var(--tm-gold);
-  color: #043927;
+  color: var(--sf-primary, #043927);
 }
 .tm-btn-gold:hover {
   filter: brightness(1.08);
@@ -214,7 +216,7 @@
   border: 1px solid var(--tm-line-2);
 }
 .tm-btn-ghost:hover {
-  background: rgba(244, 246, 244, 0.08);
+  background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.08);
   color: var(--tm-text);
 }
 .tm-btn-danger {
@@ -461,7 +463,7 @@
   display: inline-flex;
 }
 .tm-icon-btn:hover {
-  background: rgba(244, 246, 244, 0.12);
+  background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.12);
   color: var(--tm-text);
 }
 .tm-icon-btn-inline {

@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/services/payrollService.js by scripts/sync-shared.js. Do not edit this copy.
+
 // src/services/payrollService.js
 //
 // Period payroll (Admin-only), per the restaurant owner's model:

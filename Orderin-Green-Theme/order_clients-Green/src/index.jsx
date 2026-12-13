@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./App.css";
 import "./responsive.css";
+import './theme/staffFeatures.css';
 import './mobile-fixes.css';
 import { startTableLabels } from './utils/tableLabels';
 import { AppErrorBoundary, OfflineBanner, ConfigGate } from "./components/AppStatus/AppStatus";

@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/utils/payrollAccess.test.js by scripts/sync-shared.js. Do not edit this copy.
+
 import { payrollClaimsAllow } from './payrollAccess';
 
 const NOW = 1_800_000_000;

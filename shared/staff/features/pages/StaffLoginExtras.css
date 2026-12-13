@@ -1,0 +1,20 @@
+/* Form pieces the staff PIN logins (Staff Management, My Staff Portal,
+   Payroll) use on top of each app's own login styles. Source:
+   shared/staff/features/pages/StaffLoginExtras.css (from Green's Login.css). */
+.sub-field-error { margin: 0;
+  padding: clamp(9px, 1.1vw, 12px);
+  border-radius: clamp(6px, 0.8vw, 10px);
+  background: rgba(229, 57, 53, 0.14);
+  border: 1px solid rgba(229, 57, 53, 0.35);
+  color: var(--sf-light, #f4f6f4);
+  font-size: clamp(11px, 1.2vw, 13px);
+  line-height: 1.5; }
+.sub-inline-link { background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: var(--sf-accent, #d4af37);
+  font-weight: 700;
+  font-size: inherit;
+  cursor: pointer;
+  text-decoration: underline; }

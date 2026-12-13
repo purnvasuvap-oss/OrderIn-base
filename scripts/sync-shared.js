@@ -252,6 +252,19 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/components/BillingSettings/${name}`),
   })),
+  // One staff feature set in every app (final-ready, item 7): Kitchen Display
+  // everywhere; Tables and Staff Management (with attendance and payroll) from
+  // Green in every app but Maroon, which keeps its own pages (pay-later tables,
+  // zones and teams); Settings, Reports and a "page not found" screen.
+  // Colours: each app's src/theme/staffFeatures.css.
+  ...['pages/KitchenDisplay.jsx', 'pages/KitchenDisplay.css', 'utils/printKitchenTicket.js', 'pages/StaffFeatures.css', 'pages/StaffSettings.jsx', 'pages/StaffReports.jsx', 'pages/StaffNotFound.jsx', 'pages/StaffFeatures.test.jsx', 'components/StaffMoreTools.jsx', 'utils/salesReport.js', 'utils/salesReport.test.js', 'pages/__tests__/KitchenDisplay.test.jsx'].map((rel) => ({
+    source: `shared/staff/features/${rel}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/${rel}`),
+  })),
+  ...['pages/TableManagement.jsx', 'pages/TableManagement.css', 'pages/StaffManagement.jsx', 'pages/StaffManagement.css', 'pages/StaffLogin.jsx', 'pages/StaffPortalLogin.jsx', 'pages/StaffSelfService.jsx', 'pages/Payroll.jsx', 'pages/Payroll.css', 'pages/PayrollLogin.jsx', 'pages/AttendanceDisplay.jsx', 'components/Payroll/payslip.js', 'components/StaffAttendance/AttendanceAdmin.jsx', 'components/StaffAttendance/StaffAttendanceCard.jsx', 'components/StaffAttendance/shared.jsx', 'services/attendanceService.js', 'services/faceRecognition.js', 'services/inventoryRecipeService.js', 'services/payrollAuthService.js', 'services/payrollService.js', 'services/staffService.js', 'services/tableService.js', 'components/PayrollProtectedRoute.jsx', 'pages/StaffLoginExtras.css', 'utils/payrollAccess.js', 'components/StaffAttendance/__tests__/StaffAttendanceCard.test.jsx', 'components/__tests__/PayrollProtectedRoute.test.jsx', 'pages/__tests__/Payroll.test.jsx', 'pages/__tests__/PayrollLogin.test.jsx', 'pages/__tests__/StaffLogin.test.jsx', 'pages/__tests__/StaffManagement.test.jsx', 'pages/__tests__/TableManagement.test.jsx', 'services/__tests__/attendanceService.test.js', 'services/__tests__/payrollAuthService.test.js', 'services/__tests__/payrollService.test.js', 'services/__tests__/staffService.test.js', 'utils/payrollAccess.test.js'].map((rel) => ({
+    source: `shared/staff/features/${rel}`,
+    targets: STAFF_APPS.filter((app) => !app.includes('Maroon')).map((app) => `${app}/src/${rel}`),
+  })),
 ];
 
 // Firestore rules: one file for the whole Firebase project, so every app's

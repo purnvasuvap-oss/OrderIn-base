@@ -1,4 +1,6 @@
-﻿import { db } from "../firebase";
+// GENERATED from shared/staff/features/services/inventoryRecipeService.js by scripts/sync-shared.js. Do not edit this copy.
+
+import { db } from "../firebase";
 import { doc, runTransaction, arrayUnion, Timestamp } from "firebase/firestore";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { roundStock, stockNumber } from "../utils/stockQuantity";

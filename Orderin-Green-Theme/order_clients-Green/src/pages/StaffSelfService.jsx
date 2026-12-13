@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/StaffSelfService.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {

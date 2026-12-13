@@ -1073,3 +1073,12 @@ export const subscribeTransitOrders = (onUpdate) => {
   }
 };
 
+/**
+ * Accept from the Kitchen Display (shared/staff/features). This app's Orders
+ * page accepts with acceptOrder alone, so the board does the same: stock is
+ * handled exactly as when an order is accepted from Orders.
+ */
+export const acceptOrderAndDeduct = async (order, _menuItemsByName, restaurantId = RESTAURANT_ID) => {
+  await acceptOrder(order.phoneNumber, order.id, restaurantId);
+  return { deduction: Promise.resolve([]) };
+};

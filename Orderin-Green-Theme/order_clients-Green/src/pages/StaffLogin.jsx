@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/StaffLogin.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // src/pages/StaffLogin.jsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -6,6 +8,7 @@ import routes from "../routes";
 import { authenticateStaffPin, permissionsForRole, STAFF_PERMISSIONS } from "../services/staffService";
 import useRestaurantName from "../hooks/useRestaurantName";
 import notify from "../utils/notify";
+import "./StaffLoginExtras.css";
 
 export default function StaffLogin() {
   const restaurantName = useRestaurantName();

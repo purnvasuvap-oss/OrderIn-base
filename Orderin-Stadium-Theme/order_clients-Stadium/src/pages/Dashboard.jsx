@@ -19,6 +19,7 @@ import { getTodaysCustomersCount } from "../utils/CustomerCount";
 import { getOccupiedTablesCount } from "../utils/tableCount";
 import "./Dashboard.css";
 import { activateOnKey } from "../utils/a11y";
+import StaffMoreTools from "../components/StaffMoreTools";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -205,6 +206,9 @@ const Dashboard = () => {
           <div className="module-bottom green-text">Open Inventory →</div>
         </div>
       </div>
+
+      {/* Kitchen Display, Tables, Staff, Settings, Reports (shared/staff/features) */}
+      <StaffMoreTools />
 
       {/* Footer */}
 

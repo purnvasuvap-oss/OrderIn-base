@@ -1,4 +1,6 @@
-﻿import React, { useState, useEffect, useMemo } from "react";
+// GENERATED from shared/staff/features/pages/KitchenDisplay.jsx by scripts/sync-shared.js. Do not edit this copy.
+
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import routes from "../routes";
 import "./KitchenDisplay.css";

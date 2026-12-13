@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/StaffPortalLogin.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // src/pages/StaffPortalLogin.jsx
 //
 // Dedicated login for individual staff members ("My Staff Portal"). Deliberately
@@ -13,6 +15,7 @@ import routes from "../routes";
 import { authenticateStaffPin, permissionsForRole } from "../services/staffService";
 import { signOutPayrollUser } from "../services/payrollAuthService";
 import useRestaurantName from "../hooks/useRestaurantName";
+import "./StaffLoginExtras.css";
 
 export default function StaffPortalLogin() {
   const restaurantName = useRestaurantName();

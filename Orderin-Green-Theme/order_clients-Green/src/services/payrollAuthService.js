@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/services/payrollAuthService.js by scripts/sync-shared.js. Do not edit this copy.
+
 import { signOut } from "firebase/auth";
 import { auth } from "../firebase";
 import { staffServerAuthEnabled } from "../utils/serverAuth";

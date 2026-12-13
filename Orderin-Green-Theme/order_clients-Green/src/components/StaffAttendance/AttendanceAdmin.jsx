@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/components/StaffAttendance/AttendanceAdmin.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // Manager side of attendance (Staff Management → Attendance):
 //   * AttendanceDisplayCard — open the entrance display, restaurant location,
 //     radius and face-match settings.

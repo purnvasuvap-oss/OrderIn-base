@@ -1,4 +1,6 @@
-﻿import { db } from "../firebase";
+// GENERATED from shared/staff/features/services/tableService.js by scripts/sync-shared.js. Do not edit this copy.
+
+import { db } from "../firebase";
 import {
   collection,
   doc,

@@ -23,6 +23,7 @@ import { getOccupiedTablesCount } from "../utils/tableCount";
 
 import "./Dashboard.css";
 import { activateOnKey } from "../utils/a11y";
+import StaffMoreTools from "../components/StaffMoreTools";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -193,6 +194,9 @@ const STATS = [
             </div>
           ))}
         </section>
+
+        {/* Kitchen Display, Tables, Staff, Settings, Reports (shared/staff/features) */}
+        <StaffMoreTools />
 
         <footer className="dash-footer">
           <span className="dash-footer-item">

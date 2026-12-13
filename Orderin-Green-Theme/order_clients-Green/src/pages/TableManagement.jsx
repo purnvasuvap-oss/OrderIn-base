@@ -1,4 +1,6 @@
-﻿import React, { useState, useEffect, useMemo, useRef } from "react";
+// GENERATED from shared/staff/features/pages/TableManagement.jsx by scripts/sync-shared.js. Do not edit this copy.
+
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, Plus, Search, Pencil, X, Trash2 } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";

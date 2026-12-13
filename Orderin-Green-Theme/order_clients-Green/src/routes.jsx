@@ -23,6 +23,9 @@ const routes = {
   attendanceDisplay: "/staff-management/attendance-display",
   staffSelfService: "/staff-self-service",
   kitchen: "/kitchen",
+  tables: "/tables",
+  settings: "/settings",
+  reports: "/reports",
 };
 
 export default routes;

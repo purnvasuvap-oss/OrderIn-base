@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/AttendanceDisplay.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // Attendance Display — runs on a tablet at the entrance. Shows a QR that
 // rotates every KIOSK_REFRESH_MS; staff scan it from the Staff Portal on
 // their registered phone. A manager opens it once a day.

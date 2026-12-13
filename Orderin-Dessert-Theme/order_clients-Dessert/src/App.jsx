@@ -2,6 +2,11 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import routes from "./routes.jsx";
+import PayrollProtectedRoute from "./components/PayrollProtectedRoute.jsx";
+import StaffLogin from "./pages/StaffLogin.jsx";
+import StaffPortalLogin from "./pages/StaffPortalLogin.jsx";
+import PayrollLogin from "./pages/PayrollLogin.jsx";
+import StaffNotFound from "./pages/StaffNotFound.jsx";
 import Header from "./components/Header.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import SectionProtectedRoute from "./components/SectionProtectedRoute.jsx";
@@ -22,6 +27,14 @@ const Promotions = React.lazy(() => import("./pages/Promotions.jsx"));
 const Inventory = React.lazy(() => import("./pages/Inventory.jsx"));
 const Finance = React.lazy(() => import("./pages/Finance.jsx"));
 const NotificationPage = React.lazy(() => import("./pages/NotificationPage.jsx"));
+const TableManagement = React.lazy(() => import("./pages/TableManagement.jsx"));
+const StaffManagement = React.lazy(() => import("./pages/StaffManagement.jsx"));
+const Payroll = React.lazy(() => import("./pages/Payroll.jsx"));
+const AttendanceDisplay = React.lazy(() => import("./pages/AttendanceDisplay.jsx"));
+const StaffSelfService = React.lazy(() => import("./pages/StaffSelfService.jsx"));
+const KitchenDisplay = React.lazy(() => import("./pages/KitchenDisplay.jsx"));
+const StaffSettings = React.lazy(() => import("./pages/StaffSettings.jsx"));
+const StaffReports = React.lazy(() => import("./pages/StaffReports.jsx"));
 
 function App() {
   return (
@@ -169,6 +182,135 @@ function App() {
           }
         />
 
+        {/* Tables and Staff Management (shared/staff/features, final-ready item 7) */}
+        <Route
+          path={routes.tableManagement}
+          element={
+            <ProtectedRoute>
+              <>
+                  <Header />
+                  <TableManagement />
+                </>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.staffLogin}
+          element={
+            <ProtectedRoute>
+              <StaffLogin />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.staffPortalLogin}
+          element={
+            <ProtectedRoute>
+              <StaffPortalLogin />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.staffManagement}
+          element={
+            <ProtectedRoute>
+              <SectionProtectedRoute storageKey="staffAuth" redirectTo={routes.staffLogin}>
+                <>
+                  <Header />
+                  <StaffManagement />
+                </>
+              </SectionProtectedRoute>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.payrollLogin}
+          element={
+            <ProtectedRoute>
+              <PayrollLogin />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.staffPayroll}
+          element={
+            <ProtectedRoute>
+              <PayrollProtectedRoute redirectTo={routes.payrollLogin}>
+                <>
+                  <Header />
+                  <Payroll />
+                </>
+              </PayrollProtectedRoute>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.attendanceDisplay}
+          element={
+            <ProtectedRoute>
+              <SectionProtectedRoute storageKey="staffAuth" redirectTo={routes.staffLogin}>
+                <AttendanceDisplay />
+              </SectionProtectedRoute>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.staffPayrollRun}
+          element={
+            <ProtectedRoute>
+              <PayrollProtectedRoute redirectTo={routes.payrollLogin}>
+                <>
+                  <Header />
+                  <Payroll />
+                </>
+              </PayrollProtectedRoute>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.staffSelfService}
+          element={
+            <ProtectedRoute>
+              <SectionProtectedRoute storageKey="staffPortalAuth" redirectTo={routes.staffPortalLogin}>
+                <StaffSelfService />
+              </SectionProtectedRoute>
+            </ProtectedRoute>
+          }
+        />
+        {/* Kitchen Display: kiosk board, no header bar */}
+        <Route
+          path={routes.kitchen}
+          element={
+            <ProtectedRoute>
+              <KitchenDisplay />
+            </ProtectedRoute>
+          }
+        />
+        {/* Settings and Reports (shared/staff/features) */}
+        <Route
+          path={routes.settings}
+          element={
+            <ProtectedRoute>
+              <>
+                  <Header />
+                  <StaffSettings />
+                </>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={routes.reports}
+          element={
+            <ProtectedRoute>
+              <>
+                  <Header />
+                  <StaffReports />
+                </>
+            </ProtectedRoute>
+          }
+        />
+        {/* /tables is the Tables page */}
+        <Route path={routes.tables} element={<Navigate to={routes.tableManagement} replace />} />
         {/* Notification Route */}
         <Route
           path={routes.notification}
@@ -183,7 +325,7 @@ function App() {
         />
 
         {/* Redirect unknown paths */}
-        <Route path="*" element={<Navigate to={routes.login} replace />} />
+        <Route path="*" element={<StaffNotFound />} />
       </Routes>
       </React.Suspense>
       </Router>

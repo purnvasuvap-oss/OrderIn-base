@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/services/__tests__/payrollService.test.js by scripts/sync-shared.js. Do not edit this copy.
+
 // Pure monthly-payroll logic (no Firestore).
 import {
   PAYROLL_SETTINGS_DEFAULTS,

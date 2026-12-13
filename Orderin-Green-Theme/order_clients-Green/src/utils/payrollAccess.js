@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/utils/payrollAccess.js by scripts/sync-shared.js. Do not edit this copy.
+
 /**
  * Does this Firebase sign-in token open Payroll for this restaurant?
  *

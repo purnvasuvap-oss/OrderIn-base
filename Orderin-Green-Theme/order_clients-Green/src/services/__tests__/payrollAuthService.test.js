@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/services/__tests__/payrollAuthService.test.js by scripts/sync-shared.js. Do not edit this copy.
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const signOut = vi.fn(() => Promise.resolve());
