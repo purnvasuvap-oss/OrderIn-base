@@ -83,6 +83,11 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
   })),
+  // Staff header and logins: the restaurant name, white-label name first (PR #10 polish).
+  ...['useRestaurantName.js', 'useRestaurantName.test.js'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/hooks/${name}`),
+  })),
   // Staff /orders: payment badge with the counter code, Accept/Reject (full recheck, 10 Dec).
   ...['OrderPaymentBadge.jsx', 'OrderPaymentBadge.css', 'OrderPaymentBadge.test.jsx'].map((name) => ({
     source: `shared/staff/${name}`,
@@ -150,6 +155,11 @@ const COPIES = [
     ['billOrder.js', 'utils/billOrder.js'],
     ['billOrder.test.js', 'utils/billOrder.test.js'],
     ['useBillOrder.js', 'hooks/useBillOrder.js'],
+    // Restaurant name: white-label name first, shown in the header (PR #10 polish).
+    ['useRestaurantProfile.js', 'hooks/useRestaurantProfile.js'],
+    ['useRestaurantProfile.test.js', 'hooks/useRestaurantProfile.test.js'],
+    ['HeaderBrand.jsx', 'header/HeaderBrand.jsx'],
+    ['HeaderBrand.test.jsx', 'header/HeaderBrand.test.jsx'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),

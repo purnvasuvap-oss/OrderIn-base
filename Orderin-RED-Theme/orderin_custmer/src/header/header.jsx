@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTableNumber } from '../hooks/useTableNumber';
 import { LogOut } from 'lucide-react';
 import './header.css';
+import HeaderBrand from './HeaderBrand';
 
 function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -69,7 +70,7 @@ function Header() {
   return (
      <>
        <div className="header-bar">
-         <img src="/OrderIn.png" alt="OrderIn" className="orderin-logo-header" />
+         <HeaderBrand />
          <div className="table-number">Table {currentTableNo}</div>
          <svg
            className="menu-icon"
