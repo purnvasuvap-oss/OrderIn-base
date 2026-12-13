@@ -3,6 +3,7 @@ import { onAuthStateChanged, sendPasswordResetEmail } from 'firebase/auth';
 import { Lock, User } from 'lucide-react';
 import { AppLayout } from '../layouts/AppLayout';
 import { auth } from '../config/firebase';
+import { PlatformFeesCard, SettlementDetailsCard, SupportContactCard } from '../components/PlatformSettingsCards';
 
 type ResetState =
   | { kind: 'idle' }
@@ -40,7 +41,7 @@ export const SettingsPage = () => {
 
   return (
     <AppLayout>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '900px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1000px' }}>
         <div style={{
           background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f97316 100%)',
           borderRadius: '1.5rem',
@@ -50,10 +51,13 @@ export const SettingsPage = () => {
           animation: 'slideInUp 0.6s ease',
         }}>
           <h1 style={{ fontSize: '2.25rem', fontWeight: '900' }}>Settings</h1>
-          <p style={{ color: 'rgba(255, 255, 255, 0.9)', marginTop: '0.5rem', fontSize: '1.125rem' }}>Your admin account</p>
+          <p style={{ color: 'rgba(255, 255, 255, 0.9)', marginTop: '0.5rem', fontSize: '1.125rem' }}>Platform charges, support contact, settlements and your account</p>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+          <PlatformFeesCard />
+          <SupportContactCard />
+          <SettlementDetailsCard />
           <div className="card" style={{ animation: 'slideInUp 0.7s ease' }}>
             <h2 style={cardHeading}><User size={20} />Account</h2>
             <div style={{ fontSize: '0.875rem', fontWeight: 500, color: '#cbd5e1', marginBottom: '0.5rem' }}>Signed in as</div>
@@ -102,7 +106,6 @@ export const SettingsPage = () => {
             )}
           </div>
 
-          <p style={{ color: '#94a3b8', fontSize: '0.875rem' }}>More settings coming soon.</p>
         </div>
       </div>
     </AppLayout>
