@@ -47,10 +47,10 @@ export default function Header() {
         </div>
 
         <div className="header-right">
-          <button className="icon-btn" onClick={handleNotificationClick} aria-label="Notifications">
+          <button title="Notifications" className="icon-btn" onClick={handleNotificationClick} aria-label="Notifications">
             <FaRegBell size={24} alt="notifications" color="#F2BB46"className="icon-img"/>
           </button>
-          <button className="icon-btn" onClick={handleLogout} aria-label="Log out">
+          <button title="Log out" className="icon-btn" onClick={handleLogout} aria-label="Log out">
             <FaSignOutAlt size={34} color="#F2BB46" alt="log out" classname="icon-img" />
           </button>
         </div>

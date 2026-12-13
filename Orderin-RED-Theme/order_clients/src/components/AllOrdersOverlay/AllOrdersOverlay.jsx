@@ -54,7 +54,7 @@ function AllOrdersOverlay({ orders, onClose }) {
               </p>
             </div>
           </div>
-          <button className="AllOrdersOverlay-close" onClick={onClose} aria-label="Close">
+          <button title="Close" className="AllOrdersOverlay-close" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
         </div>

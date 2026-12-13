@@ -33,6 +33,7 @@ exports[`IllusionPricingModal > matches the snapshot once the menu loads 1`] = `
         </h3>
         <button
           aria-label="Close"
+          title="Close"
         >
           <svg
             aria-hidden="true"

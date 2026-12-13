@@ -199,7 +199,7 @@ function StaffFormModal({ onClose, onConfirm, initialStaff = null }) {
       <div className="sm-modal" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>{isEdit ? "Edit Staff Profile" : "Add Staff"}</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -394,7 +394,7 @@ function ConfirmModal({ title, body, confirmLabel, danger, onClose, onConfirm })
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>{title}</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -422,7 +422,7 @@ function ResetPinModal({ staff, newPin, onClose }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>PIN Reset</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -699,7 +699,7 @@ function ShiftEditorModal({ staff, dayLabel, dayIndex, current, unavailable, onC
           <h3>
             {staff.name} · {dayLabel}
           </h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -783,7 +783,7 @@ function LogRequestModal({ staffList, kind, onClose, onConfirm }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Log {kind === "timeoff" ? "Time-off" : "Shift-swap"} Request</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -877,11 +877,11 @@ function RosterTab({ staffList }) {
   return (
     <div className="sm-panel">
       <div className="sm-toolbar">
-        <button className="sm-icon-btn sm-week-nav" onClick={() => setWeekKey((k) => shiftWeekKey(k, -1))}>
+        <button aria-label="Previous week" title="Previous week" className="sm-icon-btn sm-week-nav" onClick={() => setWeekKey((k) => shiftWeekKey(k, -1))}>
           <ArrowLeft size={16} />
         </button>
         <span className="sm-week-label">{fmtWeekLabel(weekKey)}</span>
-        <button className="sm-icon-btn sm-week-nav" onClick={() => setWeekKey((k) => shiftWeekKey(k, 1))}>
+        <button aria-label="Next week" title="Next week" className="sm-icon-btn sm-week-nav" onClick={() => setWeekKey((k) => shiftWeekKey(k, 1))}>
           <ArrowRight size={16} />
         </button>
         <div className="sm-spacer" />
@@ -1105,7 +1105,7 @@ function AttendanceCorrectionModal({ record, onClose, onSave }) {
       <div className="sm-modal sm-modal-small" onClick={(event) => event.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Correct attendance · {record.staffName}</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
         <div className="sm-modal-body">
           {error && <div className="sm-error">{error}</div>}
@@ -1367,7 +1367,7 @@ function DayAttendanceModal({ dateLabel, records, onClose }) {
       <div className="sm-modal sm-modal-cal-day" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Attendance · {dateLabel}</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -1562,7 +1562,7 @@ function CalendarTab() {
   return (
     <div className="sm-panel">
       <div className="sm-toolbar">
-        <button className="sm-icon-btn sm-week-nav" onClick={() => setMonthAnchor((d) => {
+        <button aria-label="Previous month" title="Previous month" className="sm-icon-btn sm-week-nav" onClick={() => setMonthAnchor((d) => {
           const next = new Date(d);
           next.setMonth(next.getMonth() - 1);
           return next;
@@ -1570,7 +1570,7 @@ function CalendarTab() {
           <ArrowLeft size={16} />
         </button>
         <span className="sm-week-label">{monthLabel}</span>
-        <button className="sm-icon-btn sm-week-nav" onClick={() => setMonthAnchor((d) => {
+        <button aria-label="Next month" title="Next month" className="sm-icon-btn sm-week-nav" onClick={() => setMonthAnchor((d) => {
           const next = new Date(d);
           next.setMonth(next.getMonth() + 1);
           return next;

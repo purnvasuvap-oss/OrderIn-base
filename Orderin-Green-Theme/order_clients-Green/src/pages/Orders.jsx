@@ -752,7 +752,7 @@ function Orders() {
                               <button className="ocard-listbtn" onClick={() => setItemsListOrder(o)}>Items</button>
                               <button className="ocard-listbtn" onClick={() => printKot(o, { restaurantName })} aria-label={`Print kitchen ticket for order ${o.displayOrderId || o.id}`}>KOT</button>
                             <MarkPaidButton order={o} className="ocard-listbtn" />
-                              <button
+                              <button aria-label="Print"
                                 className="ocard-listbtn"
                                 onClick={() => printKitchenTicket(o)}
                                 title="Print kitchen ticket"

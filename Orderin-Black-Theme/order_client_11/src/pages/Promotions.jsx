@@ -379,7 +379,7 @@ const Promotions = () => {
                                             alt={promo.caption}
                                             className="promotion-image"
                                         />
-                                        <button 
+                                        <button aria-label="Delete promotion" title="Delete promotion" 
                                             className="promotion-delete-btn"
                                             onClick={() => handleDeletePromotion(promo.id)}
                                         >

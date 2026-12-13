@@ -29,6 +29,7 @@ exports[`Header > matches the snapshot 1`] = `
       <button
         aria-label="Notifications"
         class="icon-btn"
+        title="Notifications"
       >
         <svg
           aria-hidden="true"
@@ -54,6 +55,7 @@ exports[`Header > matches the snapshot 1`] = `
       <button
         aria-label="Log out"
         class="icon-btn logout-btn"
+        title="Log out"
       >
         <svg
           aria-hidden="true"

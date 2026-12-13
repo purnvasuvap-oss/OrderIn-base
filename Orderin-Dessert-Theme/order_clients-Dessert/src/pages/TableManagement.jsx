@@ -139,7 +139,7 @@ function ReserveTableModal({ table, onClose, onConfirm }) {
       <div className="tm-modal tm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="tm-modal-head">
           <h3>{isUpdate ? "Update Reservation — " : "Reserve "}Table {table.num}</h3>
-          <button className="tm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="tm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -205,7 +205,7 @@ function AddTableModal({ suggestedNum, onClose, onConfirm }) {
       <div className="tm-modal tm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="tm-modal-head">
           <h3>Add Table</h3>
-          <button className="tm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="tm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -256,7 +256,7 @@ function DeleteTableConfirmModal({ table, onClose, onConfirm }) {
       <div className="tm-modal tm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="tm-modal-head">
           <h3>Delete Table {table.num}</h3>
-          <button className="tm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="tm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -302,7 +302,7 @@ function TableDetailModal({ table, liveOrders, onClose, actions }) {
             Table {table.num}
             <span className={`tm-pill tm-pill-${meta.key}`}>{meta.label}</span>
           </h3>
-          <button className="tm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="tm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -336,7 +336,7 @@ function TableDetailModal({ table, liveOrders, onClose, actions }) {
             ) : (
               <span>
                 {table.capacity} seats{" "}
-                <button className="tm-icon-btn tm-icon-btn-inline" onClick={() => setEditingCapacity(true)}>
+                <button aria-label="Edit seats" title="Edit seats" className="tm-icon-btn tm-icon-btn-inline" onClick={() => setEditingCapacity(true)}>
                   <Pencil size={13} />
                 </button>
               </span>

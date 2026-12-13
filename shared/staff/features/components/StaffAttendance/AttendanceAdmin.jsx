@@ -141,7 +141,7 @@ export function AttendanceDisplayCard({ settings, canConfigure = false }) {
       <div className="sm-qr-head">
         <h4><Monitor size={15} /> Attendance Display</h4>
         {canConfigure && (
-          <button className="sm-icon-btn" aria-label="Attendance settings" onClick={() => setShowSettings((v) => !v)}>
+          <button title="Attendance settings" className="sm-icon-btn" aria-label="Attendance settings" onClick={() => setShowSettings((v) => !v)}>
             <Settings size={15} />
           </button>
         )}
