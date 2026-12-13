@@ -18,6 +18,7 @@ export const buildStoreState = (overrides: Record<string, unknown> = {}) => ({
   isLoadingTransactions: false,
   hasLoadedRestaurants: true,
   hasLoadedTransactions: true,
+  txReadyByRestaurant: new Proxy({}, { get: () => true }) as Record<string, boolean>,
   defaultSettlementAmounts: {},
   defaultSettlementStartDates: {},
   setDateRange: vi.fn(),

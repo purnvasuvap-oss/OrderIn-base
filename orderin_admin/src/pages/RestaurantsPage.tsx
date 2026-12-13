@@ -11,9 +11,12 @@ import { AddRestaurantModal } from '../components/AddRestaurantModal';
 
 export const RestaurantsPage = () => {
   const navigate = useNavigate();
-  const { restaurants, searchQuery, getRestaurantTransactions, loadCustomerTransactions, isLoadingTransactions, hasLoadedRestaurants, hasLoadedTransactions } = useAppStore();
+  const { restaurants, searchQuery, getRestaurantTransactions, loadCustomerTransactions, isLoadingTransactions, hasLoadedRestaurants, hasLoadedTransactions, txReadyByRestaurant } = useAppStore();
   // Counts only once the first load is in (they used to flash 0 for seconds).
   const txLoading = isLoadingTransactions || !hasLoadedTransactions;
+  // Hold the whole list on "Loading restaurants…" until every restaurant's
+  // order counts and revenue are in, so no row shows 0 orders / ₹0.00 first.
+  const listReady = hasLoadedRestaurants && restaurants.every((r) => txReadyByRestaurant[r.id]);
   const [localSearch, setLocalSearch] = useState('');
   const [adding, setAdding] = useState(false);
 
@@ -206,8 +209,8 @@ export const RestaurantsPage = () => {
         <div className="card" style={{ animation: 'slideInUp 0.8s ease' }}>
           <DataTable
             columns={columns}
-            data={filteredRestaurants as unknown as Record<string, unknown>[]}
-            loadingMessage={hasLoadedRestaurants ? undefined : 'Loading restaurants…'}
+            data={(listReady ? filteredRestaurants : []) as unknown as Record<string, unknown>[]}
+            loadingMessage={listReady ? undefined : 'Loading restaurants…'}
             onRowClick={(row) => {
               const r = row as unknown as { code?: string; id?: string };
               const key = r.code || r.id;

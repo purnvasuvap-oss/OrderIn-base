@@ -131,6 +131,8 @@ interface AppState {
   // "No data available"; later refreshes keep the last good numbers.
   hasLoadedRestaurants: boolean;
   hasLoadedTransactions: boolean;
+  /** Per restaurant: its diner orders AND its POS orders have both loaded once. */
+  txReadyByRestaurant: Record<string, boolean>;
   defaultSettlementAmounts: Record<string, number>; // per-restaurant default amount due
   defaultSettlementStartDates: Record<string, number>; // when default amount was set (timestamp in ms)
   setDateRange: (from: Date, to: Date) => void;
@@ -456,6 +458,8 @@ interface FirebasePosOrder {
   source?: string;
   placedBy?: string;
   invoiceNo?: string;
+  /** The number printed on the till receipt, e.g. "ORD-1026". */
+  orderNo?: string;
   cashierId?: string;
   paymentStatus?: string;
   status?: string;
@@ -489,7 +493,9 @@ export const buildTransactionsFromPosOrders = (
     const cancelled = ['cancelled', 'canceled', 'void', 'voided', 'refunded'].includes(String(o.status || '').toLowerCase());
     return {
       id: `${restaurant.id}_pos_${id}`,
-      orderId: o.id || id,
+      // The receipt's order number (ORD-1026), so an admin can match a till
+      // receipt; the internal id (ord_...) only when an old order has none.
+      orderId: o.orderNo || o.id || id,
       restaurantId: restaurant.id,
       customerId: o.customerPhone || 'pos',
       paymentMethod: method,
@@ -737,6 +743,7 @@ export const useAppStore = create<AppState>((set, get) => {
   isLoadingTransactions: false,
   hasLoadedRestaurants: false,
   hasLoadedTransactions: false,
+  txReadyByRestaurant: {},
   defaultSettlementAmounts: {}, // empty initially, populated as user sets defaults
   defaultSettlementStartDates: {}, // tracks when default was set
 
@@ -1592,22 +1599,37 @@ export const useAppStore = create<AppState>((set, get) => {
       );
 
       if (restaurantsNeedingListeners.length === 0) {
-        set({ isLoadingTransactions: false, hasLoadedTransactions: true });
+        // Called before the restaurant list is in: nothing is loaded yet, so
+        // don't claim it is (the Restaurants page flashed 0 orders / ₹0.00).
+        set({ isLoadingTransactions: false, hasLoadedTransactions: state.hasLoadedRestaurants });
         return;
       }
 
       set({ isLoadingTransactions: true });
 
-      let pendingInitialSnapshots = restaurantsNeedingListeners.length;
-      const markInitialSnapshotDone = () => {
-        pendingInitialSnapshots -= 1;
-        if (pendingInitialSnapshots <= 0) {
-          set({ isLoadingTransactions: false, hasLoadedTransactions: true });
-        }
+      // A restaurant is ready once its diner orders and its POS orders have
+      // each arrived once (or failed); the whole load once every one is ready.
+      let pendingRestaurants = restaurantsNeedingListeners.length;
+      const makeReadyTracker = (rid: string, parts: number) => {
+        let left = parts;
+        return () => {
+          left -= 1;
+          if (left !== 0) return;
+          set((s) => ({ txReadyByRestaurant: { ...s.txReadyByRestaurant, [rid]: true } }));
+          pendingRestaurants -= 1;
+          if (pendingRestaurants <= 0) set({ isLoadingTransactions: false, hasLoadedTransactions: true });
+        };
       };
 
       for (const restaurant of restaurantsNeedingListeners) {
         let hasReceivedInitialSnapshot = false;
+        let hasReceivedInitialPosSnapshot = false;
+        const markInitialSnapshotDone = makeReadyTracker(restaurant.id, posOrderListeners[restaurant.id] ? 1 : 2);
+        const markInitialPosSnapshotDone = () => {
+          if (hasReceivedInitialPosSnapshot) return;
+          hasReceivedInitialPosSnapshot = true;
+          markInitialSnapshotDone();
+        };
 
         try {
           console.log('[Store] loadCustomerTransactions: listening to customers for restaurant', {
@@ -1677,11 +1699,16 @@ export const useAppStore = create<AppState>((set, get) => {
                     ...posTransactions,
                   ],
                 }));
+                markInitialPosSnapshotDone();
               },
-              (err) => console.error('[Store] POS orders listener error', restaurant.id, err),
+              (err) => {
+                console.error('[Store] POS orders listener error', restaurant.id, err);
+                markInitialPosSnapshotDone();
+              },
             );
           } catch (e) {
             console.error('[Store] failed to listen to POS orders', restaurant.id, e);
+            markInitialPosSnapshotDone();
           }
         }
       }

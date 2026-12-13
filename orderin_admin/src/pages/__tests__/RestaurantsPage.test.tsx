@@ -32,9 +32,24 @@ describe('RestaurantsPage', () => {
   });
 
   it('shows Loading in the order columns until the orders are in', () => {
-    applyStoreMock(useAppStore, buildStoreState({ restaurants: [makeRestaurant({ id: 'r1' })], hasLoadedTransactions: false }));
+    applyStoreMock(useAppStore, buildStoreState({ restaurants: [makeRestaurant({ id: 'r1' })], hasLoadedTransactions: false, txReadyByRestaurant: { r1: true } }));
     render(<RestaurantsPage />);
     expect(screen.getAllByText('Loading…').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('holds "Loading restaurants…" until every restaurant\'s orders and revenue are in (no 0 / ₹0.00 flash)', () => {
+    const restaurants = [makeRestaurant({ id: 'r1', Restaurant_name: 'Alpha' }), makeRestaurant({ id: 'r2', Restaurant_name: 'Beta' })];
+    applyStoreMock(useAppStore, buildStoreState({ restaurants, hasLoadedTransactions: true, txReadyByRestaurant: { r1: true } }));
+    const { unmount } = render(<RestaurantsPage />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading restaurants…');
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+    expect(screen.queryByText('₹0.00')).not.toBeInTheDocument();
+    unmount();
+
+    applyStoreMock(useAppStore, buildStoreState({ restaurants, hasLoadedTransactions: true, txReadyByRestaurant: { r1: true, r2: true } }));
+    render(<RestaurantsPage />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
   });
 
   it('renders the heading and the search box', () => {
