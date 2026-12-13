@@ -122,7 +122,8 @@
 .header-brand-name {
     display: block;
     min-width: 0;
-    max-width: 52vw;
+    flex: 1 1 auto;
+    max-width: none;
     min-height: 1.25em;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -132,4 +133,14 @@
     line-height: 1.25;
     letter-spacing: 0.01em;
     color: #00A18D;
+}
+
+/* With the name on the left, "Table N" sits in the row beside it instead of
+   being centred on top of it: the name takes the free space and ends in "…"
+   when it is too long, so the two never overlap. */
+.header-bar:has(.header-brand-name) .table-number {
+    position: static;
+    transform: none;
+    flex: 0 0 auto;
+    max-width: 40%;
 }
