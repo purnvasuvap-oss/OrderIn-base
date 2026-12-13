@@ -136,11 +136,17 @@ export const isOrderPaymentCollected = (order) => {
 export const isOrderDelivered = (order) =>
   normalizeOrderStatus(order && order.status) === "Delivered";
 
+// Rejected, cancelled and declined orders are finished: never queued or
+// active (they kept the bell badge and table status up after a cancel).
+const CLOSED_ORDER_STATUSES = new Set(["rejected", "cancelled", "canceled", "declined"]);
+export const isOrderClosed = (order) =>
+  CLOSED_ORDER_STATUSES.has(String((order && order.status) || "").toLowerCase().trim());
+
 export const isOrderQueued = (order) =>
-  !isOrderDelivered(order) && (!isOrderAccepted(order) || !isOrderPaymentCollected(order));
+  !isOrderDelivered(order) && !isOrderClosed(order) && (!isOrderAccepted(order) || !isOrderPaymentCollected(order));
 
 export const isOrderActive = (order) =>
-  !isOrderDelivered(order) && isOrderAccepted(order) && isOrderPaymentCollected(order);
+  !isOrderDelivered(order) && !isOrderClosed(order) && isOrderAccepted(order) && isOrderPaymentCollected(order);
 
 /**
  * Check if a timestamp falls within today's date range
