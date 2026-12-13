@@ -72,7 +72,7 @@ describe('"Need help" button placement', () => {
     expect(helpButtonBottom([leftSide, high, hidden], screen390)).toBe(88);
   });
   it('moves above the cart total and Place Order button as they scroll under it', () => {
-    for (const cls of ['.summary-row.grand-total', '.cart-total-row', '.checkout-btn', '.billing-total', '.place-order-btn']) {
+    for (const cls of ['.summary-row', '.cart-total-row', '.checkout-btn', '.billing-total', '.place-order-btn']) {
       expect(AVOID_SELECTOR).toContain(cls);
     }
     const placeOrder = rect({ bottom: 70, height: 52, left: 16, right: 374 });

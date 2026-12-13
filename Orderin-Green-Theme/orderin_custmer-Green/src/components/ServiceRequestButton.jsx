@@ -24,8 +24,10 @@ const GAP = 12;
 const SIDE = 16;
 export const AVOID_SELECTOR = [
   '.filter-fab', '.mx-cart-bar', '.bottom-bar', '.clear-cart-fab',
-  // Cart: the grand total row (Red: .cart-total-row) and checkout button.
-  '.summary-row.grand-total', '.cart-total-row', '.checkout-btn',
+  // Cart: every bill line (subtotal, platform charge, GST, grand total; Red:
+  // .cart-total-row) and the checkout button. Avoiding only the grand total
+  // lifted the bubble straight onto the GST amount (Olive, 390px).
+  '.summary-row', '.cart-total-row', '.checkout-btn',
   // Payments: the total and the Place Order button.
   '.billing-total', '.place-order-btn',
 ].join(', ');

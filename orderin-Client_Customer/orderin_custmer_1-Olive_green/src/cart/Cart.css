@@ -938,3 +938,12 @@ button {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Phones: room at the end of the cart for the bottom Cart bar (50px) and the
+   floating help bubble above it (88px up, 44px tall), so when scrolled to
+   the end the bill lines and Checkout sit above both instead of under them. */
+@media (max-width: 480px) {
+  .cart-container {
+    padding-bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+}
