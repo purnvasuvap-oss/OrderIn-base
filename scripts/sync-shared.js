@@ -163,6 +163,9 @@ const COPIES = [
     // Order Track: a paid order waiting for the kitchen says so (final-ready, item 4).
     ['trackStatus.js', 'utils/trackStatus.js'],
     ['trackStatus.test.js', 'utils/trackStatus.test.js'],
+    // /login sends a signed-in diner back to their menu (final-ready, item 5).
+    ['SignedInRedirect.jsx', 'components/SignedInRedirect.jsx'],
+    ['SignedInRedirect.test.jsx', 'components/SignedInRedirect.test.jsx'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
