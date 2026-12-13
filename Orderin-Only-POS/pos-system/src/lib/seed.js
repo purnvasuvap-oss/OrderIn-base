@@ -1,6 +1,6 @@
 import { STORES, putMany, putOne, countAll } from "./db";
 import { hashPassword, ROLES } from "./auth";
-import { enqueueSync } from "./sync";
+import { queueSeedPush } from "./sync";
 
 // Memoized so concurrent calls (React StrictMode double-invokes effects in
 // dev, and multiple tabs could theoretically race on first load) await the
@@ -44,12 +44,10 @@ async function doSeed() {
     { id: "cat_beverages", name: "Beverages", sortOrder: 7 },
   ];
   await putMany(STORES.categories, categories);
-  // Push to Firestore immediately, same as users above — the Menu page reads
-  // and writes through repo.js's persist()/enqueueSync once a product is
-  // edited, but the seed data itself bypasses that path (putMany writes
-  // local-only), so without this push the demo menu would stay invisible to
-  // Firestore/other devices until someone manually re-saved every item.
-  categories.forEach((c) => enqueueSync(STORES.categories, "put", c));
+  // The seed is offered to Firestore only where Firestore has no such
+  // document yet (sync.js queueSeedPush): a fresh session used to queue all
+  // of it again and overwrite the restaurant's real menu and settings.
+  queueSeedPush(STORES.categories, categories);
 
   const inventory = [
     { id: "inv_bun", name: "Burger Bun", sku: "ING-BUN", category: "Bakery", unit: "pc", stock: 120, minStock: 40, maxStock: 300, purchasePrice: 8, supplierId: null, expiryDate: null, location: "Dry Store" },
@@ -65,7 +63,7 @@ async function doSeed() {
     { id: "inv_packaging", name: "Takeaway Box", sku: "PKG-BOX", category: "Packaging", unit: "pc", stock: 250, minStock: 100, maxStock: 800, purchasePrice: 4, supplierId: null, expiryDate: null, location: "Store" },
   ];
   await putMany(STORES.inventory, inventory);
-  inventory.forEach((i) => enqueueSync(STORES.inventory, "put", i));
+  queueSeedPush(STORES.inventory, inventory);
 
   const products = [
     // Starters
@@ -204,7 +202,7 @@ async function doSeed() {
     },
   ];
   await putMany(STORES.products, products);
-  products.forEach((p) => enqueueSync(STORES.products, "put", p));
+  queueSeedPush(STORES.products, products);
 
   const settingsDocs = [
     {
@@ -219,7 +217,7 @@ async function doSeed() {
     { id: "order", orderTypes: ["dine-in", "takeaway", "delivery", "counter"], avgPrepTimeAlertMin: 15 },
   ];
   for (const s of settingsDocs) await putOne(STORES.settings, s);
-  settingsDocs.forEach((s) => enqueueSync(STORES.settings, "put", s));
+  queueSeedPush(STORES.settings, settingsDocs);
 
   // Fixed ids (not genId), same reasoning as the users fix above — lets two
   // devices seeding before ever syncing converge on the same Firestore docs.
@@ -228,12 +226,12 @@ async function doSeed() {
     { id: "sup_metromeat", name: "MetroMeat Suppliers", contact: "Sana Sheikh", phone: "9876500000", email: "sana@metromeat.example", address: "Industrial Area, Bengaluru", gst: "29BBBBB1111B1Z2", products: "Chicken, Meat" },
   ];
   await putMany(STORES.suppliers, suppliers);
-  suppliers.forEach((s) => enqueueSync(STORES.suppliers, "put", s));
+  queueSeedPush(STORES.suppliers, suppliers);
 
   const employees = users.map((u, i) => ({
     id: `emp_${u.username}`, userId: u.id, empId: `EMP-${100 + i}`, name: u.name, role: u.role,
     phone: `98765000${i}0`, email: `${u.username}@orderin.example`, status: "active", joiningDate: "2025-01-15",
   }));
   await putMany(STORES.employees, employees);
-  employees.forEach((e) => enqueueSync(STORES.employees, "put", e));
+  queueSeedPush(STORES.employees, employees);
 }

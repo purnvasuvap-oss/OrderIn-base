@@ -6,7 +6,57 @@ import { ENTITY_EVENT } from "./entityEvents";
 import { cloudWritesAllowed, onCloudWritesChange, LOCAL_ONLY_STORES, cloudAuthState, isAuthError } from "./syncGate";
 
 let syncing = false;
-let lastSyncAt = null;
+
+// Last time a change actually reached Firestore. Kept on the device so the
+// Sync panel shows it in a fresh session too, not "Never" until a whole
+// flush has finished.
+const LAST_SYNC_KEY = "orderin.pos.lastSyncAt";
+const SEED_PUSH_KEY = "orderin.pos.seedPush";
+const store = () => (typeof localStorage === "undefined" ? null : localStorage);
+function readNumber(key) {
+  try { const n = Number(store()?.getItem(key)); return Number.isFinite(n) && n > 0 ? n : null; } catch { return null; }
+}
+let lastSyncAt = readNumber(LAST_SYNC_KEY);
+function markSynced() {
+  lastSyncAt = Date.now();
+  try { store()?.setItem(LAST_SYNC_KEY, String(lastSyncAt)); } catch { /* private mode */ }
+  emit(EVENTS.SYNC_STATUS_CHANGED, { lastSyncAt });
+}
+
+/**
+ * Demo/seed records (seed.js) are not queued like real edits: a fresh POS
+ * session used to queue all of them again and overwrite the restaurant's
+ * real menu and settings in Firestore. They are listed here and each one is
+ * written only if Firestore does not have that document yet.
+ */
+export function queueSeedPush(entity, records) {
+  if (LOCAL_ONLY_STORES.includes(entity)) return;
+  let list = [];
+  try { list = JSON.parse(store()?.getItem(SEED_PUSH_KEY) || "[]"); } catch { list = []; }
+  const have = new Set(list.map((e) => `${e.entity}/${e.id}`));
+  for (const r of records) if (r?.id && !have.has(`${entity}/${r.id}`)) list.push({ entity, id: r.id });
+  try { store()?.setItem(SEED_PUSH_KEY, JSON.stringify(list)); } catch { /* private mode */ }
+}
+
+export function pendingSeedPushes() {
+  try { return JSON.parse(store()?.getItem(SEED_PUSH_KEY) || "[]"); } catch { return []; }
+}
+
+async function pushSeedIfMissing() {
+  const list = pendingSeedPushes();
+  if (!list.length) return;
+  const left = [...list];
+  for (const entry of list) {
+    const ref = doc(firestore, "Restaurant", RESTAURANT_ID, entry.entity, entry.id);
+    const remote = await withTimeout(getDoc(ref), "Reading");
+    if (!remote.exists()) {
+      const local = await getOne(entry.entity, entry.id);
+      if (local) { await withTimeout(setDoc(ref, local, { merge: true }), "Saving"); markSynced(); }
+    }
+    left.shift();
+    try { store()?.setItem(SEED_PUSH_KEY, JSON.stringify(left)); } catch { /* private mode */ }
+  }
+}
 
 const MAX_ATTEMPTS = 8;
 const BASE_BACKOFF_MS = 15000;
@@ -180,6 +230,7 @@ export async function flushSyncQueue() {
   if (!firebaseEnabled || !cloudWritesAllowed() || !isOnline() || syncing) return;
   syncing = true;
   try {
+    if (pendingSeedPushes().length) try { await pushSeedIfMissing(); } catch (err) { console.warn("Seed check:", errorText(err)); }
     const now = Date.now();
     const queue = (await getAll(STORES.syncQueue)).filter((i) => i.status === "pending" && now >= (i.nextAttemptAt || 0));
 
@@ -195,6 +246,7 @@ export async function flushSyncQueue() {
         if (item.action === "delete") {
           await withTimeout(deleteDoc(ref), "Deleting");
           await removeOne(STORES.syncQueue, item.id);
+          markSynced();
           continue;
         }
 
@@ -210,6 +262,7 @@ export async function flushSyncQueue() {
 
         await withTimeout(setDoc(ref, payloadToWrite, { merge: true }), "Saving");
         await removeOne(STORES.syncQueue, item.id);
+        markSynced();
       } catch (err) {
         // Refused because this till has no staff sign-in: not the item's
         // fault, so it keeps its attempts and waits for the sign-in.
@@ -228,7 +281,6 @@ export async function flushSyncQueue() {
         });
       }
     }
-    lastSyncAt = Date.now();
   } finally {
     syncing = false;
     emit(EVENTS.SYNC_STATUS_CHANGED, { pending: await countPending(), failed: await countFailed(), lastSyncAt });
