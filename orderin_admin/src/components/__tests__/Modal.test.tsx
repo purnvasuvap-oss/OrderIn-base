@@ -27,6 +27,25 @@ describe('Modal', () => {
     expect(Number(overlay.style.zIndex)).toBeGreaterThanOrEqual(10000);
   });
 
+  it('makes the page behind inert while open, and restores it on close', () => {
+    const root = document.createElement('div');
+    root.id = 'root';
+    document.body.appendChild(root);
+    const { rerender, unmount } = render(
+      <Modal isOpen onClose={vi.fn()} title="Mark as settled"><p>Body</p></Modal>,
+    );
+    expect(root.hasAttribute('inert')).toBe(true);
+    expect(document.body.classList.contains('modal-open')).toBe(true);
+    const overlay = screen.getByRole('dialog', { name: 'Mark as settled' });
+    expect(overlay.style.isolation).toBe('isolate');
+
+    rerender(<Modal isOpen={false} onClose={vi.fn()} title="Mark as settled"><p>Body</p></Modal>);
+    expect(root.hasAttribute('inert')).toBe(false);
+    expect(document.body.classList.contains('modal-open')).toBe(false);
+    unmount();
+    root.remove();
+  });
+
   it('matches the snapshot when open', () => {
     render(
       <Modal isOpen onClose={vi.fn()} title="Edit Restaurant">

@@ -138,11 +138,13 @@ export const PlatformChargesPage = () => {
                         {r.beingDeducted > 0 && <small style={{ display: 'block', ...muted }}>{money(r.beingDeducted)} being kept from online payouts</small>}
                       </td>
                       <td className="pc-actions">
+                        <div className="pc-actions-row">
                         <button type="button" className="btn btn-secondary btn-sm" disabled={busy === r.rid || r.owedOrders === 0} onClick={() => void statement(r.rid)}>Statement (CSV)</button>
                         <button type="button" className="btn btn-secondary btn-sm" disabled={busy === r.rid || r.owedOrders === 0} onClick={() => void statement(r.rid, 'pdf')}>PDF</button>
                         {!settledInFull && (
                           <button type="button" className="btn btn-primary btn-sm" disabled={busy === r.rid || due <= 0} onClick={() => openSettle(r.rid, r.name, due)}>Mark settled</button>
                         )}
+                        </div>
                       </td>
                     </tr>
                   );

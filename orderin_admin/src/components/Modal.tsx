@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 interface ModalProps {
@@ -9,6 +10,19 @@ interface ModalProps {
 }
 
 export const Modal = ({ isOpen, onClose, title, children }: ModalProps) => {
+  // While open, the page behind can't be clicked or focused, and gets a class
+  // so CSS can keep every page layer under the overlay (index.css, #root).
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const root = document.getElementById('root');
+    root?.setAttribute('inert', '');
+    document.body.classList.add('modal-open');
+    return () => {
+      root?.removeAttribute('inert');
+      document.body.classList.remove('modal-open');
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   // On <body>, above everything: rendered in place, the page cards'
@@ -23,6 +37,10 @@ export const Modal = ({ isOpen, onClose, title, children }: ModalProps) => {
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 10000,
+      // Its own compositing layer: GPU browsers (Safari most of all) could
+      // paint page buttons inside blurred cards above a plain fixed overlay.
+      isolation: 'isolate',
+      transform: 'translateZ(0)',
       animation: 'fadeIn 0.3s ease',
     }}>
       <div style={{

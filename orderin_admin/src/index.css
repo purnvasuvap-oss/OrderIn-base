@@ -66,6 +66,12 @@ html, body {
 }
 
 #root {
+  /* One stacking context for the whole app, under body-level overlays
+     (Modal renders on <body> at z-index 10000): no table button, sticky cell
+     or blurred card inside the app can draw above an open modal. */
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -1252,7 +1258,10 @@ p { line-height: 1.6; color: var(--text-secondary); }
 .pc-table .pc-num {
   text-align: right;
 }
-.pc-table .pc-actions {
+/* The cell stays a table cell (display:flex on the <td> took it out of the
+   table, so wrapped buttons spilled over the next row); the buttons sit in a
+   flex row inside it. */
+.pc-table .pc-actions-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -1302,7 +1311,7 @@ p { line-height: 1.6; color: var(--text-secondary); }
   .pc-table td.pc-name::before {
     content: none;
   }
-  .pc-table .pc-actions {
+  .pc-table .pc-actions-row {
     justify-content: flex-start;
   }
 }
