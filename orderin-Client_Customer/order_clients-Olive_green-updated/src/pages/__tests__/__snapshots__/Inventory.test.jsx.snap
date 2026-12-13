@@ -294,9 +294,6 @@ exports[`Inventory > matches the snapshot 1`] = `
                 Item Status
               </th>
               <th>
-                Rot Index
-              </th>
-              <th>
                 Actions
               </th>
             </tr>
@@ -304,7 +301,7 @@ exports[`Inventory > matches the snapshot 1`] = `
           <tbody>
             <tr>
               <td
-                colspan="7"
+                colspan="6"
                 style="text-align: center; padding: 24px; color: rgb(136, 136, 136);"
               >
                 No items match the current filters.

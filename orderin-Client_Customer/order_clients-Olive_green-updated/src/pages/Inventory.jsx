@@ -113,6 +113,9 @@ function App() {
   const veryLowCount = activeData.filter(item => item.status === "Very Low").length;
 
   const rotData = useMemo(() => withRotIndex(activeData, batchesByItem), [activeData, batchesByItem]);
+  // Without any arrival date and shelf life there is no Rot Index to show:
+  // the column is hidden (with a note) instead of "No data" on every row.
+  const hasRotData = rotData.some((i) => i.rotIndex);
   const redZoneItems = useMemo(
     () => rotData.filter(item => item.rotBand === ROT_BANDS.RED),
     [rotData]
@@ -591,6 +594,11 @@ function App() {
 
       {/* ── Inventory Table ── */}
       <div className="Inventory-container">
+        {!hasRotData && rotData.length > 0 && (
+          <p className="Inventory-rot-note" role="note">
+            Rot Index is hidden: no item has an arrival date and shelf life yet. Add an expiry when you next use Add Stock and the column appears.
+          </p>
+        )}
         <div className="Inventory-table-wrapper">
           <table className="Inventory-inventory-table">
             <thead className="Inventory-table-header">
@@ -600,7 +608,7 @@ function App() {
                 <th>Quantity Available</th>
                 <th>Storage Location</th>
                 <th>Item Status</th>
-                <th>Rot Index</th>
+                {hasRotData && <th>Rot Index</th>}
                 <th>Actions</th>
               </tr>
             </thead>
@@ -613,13 +621,13 @@ function App() {
                     <td>{formatStock(item)}</td>
                     <td>{item.locationOfStorage}</td>
                     <td>{getStatusIcon(item.status)}</td>
-                    <td><RotBadge rotIndex={item.rotIndex} rotBand={item.rotBand} /></td>
+                    {hasRotData && <td><RotBadge rotIndex={item.rotIndex} rotBand={item.rotBand} /></td>}
                     <td><button className="Inventory-btn-actions-cell" onClick={() => openHistoryModal(item)}>Actions</button></td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: "center", padding: "24px", color: "#888" }}>
+                  <td colSpan={hasRotData ? 7 : 6} style={{ textAlign: "center", padding: "24px", color: "#888" }}>
                     No items match the current filters.
                   </td>
                 </tr>
