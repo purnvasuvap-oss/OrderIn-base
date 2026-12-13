@@ -939,11 +939,20 @@ button {
   cursor: pointer;
 }
 
-/* Phones: room at the end of the cart for the bottom Cart bar (50px) and the
-   floating help bubble above it (88px up, 44px tall), so when scrolled to
-   the end the bill lines and Checkout sit above both instead of under them. */
+/* Phones: room at the end of the cart for the bottom Cart bar (50px), its
+   raised Cart circle (12px above the bar) and the floating help bubble above
+   it (88px up, 44px tall), so when scrolled to the end the bill lines and
+   Checkout sit above all three instead of under them.
+   The cart scrolls inside .cart-container, and Safari and Firefox do not
+   always count a scroll box's bottom padding as room to scroll into, so the
+   space is a real block at the end of the list rather than padding. */
 @media (max-width: 480px) {
   .cart-container {
-    padding-bottom: calc(156px + env(safe-area-inset-bottom));
+    padding-bottom: 0;
+  }
+  .cart-container::after {
+    content: "";
+    display: block;
+    height: calc(156px + env(safe-area-inset-bottom));
   }
 }
