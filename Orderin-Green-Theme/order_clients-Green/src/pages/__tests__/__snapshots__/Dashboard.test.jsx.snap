@@ -168,10 +168,10 @@ exports[`Dashboard > matches the snapshot 1`] = `
             Tables Occupied
           </p>
           <h2>
-            1 / 2
+            0 / 2
           </h2>
           <span>
-            50% Occupancy
+            0% Occupancy
           </span>
         </div>
       </div>

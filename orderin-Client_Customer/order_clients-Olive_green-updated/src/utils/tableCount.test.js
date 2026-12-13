@@ -51,9 +51,11 @@ describe("countOccupiedStoredTables", () => {
   const tables = [
     { num: 1, status: "occupied" }, // open order: counts
     { num: 2, status: "occupied" }, // all orders delivered: does not count
-    { num: 3, status: "occupied" }, // marked by hand, no orders today: counts
+    { num: 3, status: "occupied", updatedAt: today(8) }, // marked by hand today, no orders today: counts
     { num: 4, status: "available" }, // open order but not stored occupied: no
     { num: 5, status: "cleaning" },
+    { num: 6, status: "occupied", updatedAt: yesterday }, // marked days ago, nothing open: no
+    { num: 7, status: "occupied" }, // no date at all, nothing open: no
   ];
   const orders = [
     { timestamp: today(9), tableNumber: "1", status: "Preparing" },
@@ -65,6 +67,11 @@ describe("countOccupiedStoredTables", () => {
 
   it("counts stored-occupied tables with an open order or no orders today", () => {
     expect(countOccupiedStoredTables(tables, orders, NOW)).toBe(2);
+  });
+
+  it("reads Firestore timestamps on the table", () => {
+    const ts = { toDate: () => today(7) };
+    expect(countOccupiedStoredTables([{ num: 9, status: "occupied", updatedAt: ts }], [], NOW)).toBe(1);
   });
 
   it("drops to 0 once every order on the occupied tables is delivered", () => {

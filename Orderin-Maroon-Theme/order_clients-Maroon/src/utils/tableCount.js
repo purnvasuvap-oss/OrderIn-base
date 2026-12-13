@@ -45,14 +45,18 @@ export const getOccupiedTablesCount = (orders = [], now = new Date()) =>
 
 /**
  * Green and Maroon keep a stored status per table. Count a table stored as
- * occupied only if it still has an open order today, or staff marked it by
- * hand and it has had no orders today. Nothing is written back.
+ * occupied only if it still has an open order today, or it was marked
+ * occupied today (by staff, by hand) and has had no orders today. A table
+ * marked on an earlier day with nothing open no longer counts (it kept
+ * Tables Occupied above 0 for days). Nothing is written back.
  */
 export const countOccupiedStoredTables = (tables = [], orders = [], now = new Date()) => {
   const { withOrders, open } = getTodaysTableKeys(orders, now);
   return (tables || []).filter((t) => {
     if (!t || t.status !== "occupied") return false;
     const key = String(t.num);
-    return open.has(key) || !withOrders.has(key);
+    if (open.has(key)) return true;
+    const markedAt = parseOrderTimestamp({ timestamp: t.occupiedAt || t.updatedAt });
+    return !withOrders.has(key) && Boolean(markedAt) && sameDay(markedAt, now);
   }).length;
 };
