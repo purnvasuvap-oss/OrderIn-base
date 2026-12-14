@@ -812,7 +812,8 @@
   .filter-fab span { display: none; }
 }
 /* Room below the last dish for the floating "Need help?" button, so it
-   never sits on the last card at the end of the list (final-ready audit). */
+   never sits on the last card at the end of the list (final-ready audit).
+   Here it rests above the filter button, about 204px from the bottom. */
 .menu-container {
-  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+  padding-bottom: calc(224px + env(safe-area-inset-bottom));
 }
