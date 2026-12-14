@@ -1370,3 +1370,7 @@ td {
     min-width: 720px;
   }
 }
+/* Staff fixes, 15 Dec: Finance tabs at least 44px tall on every screen;
+   the table number / phone under a customer never below 12px. */
+.fin-nav-btn { min-height: 44px; box-sizing: border-box; }
+.fin-table-no { font-size: max(12px, 0.9em); }
