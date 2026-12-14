@@ -25,6 +25,9 @@
   left: 0;
   width: 100%;
   height: calc(100vh - 60px);
+  /* The visible screen: on phones 100vh is taller than what shows, which put
+     the end of the popup (and its last options) under the browser bar. */
+  height: calc(100dvh - 60px);
   background-color: #3c2213;
   background-image:
     radial-gradient(ellipse 70% 40% at 15% 8%, rgba(245, 231, 198, 0.06) 0%, transparent 60%),
@@ -189,7 +192,9 @@
   margin-top: -26px;
   z-index: 4;
   box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.5);
-  padding-bottom: 190px;
+  /* The total bar is sticky in the same scroll box and takes its own room
+     at the end, so the last option always scrolls clear of it. */
+  padding-bottom: 28px;
 }
 
 .chef-stamp {
@@ -433,11 +438,12 @@
 }
 
 /* ============ STICKY BOTTOM BAR ============ */
+/* Sticky inside the popup (not fixed to the screen): every option group can
+   be scrolled fully above it, and at the end it sits under the content. */
 .bottom-bar {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: 78px;
+  position: sticky;
+  margin: 0 12px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -449,7 +455,7 @@
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
   z-index: 60;
   border: 1px solid rgba(217, 165, 68, 0.22);
-  max-width: calc(100vw - 24px);
+  gap: 12px;
 }
 
 .price-label {

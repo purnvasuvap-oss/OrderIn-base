@@ -25,6 +25,9 @@
   left: 0;
   width: 100%;
   height: calc(100vh - 60px);
+  /* The visible screen: on phones 100vh is taller than what shows, which put
+     the end of the popup (and its last options) under the browser bar. */
+  height: calc(100dvh - 60px);
   background: var(--bg-base);
   color: var(--text-primary);
   z-index: 2000;
@@ -185,7 +188,9 @@
   margin-top: -26px;
   z-index: 4;
   box-shadow: 0 -12px 32px rgba(63, 68, 28, 0.15);
-  padding-bottom: 190px;
+  /* The total bar below is sticky in the same scroll box, so it takes its own
+     room at the end: no big padding needed to scroll the last option clear. */
+  padding-bottom: 28px;
 }
 
 .chef-stamp {
@@ -437,11 +442,12 @@
 /* ============ STICKY BOTTOM BAR ============ */
 /* Kept as a dark glass bar (matches the hero) since it floats over the
    page and needs to stay legible over whatever content scrolls beneath it. */
+/* Sticky inside the popup (not fixed to the screen): every option group can
+   be scrolled fully above it, and at the end it sits under the content. */
 .bottom-bar {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: 78px;
+  position: sticky;
+  margin: 0 12px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -453,7 +459,7 @@
   box-shadow: 0 14px 34px rgba(28, 27, 23, 0.45);
   z-index: 60;
   border: 1px solid rgba(247, 245, 233, 0.08);
-  max-width: calc(100vw - 24px);
+  gap: 12px;
 }
 
 .price-label {
