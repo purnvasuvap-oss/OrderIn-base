@@ -20,8 +20,15 @@ const renderMenu = () =>
 
 describe('Menu', () => {
   it('matches the snapshot', () => {
-    const { asFragment } = renderMenu();
-    expect(asFragment()).toMatchSnapshot();
+    // The welcome line depends on the hour: pin it so the snapshot is stable.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 0, 1, 9, 0, 0));
+    try {
+      const { asFragment } = renderMenu();
+      expect(asFragment()).toMatchSnapshot();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders the header, footer and the search box', () => {

@@ -144,3 +144,21 @@
     flex: 0 0 auto;
     max-width: 40%;
 }
+
+/* ── Red diner polish (final-ready, item 6): teal header band ── */
+.header-bar {
+    background: linear-gradient(135deg, #00796b 0%, #00a18d 100%);
+}
+.header-brand-name,
+.table-number {
+    color: #ffffff;
+}
+.header-bar:has(.header-brand-name) .table-number {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: 15px;
+}
+.menu-icon {
+    color: #ffffff;
+}

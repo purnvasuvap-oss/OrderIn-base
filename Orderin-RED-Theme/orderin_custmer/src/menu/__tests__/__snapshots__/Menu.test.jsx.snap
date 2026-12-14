@@ -8,6 +8,16 @@ exports[`Menu > matches the snapshot 1`] = `
     <div
       data-testid="header"
     />
+    <section
+      aria-label="Welcome"
+      class="menu-hero"
+    >
+      <p
+        class="menu-hero-greet"
+      >
+        Good morning
+      </p>
+    </section>
     <div
       class="search-bar-container"
     >
