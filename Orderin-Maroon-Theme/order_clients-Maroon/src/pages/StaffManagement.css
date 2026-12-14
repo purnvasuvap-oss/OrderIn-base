@@ -1277,3 +1277,13 @@
   .sm-table:has(.sm-trow-att) .sm-trow-att { margin: 0 0 10px; }
   .sm-trow-staff .sm-cell-pin .sm-icon-btn { margin-left: 0; }
 }
+
+/* ---- Readable text on the light cards (final-ready-2, live check) ----
+   Labels and the "Zone:" / "Team:" prefixes were faint (contrast 2.7–4.0);
+   the danger button's white text needed a darker red. */
+.staff-mgmt-page {
+  --sm-text-2: rgba(38, 16, 19, 0.8);
+  --sm-text-3: rgba(38, 16, 19, 0.7);
+}
+.sm-tag-label { opacity: 0.85; }
+.sm-btn-danger { background: #c62828; }
