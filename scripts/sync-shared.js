@@ -224,6 +224,11 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
   })),
+  // Readable and tappable on every screen: loaded last by every diner app.
+  {
+    source: 'shared/customer/responsive-floor.css',
+    targets: CUSTOMER_APPS.map((app) => `${app}/src/responsive-floor.css`),
+  },
   // Phone layout fixes, loaded last by every staff app (B9).
   {
     source: 'shared/staff/mobile-fixes.css',

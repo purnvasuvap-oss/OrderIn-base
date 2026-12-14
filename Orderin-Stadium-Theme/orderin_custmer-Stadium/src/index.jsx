@@ -6,6 +6,7 @@ import App from './App';
 import { CartProvider } from './context/CartContext';
 import reportWebVitals from './reportWebVitals';
 import './mobile-fixes.css';
+import './responsive-floor.css';
 import { AppErrorBoundary, OfflineBanner, ConfigGate } from "./components/AppStatus/AppStatus";
 import { APP_ENV } from "./config/appEnv";
 
