@@ -899,7 +899,7 @@
   margin-bottom: 12px;
 }
 .sm-hint {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   color: var(--sm-text-3) !important;
 }
 .sm-pin-reveal {
@@ -1715,3 +1715,45 @@
 .sm-payslip-line { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .sm-payslip-line.minus { color: var(--sm-text-2); }
 .sm-payslip-line.total { font-weight: 700; border-top: 1px solid var(--sm-line); padding-top: 6px; margin-top: 4px; }
+
+/* ---- Readable on every screen (final-ready-2) ----
+   Nothing on this page below 12px, and small buttons are full-size tap
+   targets on touch screens. */
+.sm-cell-label, .sm-thead span, .sm-tag, .sm-tag-label, .sm-rolebadge, .sm-emp-email { font-size: 12px; }
+.sm-btn-xs { font-size: 12px; }
+.sm-hint, .sm-summary-lbl, .sm-cal-headcell, .sm-roster-headcell, .sm-inline-link, .sm-form-divider { font-size: 12px; }
+.sm-avatar { font-size: 12px; }
+/* Attendance: the two panels shrink to the screen instead of running past it. */
+@media (max-width: 1000px) { .sm-att-panel { grid-template-columns: minmax(0, 1fr); } }
+/* Phones: date pickers and their button wrap instead of pushing off screen. */
+@media (max-width: 560px) {
+  .sm-form-row { flex-wrap: wrap; }
+  .sm-form-row > * { min-width: 0; }
+  .sm-report-head .sm-form-row > .sm-btn { flex: 1 1 100%; }
+}
+.sm-att-panel > * { min-width: 0; }
+.sm-emp-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+@media (max-width: 1000px), (pointer: coarse) {
+  .sm-btn-xs { min-height: 44px; min-width: 44px; }
+}
+/* Phones: the tabs scroll sideways in their own strip (the fade at the edge
+   is the hint) instead of squashing into three-line labels or running off
+   the screen. */
+@media (max-width: 760px) {
+  .sm-tabs {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .sm-tabs::-webkit-scrollbar { display: none; }
+  .sm-tab { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
+}
+/* Popups: the title and the action buttons stay in view while the form
+   scrolls inside; the popup never runs past the visible screen. */
+.sm-modal { max-height: 90vh; max-height: 90dvh; }
+.sm-modal-head { position: sticky; top: 0; z-index: 2; }
+.sm-modal-foot { position: sticky; bottom: 0; z-index: 2; }
