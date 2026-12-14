@@ -372,6 +372,20 @@ function Cart({ onBackClick }) {
               );
             })}
 
+            {/* In the page, not floating: as a fixed button it covered the order
+                summary and Checkout on phones (final-ready audit). */}
+            <div className="clear-cart-row">
+              <button
+                type="button"
+                className="clear-cart-fab"
+                aria-label="Clear cart"
+                onClick={() => setShowClearConfirm(true)}
+              >
+                <Trash2 size={16} />
+                <span>Clear Cart</span>
+              </button>
+            </div>
+
             <div className="cart-total">
               <div className="cart-total-row">
                 <span>Order Total</span>
@@ -410,17 +424,6 @@ function Cart({ onBackClick }) {
         </div>
       )}
 
-      {activeTab === "Current Order" && cartItems.length > 0 && (
-        <button
-          type="button"
-          className="clear-cart-fab"
-          aria-label="Clear cart"
-          onClick={() => setShowClearConfirm(true)}
-        >
-          <Trash2 size={18} />
-          <span>Clear</span>
-        </button>
-      )}
 
       {lastRemoved && (
         <div className="cart-undo-toast" role="status">

@@ -872,3 +872,21 @@ body {
   background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
   color: #fff;
 }
+
+/* Clear Cart sits in the page above the order summary (final-ready audit):
+   fixed, it covered the summary and Checkout on phones. */
+.clear-cart-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 14px;
+}
+.clear-cart-row .clear-cart-fab {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  z-index: auto;
+  padding: 10px 16px;
+  font-size: 13px;
+}

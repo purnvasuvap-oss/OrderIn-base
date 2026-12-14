@@ -956,3 +956,13 @@ button {
     height: calc(156px + env(safe-area-inset-bottom));
   }
 }
+
+/* The round "Need help?" button rests at the right edge beside the order
+   summary when the page is scrolled to the end: keep the heading text clear
+   of it (final-ready audit). */
+@media (max-width: 480px) {
+  .summary-heading h3,
+  .summary-heading p {
+    padding-inline: 52px;
+  }
+}

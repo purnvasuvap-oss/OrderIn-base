@@ -811,3 +811,8 @@
   .filter-fab { right: 16px; bottom: 90px; padding: 11px 16px; }
   .filter-fab span { display: none; }
 }
+/* Room below the last dish for the floating "Need help?" button, so it
+   never sits on the last card at the end of the list (final-ready audit). */
+.menu-container {
+  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+}

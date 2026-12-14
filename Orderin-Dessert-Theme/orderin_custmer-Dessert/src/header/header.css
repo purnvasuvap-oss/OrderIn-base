@@ -145,3 +145,17 @@
     letter-spacing: 0.01em;
     color: #d9a544;
 }
+
+/* With the name on the left, "Table N" sits in the row beside it instead of
+   being centred on top of it: the name takes the free space and ends in "…"
+   when it is too long, so the two never overlap (same fix as Red). */
+.header-bar .header-brand-name {
+    flex: 1 1 auto;
+    max-width: none;
+}
+.header-bar:has(.header-brand-name) .table-number {
+    position: static;
+    transform: none;
+    flex: 0 0 auto;
+    max-width: 40%;
+}

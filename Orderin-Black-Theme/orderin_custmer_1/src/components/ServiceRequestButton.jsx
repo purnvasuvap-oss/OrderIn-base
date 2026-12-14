@@ -36,7 +36,7 @@ export const AVOID_SELECTOR = [
 const MAX_LIFT_SHARE = 0.5;
 // On these pages small phones get a round icon instead of the wide pill.
 const COMPACT_ON = [/^\/cart/, /^\/payments/];
-export const COMPACT_MAX_WIDTH = 400;
+export const COMPACT_MAX_WIDTH = 480;
 
 /** Whether the bubble should shrink to a round icon. Pure, for tests. */
 export function isCompactHelp(pathname, viewportWidth) {

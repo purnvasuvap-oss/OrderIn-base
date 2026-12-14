@@ -980,3 +980,9 @@
   .hero-title { font-size: 1.55rem; }
 }
 
+
+/* Room below the last dish for the floating "Need help?" button, so it
+   never sits on the last card at the end of the list (final-ready audit). */
+.menu-container {
+  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+}

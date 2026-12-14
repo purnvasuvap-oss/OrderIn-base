@@ -650,6 +650,20 @@ function Cart({ onBackClick }) {
               })}
             </div>
 
+            {/* In the page, not floating: as a fixed button it covered the order
+                summary and Checkout on phones (final-ready audit). */}
+            <div className="clear-cart-row">
+              <button
+                type="button"
+                className="clear-cart-fab"
+                aria-label="Clear cart"
+                onClick={() => setShowClearConfirm(true)}
+              >
+                <Trash2 size={16} />
+                <span>Clear Cart</span>
+              </button>
+            </div>
+
             <section className="summary-card">
               <div className="summary-heading">
                 <h3>Order summary</h3>
@@ -689,16 +703,6 @@ function Cart({ onBackClick }) {
                 </button>
               </div>
             </section>
-
-            <button
-              type="button"
-              className="clear-cart-fab"
-              aria-label="Clear cart"
-              onClick={() => setShowClearConfirm(true)}
-            >
-              <Trash2 size={18} />
-              <span>Clear</span>
-            </button>
           </div>
         )
       ) : (

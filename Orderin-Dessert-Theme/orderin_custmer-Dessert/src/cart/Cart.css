@@ -859,3 +859,31 @@ button {
   background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
   color: #fff;
 }
+
+/* Clear Cart sits in the page above the order summary (final-ready audit):
+   fixed, it covered the summary and Checkout on phones. */
+.clear-cart-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 14px;
+}
+.clear-cart-row .clear-cart-fab {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+  z-index: auto;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+/* The round "Need help?" button rests at the right edge beside the order
+   summary when the page is scrolled to the end: keep the heading text clear
+   of it (final-ready audit). */
+@media (max-width: 480px) {
+  .summary-heading h3,
+  .summary-heading p {
+    padding-inline: 52px;
+  }
+}
