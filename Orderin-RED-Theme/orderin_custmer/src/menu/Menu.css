@@ -634,7 +634,7 @@
 }
 .menu-hero-name {
   margin: 2px 0 0;
-  font-size: clamp(24px, 6.4vw, 32px);
+  font-size: clamp(20px, 5.4vw, 26px);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: 0.01em;

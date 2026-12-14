@@ -16,7 +16,6 @@ import "../utils/offerPricing.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import DietMark from "../components/DietMark";
 import { activateOnKey } from "../utils/a11y";
-import useRestaurantProfile from "../hooks/useRestaurantProfile";
 
 // Export a stable store object to avoid changing export shapes during HMR. The store
 // has a small subscribe API so consumers can react when products change.
@@ -98,7 +97,6 @@ const prefetchImageWithRetries = (url, attempts = 2, timeout = 3000) => {
 function Menu({ setIsLoading }) {
   const { getPathWithTable } = useTableNumber();
   const navigate = useNavigate();
-  const { profile: restaurantProfile } = useRestaurantProfile();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   useDiscountSettings(); // re-render when the restaurant changes its discount switches
@@ -348,7 +346,7 @@ function Menu({ setIsLoading }) {
       <Header />
       <section className="menu-hero" aria-label="Welcome">
         <p className="menu-hero-greet">{greeting}</p>
-        {restaurantProfile.name && <h1 className="menu-hero-name">{restaurantProfile.name}</h1>}
+        <h1 className="menu-hero-name">What would you like today?</h1>
       </section>
 
       {showAd && adPromotion && (
