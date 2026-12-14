@@ -752,7 +752,7 @@ img {
 
 .sub-by-text,
 .sub-company-name-text {
-  font-size: clamp(11px, 1.15vw, 14px) !important;
+  font-size: clamp(12px, 1.15vw, 14px) !important;
   line-height: 1.35 !important;
 }
 
@@ -1552,7 +1552,7 @@ img {
 .login-redesign .sub-by-text,
 .login-redesign .sub-company-name-text {
   color: rgba(255, 255, 255, 0.92) !important;
-  font-size: clamp(11px, 1vw, 14px) !important;
+  font-size: clamp(12px, 1vw, 14px) !important;
   line-height: 1.35 !important;
 }
 
@@ -2026,7 +2026,7 @@ img {
 
   .login-redesign .login-eyebrow {
     margin-bottom: 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .login-redesign .sub-restaurant-name {
@@ -2255,7 +2255,7 @@ img {
     margin: 0 !important;
     overflow: hidden;
     color: #68605c !important;
-    font-size: clamp(10.5px, 2.8vw, 12px) !important;
+    font-size: clamp(12px, 2.8vw, 12px) !important;
     line-height: 1.25 !important;
     text-align: center;
     -webkit-box-orient: vertical;
@@ -2318,7 +2318,7 @@ img {
 
   .card- p {
     min-height: 30px;
-    font-size: 10.5px !important;
+    font-size: 12px !important;
     line-height: 1.2 !important;
   }
 }
@@ -2350,7 +2350,7 @@ img {
     width: 100% !important;
     min-height: 42px !important;
     padding: 8px 6px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
     line-height: 1.15;
     white-space: normal !important;
   }
@@ -2429,7 +2429,7 @@ img {
   }
 
   .Inventory-card-stat h4 {
-    font-size: clamp(10px, 2.8vw, 12px) !important;
+    font-size: clamp(12px, 2.8vw, 12px) !important;
     line-height: 1.15 !important;
     text-align: center;
   }
@@ -2465,7 +2465,7 @@ img {
   }
 
   .left-stats .stat .label {
-    font-size: clamp(10px, 2.8vw, 12px) !important;
+    font-size: clamp(12px, 2.8vw, 12px) !important;
     line-height: 1.15;
   }
 

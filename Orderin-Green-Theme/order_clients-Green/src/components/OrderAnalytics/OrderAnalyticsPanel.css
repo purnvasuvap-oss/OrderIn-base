@@ -136,7 +136,7 @@
 }
 
 .OrderAnalytics-bar-pct {
-  font-size: 11px;
+  font-size: 12px;
   color: #888;
   width: 50px;
   text-align: right;
@@ -176,7 +176,7 @@
 }
 
 .OrderAnalytics-category-item {
-  font-size: 11px;
+  font-size: 12px;
   color: #555;
   padding: 2px 4px;
   background: rgba(255,255,255,0.7);
@@ -184,7 +184,7 @@
 }
 
 .OrderAnalytics-category-more {
-  font-size: 11px;
+  font-size: 12px;
   color: #999;
   margin-top: 4px;
 }
@@ -222,7 +222,7 @@
 }
 
 .OrderAnalytics-weekday-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #555;
 }
@@ -241,7 +241,7 @@
 }
 
 .OrderAnalytics-weekday-item {
-  font-size: 10px;
+  font-size: 12px;
   color: #666;
   background: #f0f0f0;
   padding: 2px 4px;
@@ -268,7 +268,7 @@
 
 .OrderAnalytics-insight-label {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: #666;
   margin-bottom: 6px;
   font-weight: 600;
@@ -290,7 +290,7 @@
 }
 
 .OrderAnalytics-insight-tag {
-  font-size: 11px;
+  font-size: 12px;
   background: #f5e6c9;
   color: #7a4a12;
   padding: 3px 6px;
@@ -326,7 +326,7 @@
 }
 
 .OrderAnalytics-warning-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #dc2626;
   background: #fee2e2;
@@ -365,7 +365,7 @@
 }
 
 .OrderAnalytics-common-days {
-  font-size: 11px;
+  font-size: 12px;
   color: #888;
   background: #dcfce7;
   padding: 2px 6px;

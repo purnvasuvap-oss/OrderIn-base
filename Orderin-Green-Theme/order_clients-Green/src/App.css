@@ -567,7 +567,7 @@ html, body, #root {
   }
 
   .sub-by-text {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   input[type="text"],
@@ -689,13 +689,13 @@ html, body, #root {
   }
 
   .sub-tagline {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 13px;
     margin-top: 4px;
   }
 
   .sub-by-text {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .sub-company-name-text {
@@ -710,7 +710,7 @@ html, body, #root {
   }
 
   .sub-welcome-text {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .sub-login-right {

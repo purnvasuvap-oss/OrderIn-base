@@ -192,7 +192,7 @@
   border: none;
   padding: 0;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--mx-ink);
   text-decoration: underline;
@@ -231,7 +231,7 @@
 }
 
 .Inventory-activity-entry p {
-  font-size: 11px;
+  font-size: 12px;
   margin: 0 0 2px 0;
   max-width: 100%;
   color: var(--mx-ink);
@@ -243,7 +243,7 @@
 }
 
 .Inventory-activity-entry span {
-  font-size: 10px;
+  font-size: 12px;
   color: rgba(38, 16, 19, 0.6);
   display: block;
   max-width: 100%;
@@ -657,7 +657,7 @@
     margin-top: 2px;
   }
   .Inventory-card-stat h4 { font-size: 13px; }
-  .Inventory-card-stat p  { font-size: 11px; }
+  .Inventory-card-stat p  { font-size: 12px; }
   .Inventory-card-stat h2 { font-size: 19px; }
 
   .Inventory-toolbar-container {
@@ -789,7 +789,7 @@
     padding: 6px 10px;
   }
   .Inventory-card-stat h4 { font-size: 12px; }
-  .Inventory-card-stat p  { font-size: 11px; }
+  .Inventory-card-stat p  { font-size: 12px; }
   .Inventory-card-stat h2 { font-size: 18px; }
   .Inventory-card-activity {
     max-width: 330px;
@@ -799,8 +799,8 @@
   }
   .Inventory-activity-heading { font-size: 12px; margin-bottom: 4px; }
   .Inventory-activity-entry { padding: 3px 8px; margin-bottom: 4px; }
-  .Inventory-activity-entry p { font-size: 10px; }
-  .Inventory-activity-entry span { font-size: 9px; }
+  .Inventory-activity-entry p { font-size: 12px; }
+  .Inventory-activity-entry span { font-size: 12px; }
   .Inventory-toolbar-container {
     padding: 0 12px 6px 12px;
     flex-wrap: nowrap;
@@ -868,8 +868,8 @@
     min-height: 100px;
   }
   .Inventory-activity-heading { font-size: 12px; }
-  .Inventory-activity-entry p { font-size: 11px; }
-  .Inventory-activity-entry span { font-size: 10px; }
+  .Inventory-activity-entry p { font-size: 12px; }
+  .Inventory-activity-entry span { font-size: 12px; }
 
   /* --- TOOLBAR FIX --- */
   .Inventory-toolbar-container {
@@ -962,7 +962,7 @@
     transform: translateY(-50%);
     height: 32px;
     width: 60px;
-    font-size: 10px;
+    font-size: 12px;
     z-index: 10;
     min-height: 32px;
   }
@@ -992,8 +992,8 @@
     flex: initial;
   }
   .Inventory-card-stat h2 { font-size: 16px; }
-  .Inventory-card-stat h4 { font-size: 11px; margin: 3px; }
-  .Inventory-card-stat p  { font-size: 10px; }
+  .Inventory-card-stat h4 { font-size: 12px; margin: 3px; }
+  .Inventory-card-stat p  { font-size: 12px; }
   .Inventory-card-top     { gap: 6px; }
 
   .Inventory-card-activity {
@@ -1016,7 +1016,7 @@
     border-left-width: 3px;
   }
   .Inventory-activity-entry p {
-    font-size: 10px;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1025,7 +1025,7 @@
     opacity: 1 !important;
   }
   .Inventory-activity-entry span {
-    font-size: 9px;
+    font-size: 12px;
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
@@ -1086,7 +1086,7 @@
     flex: 1;
     height: 32px;
     padding: 4px 8px;
-    font-size: 11px;
+    font-size: 12px;
     border-radius: 6px;
   }
 
@@ -1102,20 +1102,20 @@
     -webkit-overflow-scrolling: touch;
   }
   .Inventory-inventory-table {
-    font-size: 11px;
+    font-size: 12px;
     border-width: 1px;
     width: 100%;
     table-layout: fixed;
   }
   .Inventory-inventory-table th {
     padding: 6px 8px;
-    font-size: 10px;
+    font-size: 12px;
     white-space: normal;
     word-break: break-word;
   }
   .Inventory-inventory-table td {
     padding: 6px 8px;
-    font-size: 10px;
+    font-size: 12px;
     white-space: normal;
     word-break: break-word;
   }
@@ -1148,7 +1148,7 @@
     right: 8px;
     top: 6px;
     padding: 3px 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .Inventory-btn {
     padding: 8px 16px;
@@ -1158,7 +1158,7 @@
   .Inventory-btn-group { gap: 12px; margin-top: 8px; }
   .Inventory-btn.Inventory-full { width: 100%; margin: 8px auto; }
   .Inventory-action { gap: 8px; }
-  .Inventory-status { gap: 3px; font-size: 11px; }
+  .Inventory-status { gap: 3px; font-size: 12px; }
 
   input[type="text"],
   input[type="email"],
@@ -1186,8 +1186,8 @@
     width: auto; min-width: 0; min-height: 100px; height: auto;
     padding: 8px 8px; border-radius: 8px; flex: initial;
   }
-  .Inventory-card-stat h4 { font-size: 11px; }
-  .Inventory-card-stat p  { font-size: 10px; }
+  .Inventory-card-stat h4 { font-size: 12px; }
+  .Inventory-card-stat p  { font-size: 12px; }
   .Inventory-card-stat h2 { font-size: 16px; }
   .Inventory-card-activity {
     width: 100%; max-width: 380px; min-width: 0;
@@ -1195,8 +1195,8 @@
     grid-column: 1 / -1; justify-self: center; margin-top: 4px;
   }
   .Inventory-activity-heading { font-size: 12px; }
-  .Inventory-activity-entry p { font-size: 10px; display: block !important; }
-  .Inventory-activity-entry span { font-size: 9px; display: block !important; }
+  .Inventory-activity-entry p { font-size: 12px; display: block !important; }
+  .Inventory-activity-entry span { font-size: 12px; display: block !important; }
 
   /* --- TOOLBAR FIX --- */
   .Inventory-toolbar-container {
@@ -1252,19 +1252,19 @@
     grid-column: 1 / -1;
     height: auto; min-height: 75px;
   }
-  .Inventory-activity-heading { font-size: 11px; margin-bottom: 4px; }
+  .Inventory-activity-heading { font-size: 12px; margin-bottom: 4px; }
   .Inventory-activity-entry { padding: 3px 6px; margin-bottom: 3px; }
   .Inventory-activity-entry p {
-    font-size: 9px;
+    font-size: 12px;
     display: block !important;
     visibility: visible !important;
   }
   .Inventory-activity-entry span {
-    font-size: 8px;
+    font-size: 12px;
     display: block !important;
     visibility: visible !important;
   }
-  .Inventory-card-stat h4 { font-size: 11px; }
+  .Inventory-card-stat h4 { font-size: 12px; }
   .Inventory-card-stat h2 { font-size: 14px; }
   .Inventory-title-main   { font-size: 12px; }
   .Inventory-toolbar-container {
@@ -1287,7 +1287,7 @@
     max-width: 100%;
     box-sizing: border-box;
     height: 32px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .Inventory-filter-select {
     width: 100%;
@@ -1295,20 +1295,20 @@
     min-width: 0;
     box-sizing: border-box;
     height: 32px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .Inventory-toolbar-right {
     width: 100%;
     box-sizing: border-box;
   }
-  .Inventory-btn-action   { padding: 4px 8px; font-size: 9px; height: 30px; flex: 1; }
+  .Inventory-btn-action   { padding: 4px 8px; font-size: 12px; height: 30px; flex: 1; }
   .Inventory-modal-box    { padding: 10px; }
   .Inventory-modal-header h3 { font-size: 14px; }
   .Inventory-modal-body input { padding: 6px 8px; font-size: 12px; }
-  .Inventory-btn          { padding: 6px 12px; font-size: 11px; }
-  .Inventory-inventory-table { font-size: 9px; }
+  .Inventory-btn          { padding: 6px 12px; font-size: 12px; }
+  .Inventory-inventory-table { font-size: 12px; }
   .Inventory-inventory-table th,
-  .Inventory-inventory-table td { padding: 4px 6px; font-size: 9px; }
+  .Inventory-inventory-table td { padding: 4px 6px; font-size: 12px; }
 }
 /* ── Rot Index / Item Manager additions ── */
 /* Red Zone band colors (Green/Amber/Red) are semantic status colors and are
@@ -1351,7 +1351,7 @@
   border: none;
   border-radius: 6px;
   padding: 5px 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;

@@ -175,7 +175,7 @@
 .kds-print-btn:hover { background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.16); }
 
 .kds-overdue-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   background: #E14B4B;
   color: #fff;

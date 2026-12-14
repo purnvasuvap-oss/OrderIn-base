@@ -63,7 +63,7 @@ body{
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
-  font-size: clamp(11px, 2vw, 16px);
+  font-size: clamp(12px, 2vw, 16px);
   white-space: nowrap;
   flex: 0 1 auto;
   min-width: fit-content;
@@ -623,7 +623,7 @@ td {
 
   .fin-nav-btn {
     padding: clamp(8px, 1.5vw, 12px) clamp(16px, 3vw, 32px);
-    font-size: clamp(11px, 2vw, 13px);
+    font-size: clamp(12px, 2vw, 13px);
     white-space: nowrap;
   }
 
@@ -685,7 +685,7 @@ td {
 
   .fin-nav-btn {
     padding: clamp(8px, 1.5vw, 11px) clamp(12px, 2.5vw, 28px);
-    font-size: clamp(10px, 1.8vw, 14px);
+    font-size: clamp(12px, 1.8vw, 14px);
   }
 }
 
@@ -743,7 +743,7 @@ td {
     top: 90px;
     left: 10px;
     padding: 6px 10px;
-    font-size: 11px;
+    font-size: 12px;
     z-index: 100;
     min-height: 34px;
     min-width: 34px;
@@ -770,7 +770,7 @@ td {
     width: auto;
     flex: 1 1 0;
     padding: 10px 8px;
-    font-size: 11px;
+    font-size: 12px;
     min-height: 40px;
     white-space: nowrap;
   }
@@ -793,7 +793,7 @@ td {
 
   .fin-orders-table {
     max-height: 45vh;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   thead {
@@ -804,13 +804,13 @@ td {
   th, td {
     padding: 8px 8px;
     min-width: 64px;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 500;
   }
 
   .fin-payment-badge {
     padding: 6px 10px;
-    font-size: 10px;
+    font-size: 12px;
     min-width: 70px;
     border-radius: 6px;
   }
@@ -834,7 +834,7 @@ td {
   .analysis-btn {
     flex: 1;
     padding: 8px 12px;
-    font-size: 10px;
+    font-size: 12px;
     min-width: 80px;
     border-radius: 6px;
   }
@@ -859,7 +859,7 @@ td {
 
   .sub-nav-btn {
     padding: 8px 12px;
-    font-size: 10px;
+    font-size: 12px;
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -924,27 +924,27 @@ td {
 
   .fin-nav-btn {
     padding: 8px 6px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .fin-orders-table {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   th, td {
     padding: 6px 6px;
     min-width: 56px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .fin-payment-badge {
     padding: 5px 8px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .analysis-btn {
     padding: 6px 8px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .graph-area1, .graph-area2, .graph-area3 {
@@ -957,7 +957,7 @@ td {
 
   .sub-nav-btn {
     padding: 6px 10px;
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 
@@ -1109,7 +1109,7 @@ td {
 }
 
 .fin-ledger-settlement-line > span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;

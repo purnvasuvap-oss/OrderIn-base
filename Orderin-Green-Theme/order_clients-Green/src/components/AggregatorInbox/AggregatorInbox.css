@@ -85,7 +85,7 @@
 }
 
 .agg-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -102,7 +102,7 @@
 }
 
 .agg-tag {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 6px;
   border-radius: 6px;
   border: 1px dashed currentColor;
@@ -260,7 +260,7 @@
 .agg-source {
   display: inline-block;
   margin-left: 6px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;

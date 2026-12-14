@@ -564,7 +564,7 @@
 
   .feedback-footer-section {
     gap: 4px;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .time-icon {
@@ -612,7 +612,7 @@
   .feedback-index {
     width: 20px;
     height: 20px;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .customer-name {
@@ -625,6 +625,6 @@
   }
 
   .feedback-footer-section {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
 }

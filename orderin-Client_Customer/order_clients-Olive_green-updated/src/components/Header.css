@@ -157,7 +157,7 @@
   .notification-badge {
     min-width: 16px;
     height: 16px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .icon-img {
@@ -494,7 +494,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: #a1adb8;
   justify-content: flex-end;
 }
@@ -700,7 +700,7 @@
   }
 
   .activity-time {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .activity-icon {
@@ -724,7 +724,7 @@
   }
 
   .feedback-phone {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .rating-label {
@@ -745,7 +745,7 @@
   }
 
   .feedback-footer-section {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
 
   .empty-state {
@@ -794,4 +794,15 @@
   .feedback-comment {
     font-size: 0.75rem;
   }
+}
+
+/* Header icon buttons (notifications, log out): at least 44px on every
+   screen, not only on phones (staff fixes, 15 Dec). */
+.header .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }

@@ -264,7 +264,7 @@ td {
    Paid/unpaid colors reuse this file's own ledger-status green/red pair. */
 .fin-pay-badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   border-radius: 20px;
   padding: 3px 10px;
@@ -314,7 +314,7 @@ td {
 .fin-accepted-pill {
   display: inline-flex;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   border-radius: 20px;
   padding: 4px 10px;
@@ -556,7 +556,7 @@ td {
 }
 
 .fin-transit-time-label {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.72);
@@ -1334,7 +1334,7 @@ td {
   border-radius: 999px;
   background: rgba(15, 118, 110, 0.09);
   color: #0f766e;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -1481,7 +1481,7 @@ td {
 
 .fin-earnings-type-name {
   color: #667085;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -1510,7 +1510,7 @@ td {
   border-radius: 999px;
   background: #ffffff;
   color: #475467;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -1713,7 +1713,7 @@ td {
 }
 
 .fin-ledger-settlement-line > span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;

@@ -460,7 +460,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: #a1adb8;
   justify-content: flex-end;
 }
@@ -666,7 +666,7 @@
   }
 
   .activity-time {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .activity-icon {
@@ -690,7 +690,7 @@
   }
 
   .feedback-phone {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .rating-label {
@@ -711,7 +711,7 @@
   }
 
   .feedback-footer-section {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
 
   .empty-state {
@@ -764,3 +764,14 @@
 
 /* Dark brick bar with brass hardware */
 .header{background-image:linear-gradient(rgba(10,10,12,.84),rgba(10,10,12,.93)),repeating-linear-gradient(0deg,transparent 0 23px,rgba(216,177,122,.06) 24px 25px),repeating-linear-gradient(90deg,transparent 0 75px,rgba(216,177,122,.05) 76px 77px)}.header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--copper),transparent);opacity:.48}.header-left,.header-center,.header-right{z-index:1}.icon-btn{border:1px solid transparent}.icon-btn:hover{border-color:rgba(216,177,122,.35)}
+
+/* Header icon buttons (notifications, log out): at least 44px on every
+   screen, not only on phones (staff fixes, 15 Dec). */
+.header .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

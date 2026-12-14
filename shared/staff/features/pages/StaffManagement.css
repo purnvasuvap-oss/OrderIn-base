@@ -287,7 +287,7 @@
 }
 .sm-btn-xs {
   padding: 5px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .sm-export-btn {
   margin-left: auto;
@@ -333,7 +333,7 @@
 }
 .sm-thead {
   background: var(--sm-bg);
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--sm-text-3);
@@ -378,7 +378,7 @@
 .sm-avatar-sm {
   width: 26px;
   height: 26px;
-  font-size: 11px;
+  font-size: 12px;
   margin-right: 8px;
 }
 .sm-emp-name {
@@ -389,7 +389,7 @@
   white-space: nowrap;
 }
 .sm-emp-email {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--sm-text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -404,7 +404,7 @@
 .sm-tag {
   display: inline-flex;
   align-items: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.01em;
   padding: 2px 7px;
@@ -430,7 +430,7 @@
 .sm-rolebadge {
   display: inline-flex;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
   padding: 3px 9px;
@@ -570,7 +570,7 @@
   min-width: 760px;
 }
 .sm-roster-headcell {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   color: var(--sm-text-3);
   font-weight: 700;
@@ -607,7 +607,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 8px;
   border-radius: 6px;
@@ -616,7 +616,7 @@
 }
 .sm-shift-chip small {
   font-weight: 500;
-  font-size: 10px;
+  font-size: 12px;
   opacity: 0.85;
 }
 .sm-shift-chip-morning {
@@ -768,14 +768,14 @@
   color: var(--sm-gold);
 }
 .sm-summary-lbl {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--sm-text-2);
 }
 
 .sm-att-status {
   display: inline-flex;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 999px;
@@ -995,7 +995,7 @@
   }
   .sm-cell-label {
     display: block;
-    font-size: 10.5px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--sm-text-3);
@@ -1104,7 +1104,7 @@
     padding: 4px;
   }
   .sm-cal-badge {
-    font-size: 9px;
+    font-size: 12px;
     padding: 1px 5px;
   }
 }
@@ -1253,7 +1253,7 @@
 }
 .sm-cal-headcell {
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--sm-text-3);
@@ -1289,7 +1289,7 @@
 }
 .sm-cal-badge {
   align-self: flex-start;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1426,7 +1426,7 @@
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 12px;
   background: var(--sm-admin-t);
   color: var(--sm-gold);
   white-space: nowrap;
@@ -1522,7 +1522,7 @@
 .sm-att-req-status {
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .sm-att-req-pending { background: var(--sm-admin-t); color: var(--sm-gold); }
 .sm-att-req-approved { background: var(--sm-success-t); color: var(--sm-success); }
@@ -1580,7 +1580,7 @@
   border-radius: 999px;
   background: var(--sm-gold);
   color: var(--sf-ink, #132019);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   text-align: center;
 }
@@ -1796,3 +1796,34 @@
 .sm-rolebadge-floor { background: rgba(84, 190, 125, 0.30); }
 .sm-tag-zone, .sm-tag-team { color: var(--sm-text-2); }
 .sm-tag-jobrole { color: var(--sm-text); background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.30); }
+
+/* ---- 44px controls on desktop too (staff fixes, 15 Dec) ----
+   Phones already had 44px tabs and buttons; desktop tabs and buttons were
+   40-41px. Every tab, button, select and the search box is now at least
+   44px tall at every width, and icon-only buttons are 44px square. */
+.staff-mgmt-page .sm-tab,
+.staff-mgmt-page .sm-btn,
+.staff-mgmt-page .sm-back-btn,
+.staff-mgmt-page .sm-select,
+.staff-mgmt-page select,
+.staff-mgmt-page .sm-search {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.staff-mgmt-page .sm-tab,
+.staff-mgmt-page .sm-btn,
+.staff-mgmt-page .sm-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.staff-mgmt-page .sm-btn-xs { min-height: 44px; min-width: 44px; }
+.staff-mgmt-page .sm-icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.staff-mgmt-page .sm-search { padding-top: 0; padding-bottom: 0; }
+.staff-mgmt-page .sm-search input { min-height: 42px; }

@@ -38,7 +38,7 @@
 }
 
 .online-orders .oo-sum dt {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--ink-3, inherit);
