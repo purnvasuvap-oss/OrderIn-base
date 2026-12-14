@@ -115,6 +115,9 @@ const BLOCKED_MESSAGES = {
 };
 const blockedMessage = (err) => {
   const text = String(err?.message || "");
+  // The per-number sign-in limit. Older servers answered 429, which the
+  // browser sees only as 503 "Error code: 47"; newer ones say it in words.
+  if (/Too many sign-ins|Error code:\s*47\b/i.test(text)) return t("authErr.tooManySignIns");
   if (!text.includes("BLOCKING_FUNCTION_ERROR_RESPONSE")) return null;
   const status = Object.keys(BLOCKED_MESSAGES).find((k) => text.includes(k));
   return status ? t(BLOCKED_MESSAGES[status]) : null;

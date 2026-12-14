@@ -16,9 +16,17 @@
  * the account's verified phone number is the one in the email.
  *
  * Limits come from the functions' .env; 0 turns a limit off:
- *   PHONE_SIGNIN_PER_HOUR (5), PHONE_SIGNIN_PER_DAY (10),
+ *   PHONE_SIGNIN_PER_HOUR (15), PHONE_SIGNIN_PER_DAY (30),
  *   PHONE_SIGNIN_PER_IP_HOUR (200: a busy restaurant's Wi-Fi or a mobile carrier is one IP)
+ * One number is shared by all seven diner apps, so 5 an hour locked people
+ * (and testers) out of the sixth app they tried.
+ *
+ * Refusals use 'permission-denied'. A blocking function that answers 429
+ * (resource-exhausted) reaches the browser as a bare 503 "Error code: 47",
+ * which hid the reason; a 403 arrives as BLOCKING_FUNCTION_ERROR_RESPONSE
+ * with the message, which the diner app shows.
  */
+const crypto = require('crypto');
 const { RateLimitError, limitFromEnv, waitText } = require('./rateLimit');
 
 const HOUR = 60 * 60 * 1000;
@@ -32,8 +40,8 @@ class BlockedError extends Error {
 }
 
 const phoneLimits = (env = process.env) => ({
-  perHour: limitFromEnv(env, 'PHONE_SIGNIN_PER_HOUR', 5),
-  perDay: limitFromEnv(env, 'PHONE_SIGNIN_PER_DAY', 10),
+  perHour: limitFromEnv(env, 'PHONE_SIGNIN_PER_HOUR', 15),
+  perDay: limitFromEnv(env, 'PHONE_SIGNIN_PER_DAY', 30),
   perIpHour: limitFromEnv(env, 'PHONE_SIGNIN_PER_IP_HOUR', 200),
 });
 
@@ -43,6 +51,10 @@ function signInMethod(context) {
   return String(context?.credential?.signInMethod || context?.credential?.providerId
     || context?.additionalUserInfo?.providerId || fromType || '').toLowerCase();
 }
+
+/** Start of the refusal text; the diner app matches on it. */
+const TOO_MANY = 'Too many sign-ins for this number.';
+const logHash = (value) => crypto.createHash('sha256').update(String(value)).digest('hex').slice(0, 10);
 
 const DINER_EMAIL_DOMAIN = '@diners.orderin.invalid';
 const isDinerEmail = (email) => String(email || '').toLowerCase().endsWith(DINER_EMAIL_DOMAIN);
@@ -92,12 +104,13 @@ function createDinerGuard({ limiter, passwordUpdatedAt, limits = phoneLimits(), 
       ]);
     } catch (err) {
       if (!(err instanceof RateLimitError)) throw err;
-      logger.warn('phone_signin_limited', { phone, ip, rule: err.key.split('|')[1] });
-      throw new BlockedError('resource-exhausted', `Too many sign-ins for this number. Try again in ${waitText(err.retryAfterMs)}.`);
+      // Logs hold a short hash, never the phone number or IP.
+      logger.warn('phone_signin_limited', { phone: logHash(phone), ip: logHash(ip), rule: err.key.split('|')[1] });
+      throw new BlockedError('permission-denied', `${TOO_MANY} Try again in ${waitText(err.retryAfterMs)}.`);
     }
   }
 
   return { beforeCreate, beforeSignIn };
 }
 
-module.exports = { createDinerGuard, BlockedError, phoneLimits, signInMethod, dinerEmailMatchesPhone, dinerEmailFor };
+module.exports = { createDinerGuard, BlockedError, phoneLimits, logHash, TOO_MANY, signInMethod, dinerEmailMatchesPhone, dinerEmailFor };
