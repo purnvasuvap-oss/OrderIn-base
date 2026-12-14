@@ -753,7 +753,7 @@ textarea:focus-visible {
   .company-name-text,
   .sub-company-name-text {
     color: var(--oi-muted);
-    font-size: 11px;
+    font-size: 12px; /* readable: nothing below 12px */
     line-height: 1.25;
   }
 
