@@ -574,8 +574,15 @@ function StaffTab({ staffList }) {
                 <span className="sm-cell-pin sm-staff-field">
                   <span className="sm-cell-label">Login PIN</span>
                   <span className="sm-pin-value">{revealed ? s.pin : "••••"}</span>
-                  <button className="sm-icon-btn sm-icon-btn-inline" onClick={() => togglePinReveal(s.id)}>
-                    {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
+                  <button
+                    type="button"
+                    className="sm-icon-btn sm-icon-btn-inline"
+                    onClick={() => togglePinReveal(s.id)}
+                    aria-label={`${revealed ? "Hide" : "Show"} login PIN for ${s.name || "this staff member"}`}
+                    title={revealed ? "Hide PIN" : "Show PIN"}
+                    aria-pressed={revealed}
+                  >
+                    {revealed ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
                   </button>
                 </span>
                 <span className="sm-staff-field">
