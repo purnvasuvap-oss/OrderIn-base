@@ -380,17 +380,64 @@
     display:none;
   }
 }
+/* Phones and tablets: keep the welcome banner and "Today's numbers" visible,
+   in 2 columns up to 992px and 1 column below 576px, with a compact banner. */
 @media (max-width: 992px) {
   .stats-grid {
-    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
   }
 }
 
 @media (max-width: 576px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
   .dashboard-banner {
-    display: none;
+    height: auto;
+    padding: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .dashboard-banner h1 {
+    font-size: 1.35rem;
+    line-height: 1.25;
+    margin: 0 0 6px;
+  }
+
+  .dashboard-banner p {
+    font-size: 14px;
+  }
+
+  .date-card {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
   }
 }
 
 /* Stadium industrial dashboard finish */
 .dashboard-wrapper{background:transparent}.dashboard-banner{background:transparent;border-radius:0}.dashboard-banner::after{content:"";display:block;height:1px;margin-top:22px;background:linear-gradient(90deg,var(--copper),transparent 72%);opacity:.45}.stat-card{isolation:isolate}.stat-card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;background:repeating-linear-gradient(105deg,transparent 0 11px,#fff 12px,transparent 13px 28px);mix-blend-mode:screen}.module-card{border-color:rgba(216,177,122,.46)}.module-card:hover .module-bottom{color:#ffe1ab!important;text-shadow:0 0 12px rgba(216,177,122,.55)}
+
+/* Readable KPI and module cards (at least 4.5:1). The steel panel reaches
+   #646464, where the theme's muted text fell under 3:1 and this file's
+   #555/#666 KPI text was dark on dark. A darker steel and light text instead. */
+.dashboard-wrapper .stat-card,
+.dashboard-wrapper .module-card {
+  background: linear-gradient(120deg, #2b2b2c 0%, #464647 23%, #303031 50%, #444445 76%, #232324 100%) !important;
+}
+.dashboard-wrapper .stat-card p,
+.dashboard-wrapper .stat-card span,
+.dashboard-wrapper .module-top p {
+  color: #e6d2bb;
+}
+.dashboard-wrapper .stat-card h2 {
+  color: var(--gold) !important;
+}
+.dashboard-wrapper .module-icon-circle svg {
+  color: var(--gold);
+}

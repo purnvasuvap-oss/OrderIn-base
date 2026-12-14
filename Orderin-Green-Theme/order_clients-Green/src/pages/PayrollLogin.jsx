@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/PayrollLogin.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // src/pages/PayrollLogin.jsx
 //
 // Payroll access uses the existing client-side PayrollAccess section passcode.
@@ -7,6 +9,7 @@ import routes from "../routes";
 import { verifySectionPasscode } from "../firebase";
 import { signOutPayrollUser } from "../services/payrollAuthService";
 import useRestaurantName from "../hooks/useRestaurantName";
+import "./StaffLoginExtras.css";
 
 export const PAYROLL_SESSION_KEYS = ["payrollAuth", "payrollAdminId", "payrollAdminName"];
 export const clearPayrollSession = () => PAYROLL_SESSION_KEYS.forEach((key) => sessionStorage.removeItem(key));
@@ -143,7 +146,7 @@ export default function PayrollLogin() {
             <span>Support</span>
             <p>
               Contact PurnVasu for queries<br />
-              <strong>OrderIn.vap@gmail.com</strong>
+              <strong><a href="mailto:purnvasu.vap@gmail.com" style={{ color: "inherit" }}>purnvasu.vap@gmail.com</a></strong>
             </p>
           </div>
         </div>

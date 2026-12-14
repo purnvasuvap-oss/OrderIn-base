@@ -364,7 +364,7 @@
   border-radius:999px;
   background:rgba(212, 175, 55, 0.14);
   color:#D4AF37;
-  font-size:11px;
+  font-size:12px;
   font-weight:600;
   white-space:nowrap;
   z-index:1;
@@ -576,8 +576,22 @@
   }
 }
 @media (max-width: 992px) {
-  .stats-grid {
+  /* The numbers are hidden here, so their heading goes too. */
+  .stats-grid,
+  .stats-label {
     display: none;
+  }
+}
+
+/* Phones: the "Open … →" link follows the text instead of being pinned
+   to the bottom-left corner, where it sat on top of the round icon. */
+@media (max-width: 600px) {
+  .module-card {
+    min-height: 0;
+  }
+  .module-bottom {
+    position: static;
+    margin-top: 16px;
   }
 }
 
@@ -585,4 +599,12 @@
   .dashboard-banner {
     display: none;
   }
+}
+/* Section badges ("Open to all", "PIN", "Owner & Manager") sit above the
+   card content instead of floating over the corner, where they overlapped
+   longer titles such as "Staff Management". */
+.module-card .module-badge{
+  position:static;
+  width:fit-content;
+  margin:0 0 10px auto;
 }

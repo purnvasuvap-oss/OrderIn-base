@@ -74,6 +74,30 @@ describe("combo builder", () => {
   });
 });
 
+describe("offers switched off (realOffersEnabled: false)", () => {
+  const allIn = { ...menuById, lassi: { name: "Lassi", price: 129 } };
+
+  it("the card shows one price, with no crossed-out total and no saving", () => {
+    render(<ComboCard combo={combo} menuById={allIn} realOffersEnabled={false} onOpen={vi.fn()} />);
+    expect(screen.getByTestId("combo-price").textContent).toBe("₹836");
+    expect(screen.queryByTestId("combo-original")).toBeNull();
+    expect(screen.queryByText(/You save/)).toBeNull();
+  });
+
+  it("the builder shows one price, with no crossed-out total and no saving", () => {
+    const onAdd = vi.fn();
+    const { container } = render(<ComboBuilder combo={combo} comboId="party" menuById={menuById} realOffersEnabled={false} onAdd={onAdd} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText(/Coke/));
+    fireEvent.click(screen.getByLabelText(/Mojito/));
+    expect(screen.getByText("₹836")).toBeInTheDocument();
+    expect(container.querySelector(".combo-builder__total s")).toBeNull();
+    expect(screen.queryByText(/You save/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add combo" }));
+    expect(onAdd.mock.calls[0][1].priceMinor).toBe(83600);
+    expect(onAdd.mock.calls[0][1].discountMinor).toBe(0);
+  });
+});
+
 function Harness() {
   const { cartItems, addCombo } = useCart();
   const line = (picks) => comboCartLine(combo, "party", picks, priceCombo(combo, picks, menuById));

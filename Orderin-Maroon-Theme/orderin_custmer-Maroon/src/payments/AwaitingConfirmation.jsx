@@ -3,10 +3,11 @@ import { Clock, CheckCircle, XCircle, ChevronLeft, ShoppingBag } from "lucide-re
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { useTableNumber } from "../hooks/useTableNumber";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import { useCart } from "../context/CartContext";
 import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
+import { awaitingOrderState } from "../utils/awaitingOrder";
 import { safeGetUser } from "../utils/userStorage";
 import "./AwaitingConfirmation.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -22,7 +23,9 @@ function AwaitingConfirmation() {
   const [waitTime, setWaitTime] = useState(0);
   const [showRejectedPopup, setShowRejectedPopup] = useState(false);
   const [showTimeoutPopup, setShowTimeoutPopup] = useState(false);
+  const [busy, setBusy] = useState(false);
   const statusRef = useRef("waiting");
+  const timeoutShownRef = useRef(false);
 
   const setStatusSafe = (next) => {
     statusRef.current = next;
@@ -35,38 +38,63 @@ function AwaitingConfirmation() {
     localStorage.getItem("orderin_countercode_orderId") ||
     null;
 
-  const handleBackToMenu = async () => {
-    try {
-      const user = safeGetUser();
-      if (user && user.phone && pendingOrderId) {
-        await safeDeleteUnpaidOrders(user.phone, pendingOrderId);
-      }
-    } catch (err) {
-      console.error("Error cleaning up on back:", err);
-    }
-    clearCart();
-    clearOrderTempState();
-    navigate(getPathWithTable("/menu"));
+  /** Staff accepted: keep the order for the Payments page and go there. */
+  const goToPayments = (order, delayMs = 0) => {
+    setStatusSafe("confirmed");
+    setShowTimeoutPopup(false);
+    const id = order?.id || pendingOrderId;
+    sessionStorage.setItem("confirmedOrderId", id);
+    sessionStorage.setItem("confirmedOrderData", JSON.stringify(order));
+    localStorage.setItem("orderin_confirmed_orderid", id);
+    localStorage.setItem("orderin_confirmed_orderdata", JSON.stringify(order));
+    setTimeout(() => navigate(getPathWithTable("/payments")), delayMs);
   };
-  const handleViewCart = async () => {
+
+  /** The latest copy of this order, read fresh (null if it can't be read). */
+  const readOrder = async (phone) => {
+    try {
+      const snap = await getDoc(doc(db, "Restaurant", APP_RESTAURANT_ID, "customers", phone));
+      const pastOrders = snap.exists() && Array.isArray(snap.data().pastOrders) ? snap.data().pastOrders : [];
+      return pastOrders.find((o) => String(o?.id || "") === String(pendingOrderId)) || null;
+    } catch (err) {
+      console.error("AwaitingConfirmation: could not read the order", err);
+      return null;
+    }
+  };
+
+  /**
+   * Leave this page (Back, Reorder, View Cart, Cancel order). An order staff
+   * already accepted is never cancelled: the diner goes on to pay for it.
+   * Only an order still waiting (or rejected) is cancelled.
+   */
+  const leave = async (to) => {
+    if (busy) return;
+    setBusy(true);
     try {
       const user = safeGetUser();
-
       if (user?.phone && pendingOrderId) {
+        const latest = await readOrder(user.phone);
+        if (awaitingOrderState(latest) === "accepted") {
+          goToPayments(latest);
+          return;
+        }
         await safeDeleteUnpaidOrders(user.phone, pendingOrderId);
       }
     } catch (err) {
-      console.error(err);
+      console.error("Error cleaning up on leave:", err);
+    } finally {
+      setBusy(false);
     }
-
-    // The order tied to these cart items was just rejected/timed out and
-    // deleted above — clear the cart too so it doesn't linger and get
-    // accidentally resubmitted as-is.
+    // The order tied to these cart items was cancelled above: clear the
+    // cart so it isn't resubmitted as-is by accident.
     clearCart();
     clearOrderTempState();
-
-    navigate(getPathWithTable("/cart"));
+    navigate(getPathWithTable(to));
   };
+  const handleBackToMenu = () => leave("/menu");
+  const handleViewCart = () => leave("/cart");
+  const handleKeepWaiting = () => setShowTimeoutPopup(false);
+
   // Show loading state while snapshot is being set up
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
@@ -78,13 +106,13 @@ function AwaitingConfirmation() {
 
     let unsubscribe;
 
+    // After 90 s the diner is asked whether to keep waiting. The listener
+    // keeps running, so a late Accept still moves them on.
     const timer = setInterval(() => {
       setWaitTime((prev) => {
         const next = prev + 1;
-        if (statusRef.current === "waiting" && next >= AWAITING_CONFIRMATION_TIMEOUT_SECONDS) {
-          clearInterval(timer);
-          if (typeof unsubscribe === "function") unsubscribe();
-          setStatusSafe("timedout");
+        if (statusRef.current === "waiting" && next >= AWAITING_CONFIRMATION_TIMEOUT_SECONDS && !timeoutShownRef.current) {
+          timeoutShownRef.current = true;
           setShowTimeoutPopup(true);
         }
         return next;
@@ -93,9 +121,6 @@ function AwaitingConfirmation() {
 
     const user = safeGetUser();
     if (!user || !user.phone) {
-      // `timer` was already started above — without an explicit cleanup
-      // here, this early return skips the effect's own `return () => {...}`
-      // cleanup entirely, leaking the interval for the life of this mount.
       return () => clearInterval(timer);
     }
 
@@ -110,24 +135,14 @@ function AwaitingConfirmation() {
       if (!currentOrder) return;
       setOrderData(currentOrder);
       if (statusRef.current !== "waiting") return;
-      const orderStatus = String(currentOrder.status || "Pending").toLowerCase();
-      if (orderStatus === "confirmed") {
-        setStatusSafe("confirmed");
+      const state = awaitingOrderState(currentOrder);
+      if (state === "accepted") {
         clearInterval(timer);
-
-        // Store the confirmed order data for the Payments page
-        sessionStorage.setItem("confirmedOrderId", currentOrder.id || pendingOrderId);
-        sessionStorage.setItem("confirmedOrderData", JSON.stringify(currentOrder));
-        localStorage.setItem("orderin_confirmed_orderid", currentOrder.id || pendingOrderId);
-        localStorage.setItem("orderin_confirmed_orderdata", JSON.stringify(currentOrder));
-
-        setTimeout(() => {
-          // Navigate to Payments page for payment method selection
-          navigate(getPathWithTable("/payments"));
-        }, 2000);
-      } else if (orderStatus === "rejected" || orderStatus === "cancelled") {
+        goToPayments(currentOrder, 2000);
+      } else if (state === "rejected") {
         setStatusSafe("rejected");
         clearInterval(timer);
+        setShowTimeoutPopup(false);
         setShowRejectedPopup(true);
       }
     });
@@ -146,7 +161,7 @@ function AwaitingConfirmation() {
     <div className="awaiting-confirmation-container">
       <div className="awaiting-confirmation-card">
         <div className="awaiting-header">
-          <button className="awaiting-back-btn" onClick={handleBackToMenu} aria-label="Go back"><ChevronLeft size={22} /></button>
+          <button className="awaiting-back-btn" onClick={handleBackToMenu} disabled={busy} aria-label="Go back"><ChevronLeft size={22} /></button>
           <h1>Order Confirmation</h1>
         </div>
 
@@ -196,26 +211,26 @@ function AwaitingConfirmation() {
               {orderData && <p>Total: ₹{Number(orderData.total || orderData.totalCost || 0).toFixed(2)}</p>}
             </div>
             <p className="awaiting-modal-suggestion">Please try ordering different items or visit again later.</p>
-            <button className="awaiting-modal-btn" onClick={handleBackToMenu}><ShoppingBag size={18} /> Continue Shopping</button>
-            <button className="awaiting-modal-btn-secondary" onClick={handleViewCart}>View Cart</button>
+            <button className="awaiting-modal-btn" onClick={handleBackToMenu} disabled={busy}><ShoppingBag size={18} /> Continue Shopping</button>
+            <button className="awaiting-modal-btn-secondary" onClick={handleViewCart} disabled={busy}>View Cart</button>
           </div>
         </div>
       )}
 
-      {showTimeoutPopup && (
+      {showTimeoutPopup && status === "waiting" && (
         <div className="awaiting-modal-overlay">
           <div className="awaiting-modal awaiting-modal-timeout">
             <div className="awaiting-modal-icon timeout"><Clock size={48} color="#F2BB46" /></div>
-            <h2>Taking Longer Than Expected</h2>
+            <h2>Still waiting for the restaurant</h2>
             <p className="awaiting-modal-desc">
-              The restaurant hasn't accepted your order yet. Please reorder to try again.
+              The restaurant hasn't accepted your order yet. You can keep waiting, or cancel the order.
             </p>
             <div className="awaiting-modal-order-info">
               <p><strong>Order #{pendingOrderId}</strong></p>
               {orderData && <p>Total: ₹{Number(orderData.total || orderData.totalCost || 0).toFixed(2)}</p>}
             </div>
-            <button className="awaiting-modal-btn" onClick={handleBackToMenu}><ShoppingBag size={18} /> Reorder</button>
-            <button className="awaiting-modal-btn-secondary" onClick={handleViewCart}>View Cart</button>
+            <button className="awaiting-modal-btn" onClick={handleKeepWaiting} disabled={busy}><Clock size={18} /> Keep waiting</button>
+            <button className="awaiting-modal-btn-secondary" onClick={handleViewCart} disabled={busy}>{busy ? "Checking…" : "Cancel order"}</button>
           </div>
         </div>
       )}

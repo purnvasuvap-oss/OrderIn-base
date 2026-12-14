@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/components/StaffAttendance/__tests__/StaffAttendanceCard.test.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import StaffAttendanceCard from '../StaffAttendanceCard';

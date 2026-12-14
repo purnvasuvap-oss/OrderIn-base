@@ -35,3 +35,18 @@
 .ttabs-dining label { display: grid; gap: 4px; font-size: 0.9rem; }
 .ttabs-dining input, .ttabs-dining select { padding: 6px 8px; border: 1px solid #c9b8b8; border-radius: 8px; font: inherit; }
 .ttabs-dining__tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+
+/* Phones and small tablets: two table tiles per row on a 360 px screen,
+   44 px tap targets, and the detail sheet uses the whole screen width.
+   Desktop is unchanged. */
+@media (max-width: 600px) {
+  .ttabs { padding: 12px 10px; margin: 12px 0; }
+  .ttabs__grid, .ttabs-dining__tables { grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 8px; }
+  .ttabs__views button, .ttabs__btn, .ttabs__tile { min-height: 44px; }
+  .ttabs__views button, .ttabs__btn { padding: 10px 14px; }
+  .ttabs-dining input, .ttabs-dining select { min-height: 44px; padding: 10px; font-size: 16px; }
+  .ttabs-detail__backdrop { padding: 8px; align-items: flex-end; }
+  .ttabs-detail { max-height: 92vh; border-radius: 16px 16px 0 0; padding: 14px 12px; }
+  .ttabs-detail__actions .ttabs__btn { flex: 1 1 calc(50% - 8px); }
+  .ttabs-round li, .ttabs__list li { overflow-wrap: anywhere; }
+}

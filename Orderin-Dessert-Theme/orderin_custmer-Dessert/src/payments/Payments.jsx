@@ -5,7 +5,7 @@ import closeIcon from "../assets/icon-close.svg";
 import { useCart } from "../context/CartContext";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db, app } from "../firebaseConfig";
-import { serverOrdersEnabled, placeOrderOnServer, rememberServerOrder } from "../utils/serverOrders";
+import { serverOrdersEnabled, placeOrderOnServer, rememberServerOrder, currentPendingOrderId } from "../utils/serverOrders";
 import { useNavigate } from "react-router-dom";
 import { useTableNumber } from "../hooks/useTableNumber";
 import Loading from "../Loading";
@@ -14,7 +14,7 @@ import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { getPlaceholder } from "../utils/placeholder";
 import resolveImageUrl from "../utils/storageResolver";
 import { createOrderTimestamp } from "../utils/orderDateTime";
-import { calculateBilling, billRows, billForOrder } from "../utils/billing";
+import { calculateBilling, billRows, billForOrder, cashRoundingNote } from "../utils/billing";
 import useBillingConfig from "../hooks/useBillingConfig";
 import "./Payments.css";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
@@ -32,10 +32,10 @@ function Payments({ onBackClick }) {
     // Step 1: Delete unpaid orders from Firestore BEFORE navigating back
     try {
       const user = JSON.parse(localStorage.getItem("user"));
-      if (user && user.phone) {
-        // Delete all unpaid orders for this user
-        // This is called when user navigates BACK from Payments page
-        await safeDeleteUnpaidOrders(user.phone);
+      // Only the order being paid for; with no id nothing is cancelled.
+      const pendingOrderId = currentPendingOrderId();
+      if (user && user.phone && pendingOrderId) {
+        await safeDeleteUnpaidOrders(user.phone, pendingOrderId);
       }
     } catch (err) {
       console.error('Error during order cleanup on back navigation:', err);
@@ -100,7 +100,7 @@ function Payments({ onBackClick }) {
     return () => { cancelled = true; };
   }, [cartItems]);
   const subtotal = parseFloat(getTotalPrice());
-  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const { loaded: billingLoaded } = useBillingConfig(); // re-render when the restaurant's billing settings load
   const displayedBilling = calculateBilling(cartItems, selectedPayment);
 
   const handlePaymentSelect = (method) => {
@@ -414,7 +414,7 @@ function Payments({ onBackClick }) {
         {/* Billing Breakdown */}
         <div className="billing-breakdown">
           <h4 className="billing-header">Billing Breakdown</h4>
-          {billRows(displayedBilling).map((line) => (
+          {billingLoaded && billRows(displayedBilling).map((line) => (
             <div className="billing-row" key={line.code}>
               <span>{line.label} :</span>
               <span>{line.amount < 0 ? "-" : ""}₹{Math.abs(line.amount).toFixed(2)}</span>
@@ -422,8 +422,11 @@ function Payments({ onBackClick }) {
           ))}
           <div className="billing-total">
             <span>Total :</span>
-            <span>₹{displayedBilling.total.toFixed(2)}</span>
+            <span>{billingLoaded ? `₹${displayedBilling.total.toFixed(2)}` : "Calculating…"}</span>
           </div>
+          {billingLoaded && cashRoundingNote(displayedBilling, selectedPayment) && (
+            <p className="cash-round-note" role="note">{cashRoundingNote(displayedBilling, selectedPayment)}</p>
+          )}
           <SplitBill total={displayedBilling.total} paymentMethod={selectedPayment} />
         </div>
 

@@ -12,6 +12,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => mockNavigate, useLocation: () => ({ state: null, pathname: '/orders' }) };
 });
 
+const mockAccept = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('../../services/orderService', () => {
   const normalizeOrderStatus = (s) => {
     const v = String(s || '').toLowerCase();
@@ -27,6 +28,9 @@ vi.mock('../../services/orderService', () => {
     formatTime: vi.fn(() => '12:00 PM'),
     normalizeOrderStatus,
     isOrderAccepted: (o) => normalizeOrderStatus(o?.status) !== 'Pending',
+    acceptOrder: mockAccept,
+    rejectOrder: vi.fn().mockResolvedValue(undefined),
+    isOrderPaymentCollected: (o) => ['paid', 'manual'].includes(String(o?.paymentStatus || '').toLowerCase()),
     isOrderQueued: (o) => normalizeOrderStatus(o?.status) === 'Pending',
     isOrderActive: (o) => ['Preparing', 'Ready'].includes(normalizeOrderStatus(o?.status)),
     isOrderDelivered: (o) => normalizeOrderStatus(o?.status) === 'Delivered',
@@ -138,7 +142,7 @@ describe('Orders', () => {
     emitOrders(ORDERS);
     renderOrders();
 
-    await user.click(screen.getByRole('button', { name: '← Back to Dashboard' }));
+    await user.click(screen.getByRole('button', { name: 'Back to Dashboard' }));
 
     expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
   });
@@ -200,5 +204,26 @@ describe('Orders', () => {
       await user.click(screen.getByRole('button', { name: 'Swiggy / Zomato' }));
       expect(mockNavigate).toHaveBeenCalledWith('/online-orders');
     });
+  });
+  it('lists an unpaid cash order with its counter code, and leaves rejected orders out', () => {
+    emitOrders([
+      ...ORDERS,
+      { id: 'ORD-U1', username: 'Neha', tableNumber: '3', phoneNumber: '777', status: 'pending', paymentStatus: 'unpaid', paymentType: 'Cash', verificationCode: '1234', items: [{ name: 'Vada', quantity: 1 }], timestamp: Date.now() },
+      { id: 'ORD-R1', username: 'Gone', tableNumber: '2', phoneNumber: '666', status: 'rejected', paymentStatus: 'unpaid', items: [], timestamp: Date.now() },
+    ]);
+    renderOrders();
+    expect(screen.getAllByText('ORD-U1').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Unpaid').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('#1234').length).toBeGreaterThan(0);
+    expect(screen.queryByText('ORD-R1')).not.toBeInTheDocument();
+  });
+
+  it('accepts a waiting order from this page', async () => {
+    const user = userEvent.setup();
+    mockAccept.mockClear();
+    emitOrders([{ id: 'ORD-W1', username: 'Neha', tableNumber: '3', phoneNumber: '777', status: 'pending', paymentStatus: 'unpaid', items: [{ name: 'Vada', quantity: 1 }], timestamp: Date.now() }]);
+    renderOrders();
+    await user.click(screen.getAllByRole('button', { name: 'Accept' })[0]);
+    expect(mockAccept).toHaveBeenCalledTimes(1);
   });
 });

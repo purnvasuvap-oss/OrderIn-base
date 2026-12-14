@@ -17,7 +17,7 @@ exports[`StaffManagement > matches the snapshot 1`] = `
         <div
           class="sm-page-sub"
         >
-          Staff directory, roster, and live attendance — backed by Firestore
+          Staff directory, roster and live attendance
         </div>
       </div>
       <button
@@ -266,7 +266,7 @@ exports[`StaffManagement > matches the snapshot 1`] = `
         class="sm-table"
       >
         <div
-          class="sm-thead"
+          class="sm-thead sm-thead-staff"
         >
           <span>
             Employee

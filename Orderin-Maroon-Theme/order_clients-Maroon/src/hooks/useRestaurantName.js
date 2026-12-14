@@ -1,13 +1,19 @@
+// GENERATED from shared/staff/useRestaurantName.js by scripts/sync-shared.js. Do not edit this copy.
+
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { RESTAURANT_ID } from "../services/aggregatorService";
 
-// Restaurant docs have used several field names for the display name;
-// `Restaurant_name` is the current one.
+// The white-label name (admin → Branding) comes first; restaurant docs have
+// also used several field names, `Restaurant_name` being the current one.
 const NAME_FIELDS = ["Restaurant_name", "name", "restaurantName", "displayName"];
+const brandingName = (data) =>
+  typeof data?.branding?.displayName === "string" ? data.branding.displayName.trim() : "";
 
 export const pickRestaurantName = (data) => {
+  const branded = brandingName(data);
+  if (branded) return branded;
   for (const key of NAME_FIELDS) {
     const value = typeof data?.[key] === "string" ? data[key].trim() : "";
     if (value) return value;

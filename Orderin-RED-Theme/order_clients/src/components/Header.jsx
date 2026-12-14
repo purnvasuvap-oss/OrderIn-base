@@ -45,10 +45,10 @@ export default function Header() {
         </div>
 
         <div className="header-right">
-          <button className="icon-btn" onClick={handleNotificationClick}>
+          <button aria-label="Notifications" title="Notifications" className="icon-btn" onClick={handleNotificationClick}>
             <img src="/images/Notification.svg" alt="notifications" className="icon-img" />
           </button>
-          <button className="icon-btn" onClick={handleLogout}>
+          <button aria-label="Log out" title="Log out" className="icon-btn" onClick={handleLogout}>
             <img src="/images/Export.svg" alt="logout" className="icon-img" />
           </button>
         </div>

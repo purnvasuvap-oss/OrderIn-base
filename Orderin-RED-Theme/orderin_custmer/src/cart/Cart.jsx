@@ -13,10 +13,34 @@ import { parseOrderTimestamp } from "../utils/orderDateTime";
 import { HiOutlineShoppingCart } from "react-icons/hi2";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { activateOnKey } from "../utils/a11y";
+import { trackStatus } from "../utils/trackStatus";
 
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
-  const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice } = useCart();
+  const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice, clearCart, addToCart } = useCart();
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // The line just removed with the minus button, for "Removed · Undo".
+  const [lastRemoved, setLastRemoved] = useState(null);
+  useEffect(() => {
+    if (!lastRemoved) return undefined;
+    const timer = setTimeout(() => setLastRemoved(null), 5000);
+    return () => clearTimeout(timer);
+  }, [lastRemoved]);
+
+  // Minus at quantity 1 removes the line (it used to do nothing).
+  const removeLine = (item) => {
+    removeFromCart(item.name);
+    setLastRemoved(item);
+  };
+  const undoRemove = () => {
+    if (!lastRemoved) return;
+    addToCart(lastRemoved, Number(lastRemoved.quantity) || 1, lastRemoved.instructions || "");
+    setLastRemoved(null);
+  };
+  const handleClearCart = () => {
+    clearCart();
+    setShowClearConfirm(false);
+  };
   const [orderHistory, setOrderHistory] = useState([]);
   const deliveredTimers = useRef({});
     // Subscribe to Firestore for real-time order status from pastOrders array
@@ -37,12 +61,7 @@ function Cart({ onBackClick }) {
         // Map and sort by createdAt desc
         const now = Date.now();
         const mapped = arr.map((order, idx) => {
-          let status = (order.status || 'Pending').toLowerCase();
-          let displayStatus = 'Pending';
-          if (status === 'preparing') displayStatus = 'Preparing';
-          else if (status === 'ready') displayStatus = 'Ready';
-          else if (status === 'delivered') displayStatus = 'Delivered';
-          else if (status === 'paid') displayStatus = 'Paid';
+          const { status: displayStatus, label: statusLabel } = trackStatus(order);
           const ts = parseOrderTimestamp(order);
           // Hide delivered orders after 2-5 minutes
           if (displayStatus === 'Delivered') {
@@ -55,11 +74,11 @@ function Cart({ onBackClick }) {
                   delete deliveredTimers.current[order.id || idx];
                 }, Math.max(2 * 60 * 1000, 5 * 60 * 1000 - msSinceDelivered));
               }
-              return { ...order, id: order.id || idx, status: displayStatus, timestamp: ts, _idx: idx };
+              return { ...order, id: order.id || idx, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
             }
             return null;
           }
-          return { ...order, id: order.id || idx, status: displayStatus, timestamp: ts, _idx: idx };
+          return { ...order, id: order.id || idx, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
         }).filter(Boolean);
         // Sort by timestamp desc
         mapped.sort((a, b) => b.timestamp - a.timestamp);
@@ -274,13 +293,23 @@ function Cart({ onBackClick }) {
 
                     <div className="cart-item-actions">
                       <div className="quantity-controls" aria-label={`${item.name} quantity`}>
-                        <button
-                          className="qty-btn"
-                          aria-label={`Decrease ${item.name} quantity`}
-                          onClick={() => updateQuantity(item.name, item.quantity - 1)}
-                        >
-                          <Minus size={16} />
-                        </button>
+                        {Number(item.quantity) <= 1 ? (
+                          <button
+                            className="qty-btn qty-btn-remove"
+                            aria-label={`Remove ${item.name} from cart`}
+                            onClick={() => removeLine(item)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        ) : (
+                          <button
+                            className="qty-btn"
+                            aria-label={`Decrease ${item.name} quantity`}
+                            onClick={() => updateQuantity(item.name, item.quantity - 1)}
+                          >
+                            <Minus size={16} />
+                          </button>
+                        )}
                         <span className="qty-value">{item.quantity}</span>
                         <button
                           className="qty-btn"
@@ -343,6 +372,20 @@ function Cart({ onBackClick }) {
               );
             })}
 
+            {/* In the page, not floating: as a fixed button it covered the order
+                summary and Checkout on phones (final-ready audit). */}
+            <div className="clear-cart-row">
+              <button
+                type="button"
+                className="clear-cart-fab"
+                aria-label="Clear cart"
+                onClick={() => setShowClearConfirm(true)}
+              >
+                <Trash2 size={16} />
+                <span>Clear Cart</span>
+              </button>
+            </div>
+
             <div className="cart-total">
               <div className="cart-total-row">
                 <span>Order Total</span>
@@ -370,13 +413,34 @@ function Cart({ onBackClick }) {
                     </div>
                     <div className="status-details">
                       <h4>Order #{order.id}</h4>
-                      <p className="status-text">{order.status}</p>
+                      <p className="status-text">{order.statusLabel || order.status}</p>
                       <p className="timestamp">{order.timestamp.toLocaleString()}</p>
                     </div>
                   </div>
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+
+
+      {lastRemoved && (
+        <div className="cart-undo-toast" role="status">
+          <span>Removed {lastRemoved.name}</span>
+          <button type="button" onClick={undoRemove}>Undo</button>
+        </div>
+      )}
+
+      {showClearConfirm && (
+        <div className="clear-cart-overlay" onClick={() => setShowClearConfirm(false)}>
+          <div className="clear-cart-card" role="dialog" aria-modal="true" aria-label="Clear your cart?" onClick={(e) => e.stopPropagation()}>
+            <h3>Clear your cart?</h3>
+            <p>This will remove all {cartItems.length} item{cartItems.length > 1 ? "s" : ""} from your cart.</p>
+            <div className="clear-cart-actions">
+              <button className="clear-cart-cancel" onClick={() => setShowClearConfirm(false)}>Cancel</button>
+              <button className="clear-cart-confirm" onClick={handleClearCart}>Clear Cart</button>
+            </div>
           </div>
         </div>
       )}

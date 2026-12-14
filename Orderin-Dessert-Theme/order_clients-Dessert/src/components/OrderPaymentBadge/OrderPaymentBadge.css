@@ -1,0 +1,42 @@
+/* GENERATED from shared/staff/OrderPaymentBadge.css by scripts/sync-shared.js. Do not edit this copy. */
+
+/* Source: shared/staff/OrderPaymentBadge.css. Works on light and dark themes. */
+.opay { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.opay-badge, .opay-chip, .opay-code {
+  display: inline-flex; align-items: center; border-radius: 999px;
+  padding: 1px 8px; font-size: 11.5px; font-weight: 600; line-height: 18px; white-space: nowrap;
+}
+.opay-badge.paid { background: rgba(34, 160, 80, 0.16); color: #1f8a46; }
+.opay-badge.unpaid { background: rgba(230, 150, 20, 0.18); color: #b26a00; }
+.opay-badge.tab { background: rgba(60, 110, 200, 0.16); color: #2f62b8; }
+.opay-chip { border: 1px solid currentColor; opacity: 0.75; font-weight: 500; }
+.opay-code { background: rgba(0, 0, 0, 0.78); color: #fff; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+
+.ar-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.ar-btn {
+  border: 0; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; line-height: 1.2;
+}
+.ar-btn.accept { background: #1f8a46; color: #fff; }
+.ar-btn.reject { background: transparent; color: #c23a3a; border: 1px solid #c23a3a; }
+.ar-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.ar-btn:focus-visible { outline: 2px solid #2f62b8; outline-offset: 2px; }
+
+/* Spinner on Accept/Reject while the write runs. */
+.ar-spinner {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.4em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: ar-spin 0.8s linear infinite;
+}
+@keyframes ar-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar-spinner { animation: none; }
+}

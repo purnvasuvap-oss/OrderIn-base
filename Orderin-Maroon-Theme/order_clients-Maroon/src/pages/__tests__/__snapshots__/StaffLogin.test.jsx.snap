@@ -122,11 +122,12 @@ exports[`StaffLogin > matches the snapshot 1`] = `
                 class="sub-field-label"
                 for="pin"
               >
-                PIN
+                Manager PIN
               </label>
               <input
                 autocomplete="current-password"
                 id="pin"
+                inputmode="numeric"
                 name="pin"
                 placeholder="Enter PIN"
                 required=""
@@ -158,7 +159,12 @@ exports[`StaffLogin > matches the snapshot 1`] = `
             Contact PurnVasu for queries
             <br />
             <strong>
-              OrderIn.vap@gmail.com
+              <a
+                href="mailto:purnvasu.vap@gmail.com"
+                style="color: inherit;"
+              >
+                purnvasu.vap@gmail.com
+              </a>
             </strong>
           </p>
         </div>

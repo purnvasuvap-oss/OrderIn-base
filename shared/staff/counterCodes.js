@@ -12,6 +12,7 @@
  * the shape the screens were written for (see orderSource.js).
  */
 import { collection, onSnapshot } from "firebase/firestore";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { onOrdersByCustomer } from "./orderSource";
 
 const codes = new Map();
@@ -34,13 +35,35 @@ export function onSnapshotWithCounterCodes(customersRef, next, error) {
     last = snap;
     next(snap);
   }, error);
-  const stopCodes = onSnapshot(collection(customersRef.parent, "counterCodes"), (snap) => {
-    codes.clear();
-    snap.forEach((d) => codes.set(d.id, String(d.data()?.code ?? "")));
-    if (last) next(last);
-  }, (err) => console.warn("Counter codes unavailable:", err?.code || err));
+  // Only staff who are signed in may read the codes. After a page load the
+  // saved sign-in comes back a moment later, and a refused listener never
+  // retries, so start it once someone is signed in and try again whenever
+  // the sign-in changes (for example guest -> staff).
+  let stopCodes = null;
+  const startCodes = () => {
+    if (stopCodes) return;
+    stopCodes = onSnapshot(collection(customersRef.parent, "counterCodes"), (snap) => {
+      codes.clear();
+      snap.forEach((d) => codes.set(d.id, String(d.data()?.code ?? "")));
+      if (last) next(last);
+    }, (err) => {
+      console.warn("Counter codes unavailable:", err?.code || err);
+      stopCodes = null; // tried again on the next sign-in change
+    });
+  };
+  let stopAuth = () => {};
+  try {
+    stopAuth = onAuthStateChanged(getAuth(restaurantRef.firestore.app), (user) => {
+      if (!user) return;
+      if (stopCodes) { stopCodes(); stopCodes = null; }
+      startCodes();
+    });
+  } catch {
+    startCodes(); // no Firebase Auth here (tests, old builds): as before
+  }
   return () => {
     stopOrders();
-    stopCodes();
+    stopAuth();
+    if (stopCodes) stopCodes();
   };
 }

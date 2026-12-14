@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/components/Payroll/payslip.js by scripts/sync-shared.js. Do not edit this copy.
+
 // Printable payslip for one employee's month, opened in its own window so it
 // prints cleanly (and "Save as PDF" works) regardless of the app's styles.
 import { computeRow, formatRupees, monthLabel } from "../../services/payrollService";

@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start; /* centred by the margins below */
   min-height: 100vh;
   min-height: 100dvh;
   background-color: #1E1E1E;
@@ -16,6 +16,17 @@
   box-sizing: border-box;
   width: 100%;
   position: relative;
+}
+
+/* Centred when there is room; on a short screen the box starts at the top
+   and the page scrolls, instead of the logo being pushed above the screen
+   (justify-content: center cuts off the top of content taller than the view). */
+.login-container > .login-box {
+  margin-top: auto;
+}
+.login-container::after {
+  content: '';
+  margin-bottom: auto;
 }
 
 .login-container::before {
@@ -125,18 +136,12 @@ input::placeholder {
   justify-content: center;
   border-right: 1.5px solid #444444;
 }
+/* Person icon (react-icons FiUser), in the theme's gold. */
 .name-input-icon{
-  padding: 12px 10px;
-  cursor: pointer;
-  font-size: 20px;
-  width: 40px;
-  text-align: center;
-  border-right: 1.5px solid #252525;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
   color: #FFB703;
-  font-size: 22px;
-  color: #fff;
-  border: none;
-  transition: all 0.3s ease;
 }
 
 .phone-input-container {
@@ -326,7 +331,7 @@ button:active {
   .login-container {
     min-height: 100vh;
     min-height: 100dvh;
-    justify-content: center;
+    justify-content: flex-start; /* centred by the margins below */
     padding-top: 20px;
     padding-bottom: 100px;
     overflow-y: auto;

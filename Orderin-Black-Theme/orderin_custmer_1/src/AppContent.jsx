@@ -19,6 +19,7 @@ import CounterCode from './payments/CounterCode';
 import OnlinePayment from './payments/OnlinePayment';
 import Loading from './Loading';
 import ProtectedRoute from './components/ProtectedRoute';
+import SignedInRedirect from './components/SignedInRedirect';
 import { useGlobalBackButton } from './hooks/useGlobalBackButton';
 import ServiceRequestButton from "./components/ServiceRequestButton";
 
@@ -73,7 +74,7 @@ function AppContent({ isLoading, setIsLoading }) {
         />
 
         {/* Login */}
-        <Route path="/login" element={<Login setIsLoading={setIsLoading} />} />
+        <Route path="/login" element={<SignedInRedirect><Login setIsLoading={setIsLoading} /></SignedInRedirect>} />
         {/* Privacy, terms and refunds: public (TODO F7) */}
         <Route path="/privacy" element={<LegalPage kind="privacy" />} />
         <Route path="/terms" element={<LegalPage kind="terms" />} />

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Building2, FileText, DollarSign, CreditCard, Settings, LogOut, ChevronRight, Percent, UserX } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, DollarSign, Settings, LogOut, ChevronRight, Percent, UserX } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { auth } from '../config/firebase';
@@ -16,7 +16,8 @@ export const Sidebar = () => {
     { icon: DollarSign, label: 'Settlements', href: '/settlements' },
     { icon: Percent, label: 'Platform charges', href: '/platform-charges' },
     { icon: UserX, label: 'Data requests', href: '/data-requests' },
-    { icon: CreditCard, label: 'Payment Hub', href: '/pay' },
+    // No Payment Hub entry: /pay is the customer's payment page and only
+    // works from a payment link.
     { icon: Settings, label: 'Settings', href: '/settings' },
   ];
 

@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/components/StaffAttendance/StaffAttendanceCard.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // Staff Portal → Attendance. Clocking in/out = scan the entrance display QR,
 // on this staff member's registered phone, inside the restaurant radius,
 // then pass a face check. Other phones can view everything but never get the

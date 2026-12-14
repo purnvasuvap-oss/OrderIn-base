@@ -130,3 +130,32 @@
     font-size: 21px;
   }
 }
+/* Restaurant name in place of the OrderIn logo (shared/customer/HeaderBrand.jsx). */
+.header-brand-name {
+    display: block;
+    min-width: 0;
+    max-width: 52vw;
+    min-height: 1.25em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(16px, 4.8vw, 22px);
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    color: #d9a544;
+}
+
+/* With the name on the left, "Table N" sits in the row beside it instead of
+   being centred on top of it: the name takes the free space and ends in "…"
+   when it is too long, so the two never overlap (same fix as Red). */
+.header-bar .header-brand-name {
+    flex: 1 1 auto;
+    max-width: none;
+}
+.header-bar:has(.header-brand-name) .table-number {
+    position: static;
+    transform: none;
+    flex: 0 0 auto;
+    max-width: 40%;
+}

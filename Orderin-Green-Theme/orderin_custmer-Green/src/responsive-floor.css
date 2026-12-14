@@ -1,0 +1,29 @@
+/* GENERATED from shared/customer/responsive-floor.css by scripts/sync-shared.js. Do not edit this copy. */
+
+/* Readable and tappable on every screen, for every diner app.
+   Source: shared/customer/responsive-floor.css (copied to each app's
+   src/responsive-floor.css by scripts/sync-shared.js and loaded last).
+   - No text below 12px.
+   - On phones, everything you tap is at least 44 x 44 px. */
+
+/* Bottom bar labels (Home / Cart / Profile) were 10px on tablets and desktop. */
+.footer-bar .icon-container > span:not(.footer-icon-wrap):not(.cart-count-badge) { font-size: 12px; }
+
+/* Item popup: the small caps line, the "Total price" label and option prices. */
+.itemdetails-overlay .eyebrow,
+.itemdetails-overlay .price-label,
+.itemdetails-overlay .option-chip-price { font-size: 12px; }
+
+/* Stadium welcome band. */
+.hero-eyebrow, .st-pill-label { font-size: 12px; }
+
+@media (max-width: 767px) {
+  /* Login: name, phone, country code and the Login button. */
+  .name-input, .phone-input, .country-code-selector, .login-btn { min-height: 44px; }
+  /* Item popup: back, favourite and share, the quantity stepper, options. */
+  .itemdetails-overlay .floating-icon-btn,
+  .itemdetails-overlay .qty-btn,
+  .itemdetails-overlay .bac-button { min-width: 44px; min-height: 44px; }
+  .itemdetails-overlay .favorite-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .itemdetails-overlay .option-chip { min-height: 44px; }
+}

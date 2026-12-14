@@ -45,10 +45,10 @@ export default function Header() {
         </div>
 
         <div className="header-right">
-          <button className="icon-btn" onClick={() => setShowNotification(true)} aria-label="Notifications">
+          <button title="Notifications" className="icon-btn" onClick={() => setShowNotification(true)} aria-label="Notifications">
             <Bell size={20} aria-hidden="true" />
           </button>
-          <button className="icon-btn logout-btn" onClick={handleLogout} aria-label="Log out">
+          <button title="Log out" className="icon-btn logout-btn" onClick={handleLogout} aria-label="Log out">
             <LogOut size={20} aria-hidden="true" />
           </button>
         </div>

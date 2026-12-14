@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/__tests__/KitchenDisplay.test.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';

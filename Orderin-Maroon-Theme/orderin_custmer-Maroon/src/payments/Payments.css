@@ -270,3 +270,21 @@
 .place-order-btn:hover {
   background-color: #047857;
 }
+/* Cash round-off note under the total (full recheck item 22). */
+.cash-round-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+/* Keep the heading clear of the Close button in the top-right corner
+   (final-ready audit: the two overlapped on phones). */
+.checkout-header {
+  padding-inline: 56px;
+  padding-inline-start: 0;
+}
+.close-button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}

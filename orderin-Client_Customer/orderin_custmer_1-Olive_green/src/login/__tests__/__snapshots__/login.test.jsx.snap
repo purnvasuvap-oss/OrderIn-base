@@ -69,10 +69,8 @@ exports[`Login > matches the snapshot 1`] = `
       </div>
       <button
         class="login-btn"
-        disabled=""
-        style="background: rgb(204, 204, 204); cursor: not-allowed;"
       >
-        Checking status...
+        Login
       </button>
     </div>
     <div
@@ -86,7 +84,7 @@ exports[`Login > matches the snapshot 1`] = `
       </label>
       <select
         id="_r_0_"
-        style="min-height: 36px; padding: 4px 8px; border-radius: 8px;"
+        style="min-height: 44px; padding: 4px 8px; border-radius: 8px;"
       >
         <option
           lang="en"

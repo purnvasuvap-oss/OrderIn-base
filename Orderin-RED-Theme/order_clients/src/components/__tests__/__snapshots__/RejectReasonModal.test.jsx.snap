@@ -17,6 +17,7 @@ exports[`RejectReasonModal > matches the snapshot when open 1`] = `
         <button
           aria-label="Close"
           class="RejectReason-close"
+          title="Close"
         >
           <svg
             aria-hidden="true"

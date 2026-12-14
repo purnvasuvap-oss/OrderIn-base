@@ -23,9 +23,9 @@ import {
 } from "lucide-react";
 
 import { subscribeAllCustomerOrders, subscribeRecentOrders } from "../services/orderService";
-import { calculateTodaysRevenue, formatCurrency } from "../utils/financeUtils";
+import { formatCurrency } from "../utils/financeUtils";
+import { summarizeTodaysSales } from "../utils/dashboardSales";
 import {
-  subscribeDashboardOrders,
   getTodayCustomers,
 } from "../utils/dashboardStats";
 import { getTodaysCustomersCount } from "../utils/CustomerCount";
@@ -34,10 +34,12 @@ import {
   reconcileOccupiedTables,
   reconcileReservations,
 } from "../services/tableService";
+import { countOccupiedStoredTables } from "../utils/tableCount";
 import { subscribeAcceptingOrders, setAcceptingOrders } from "../firebase";
 import routes from "../routes";
 import "./Dashboard.css";
 import { activateOnKey } from "../utils/a11y";
+import StaffMoreTools from "../components/StaffMoreTools";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -46,11 +48,12 @@ const Dashboard = () => {
   const [dateTime, setDateTime] = useState(new Date());
   const [todayRevenue, setTodayRevenue] = useState(0);
   const [todayOrders, setTodayOrders] = useState(0);
+  const [waitingAmount, setWaitingAmount] = useState(0);
   const [orders, setOrders] = useState([]);
   const todayCustomers = getTodaysCustomersCount(orders);
-  const [tablesOccupied, setTablesOccupied] = useState(0);
   const [totalTables, setTotalTables] = useState(0);
   const [rawTables, setRawTables] = useState([]);
+  const tablesOccupied = countOccupiedStoredTables(rawTables, orders);
   const [recentOrders, setRecentOrders] = useState([]);
   const [acceptingOrders, setAcceptingOrdersState] = useState(true);
   const [togglingOrders, setTogglingOrders] = useState(false);
@@ -60,8 +63,10 @@ const Dashboard = () => {
     const unsubscribe = subscribeAllCustomerOrders((ordersData) => {
       setOrders(ordersData);
 
-      const revenue = calculateTodaysRevenue(ordersData);
-      setTodayRevenue(revenue);
+      const sales = summarizeTodaysSales(ordersData);
+      setTodayRevenue(sales.revenue);
+      setTodayOrders(sales.count);
+      setWaitingAmount(sales.waitingAmount);
     });
 
     return () => {
@@ -71,17 +76,14 @@ const Dashboard = () => {
     };
   }, []);
 
-  // Real table count + Occupied count, both read straight off the stored
-  // `tables` collection — the same one Table Management edits — so the two
-  // pages can never disagree. "Occupied" here includes tables whose order
-  // has already been served but hasn't been manually "Freed" yet (guests
-  // are still eating), since reconcileOccupiedTables only ever promotes to
-  // occupied, never auto-clears it.
+  // Real table count, read straight off the stored `tables` collection (the
+  // same one Table Management edits). "Occupied" counts a table stored as
+  // occupied only while it still has an open order today, or staff marked it
+  // by hand and it has had no orders today; see utils/tableCount.js.
   useEffect(() => {
     const unsubscribe = subscribeTables((tables) => {
       setRawTables(tables);
       setTotalTables(tables.length);
-      setTablesOccupied(tables.filter((t) => t.status === "occupied").length);
     });
     return () => {
       if (typeof unsubscribe === "function") unsubscribe();
@@ -175,25 +177,6 @@ const Dashboard = () => {
     applyAcceptingOrders(false);
   };
 
-  useEffect(() => {
-    const unsubscribe = subscribeAllCustomerOrders((orders) => {
-      const revenue = calculateTodaysRevenue(orders);
-      setTodayRevenue(revenue);
-    });
-
-    return () => {
-      if (typeof unsubscribe === "function") {
-        unsubscribe();
-      }
-    };
-  }, []);
-  useEffect(() => {
-    const unsubscribeOrders = subscribeDashboardOrders(setTodayOrders);
-
-    return () => {
-      if (unsubscribeOrders) unsubscribeOrders();
-    };
-  }, []);
   const currentDate = dateTime.toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
@@ -277,7 +260,7 @@ const Dashboard = () => {
 
       {/* KPI */}
 
-      <h3 className="section-label">Today's numbers</h3>
+      <h3 className="section-label stats-label">Today's numbers</h3>
 
       <div className="stats-grid">
         <div className="stat-card revenue">
@@ -286,7 +269,7 @@ const Dashboard = () => {
           <div>
             <p>Today's Revenue</p>
             <h2>₹{formatCurrency(todayRevenue)}</h2>
-            <span>Live earnings from today's orders</span>
+            <span>{waitingAmount > 0 ? `+ ₹${formatCurrency(waitingAmount)} waiting for payment` : "Live earnings from today's orders"}</span>
           </div>
         </div>
 
@@ -465,6 +448,9 @@ const Dashboard = () => {
           <div className="module-bottom teal-text">Open Staff Portal →</div>
         </div>
       </div>
+
+      {/* Kitchen Display, Tables, Staff, Settings, Reports (shared/staff/features) */}
+      <StaffMoreTools only={["settings", "reports"]} />
 
       {/* Footer */}
 

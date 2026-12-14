@@ -8,9 +8,25 @@ vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, useNavigate: () => mockNavigate };
 });
+const mockCancel = vi.fn().mockResolvedValue(undefined);
+vi.mock('../../utils/orderCleanupUtils', () => ({ safeDeleteUnpaidOrders: (...args) => mockCancel(...args) }));
 vi.mock('../../context/CartContext', () => ({
   useCart: () => ({ orderHistory: [{ id: 42 }], markPaymentSuccessful: vi.fn() }),
 }));
+
+const serverCheck = vi.hoisted(() => ({ on: false, calls: 0 }));
+vi.mock('../../utils/serverOrders', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    serverOrdersEnabled: () => serverCheck.on,
+    // A plain function (not vi.fn) so the rejected promise is not held by a spy.
+    confirmCounterCodeOnServer: () => {
+      serverCheck.calls += 1;
+      return Promise.reject(new Error('That code is not right. 4 tries left.'));
+    },
+  };
+});
 
 const renderPage = () =>
   render(
@@ -51,12 +67,39 @@ describe('CounterCode', () => {
     expect(first).toHaveValue('5');
   });
 
-  it('navigates back to the cart from the Back button', async () => {
+  it('Back goes to the payment options and cancels nothing', async () => {
     const user = userEvent.setup();
+    localStorage.setItem('user', JSON.stringify({ phone: '+910000000000' }));
+    sessionStorage.setItem('pendingOrderId', 'ORD-7');
+    mockCancel.mockClear();
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: 'Back to Cart' }));
+    await user.click(screen.getByRole('button', { name: 'Change payment method' }));
 
-    expect(mockNavigate).toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/payments/));
+    expect(mockCancel).not.toHaveBeenCalled();
+  });
+
+  it('a wrong code shows the server message under the boxes, empties them, and focuses the first', async () => {
+    serverCheck.on = true;
+    sessionStorage.setItem('pendingOrderId', '42');
+    localStorage.setItem('user', JSON.stringify({ phone: '9000000000' }));
+    const user = userEvent.setup();
+    renderPage();
+    for (let i = 0; i < 4; i += 1) {
+      await user.type(screen.getByLabelText(`Counter code digit ${i + 1}`), String(i + 1));
+    }
+    await user.click(screen.getByRole('button', { name: /Verify Payment/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That code is not right. 4 tries left.');
+    for (let i = 0; i < 4; i += 1) {
+      expect(screen.getByLabelText(`Counter code digit ${i + 1}`)).toHaveValue('');
+    }
+    expect(screen.getByLabelText('Counter code digit 1')).toHaveFocus();
+    expect(screen.getByRole('button', { name: /Verify Payment/ })).not.toBeDisabled();
+
+    await user.type(screen.getByLabelText('Counter code digit 1'), '7');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    serverCheck.on = false;
   });
 });

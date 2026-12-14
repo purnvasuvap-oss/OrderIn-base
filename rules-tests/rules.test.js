@@ -224,6 +224,16 @@ test('server-placed orders: staff move them along but never mark them paid (TODO
   await ok(staff(R1).doc(`Restaurant/${R1}/orders/pos_1`).update({ status: 'completed' }));
 });
 
+test('POS orders: the till writes them only with a staff sign-in of the POS restaurant', { skip }, async () => {
+  const POS = 'orderin_restaurant_pos';
+  const order = { id: 'ord_pos_1', source: 'pos', paymentStatus: 'paid', total: 247, createdAt: 1 };
+  await ok(staff(POS).doc(`Restaurant/${POS}/orders/ord_pos_1`).set(order, { merge: true }));
+  await ok(staff(POS).doc(`Restaurant/${POS}/orders/ord_pos_1`).get());
+  // A till whose saved session outlived its Firebase sign-in (PR #9 rectification, item 1).
+  await no(anon().doc(`Restaurant/${POS}/orders/ord_pos_2`).set({ ...order, id: 'ord_pos_2' }, { merge: true }));
+  await no(staff(R1).doc(`Restaurant/${POS}/orders/ord_pos_3`).set({ ...order, id: 'ord_pos_3' }, { merge: true }));
+});
+
 test('Razorpay payout accounts and used payments: server only', { skip }, async () => {
   await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`Restaurant/${R1}/private/payments`).set({ routeAccountId: 'acc_X' }));
   for (const db of [adminUser(), staff(R1), diner(), anon()]) {

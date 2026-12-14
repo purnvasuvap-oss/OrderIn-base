@@ -1,33 +1,35 @@
+/* GENERATED from shared/staff/features/pages/StaffManagement.css by scripts/sync-shared.js. Do not edit this copy. */
+
 /* =========================================================================
    Staff Management — layout/visual language ported from the supplied static
    demo mockup (stat strip, tabs, staff table, roster grid, punch-clock),
    recolored to match THIS app's established literal-hex convention (see
    TableManagement.css / Orders.css / RejectReasonModal.css):
-     surfaces  #043927 (panel) / #132019 (bg)
-     text      #F4F6F4
-     accents   #A3B899 / #D4AF37
+     surfaces  var(--sf-primary, #043927) (panel) / var(--sf-ink, #132019) (bg)
+     text      var(--sf-light, #f4f6f4)
+     accents   var(--sf-soft, #a3b899) / var(--sf-accent, #d4af37)
      danger    #e53935
    All custom properties are scoped under .staff-mgmt-page (not :root) so
    nothing here leaks into other pages.
    ========================================================================= */
 .staff-mgmt-page {
-  --sm-bg: #132019;
-  --sm-panel: #043927;
-  --sm-panel-2: #043927;
-  --sm-line: rgba(244, 246, 244, 0.12);
-  --sm-line-2: rgba(244, 246, 244, 0.22);
-  --sm-text: #F4F6F4;
-  --sm-text-2: rgba(244, 246, 244, 0.72);
-  --sm-text-3: rgba(244, 246, 244, 0.5);
-  --sm-gold: #D4AF37;
-  --sm-gold-deep: #A3B899;
+  --sm-bg: var(--sf-ink, #132019);
+  --sm-panel: var(--sf-primary, #043927);
+  --sm-panel-2: var(--sf-primary, #043927);
+  --sm-line: rgba(var(--sf-light-rgb, 244, 246, 244), 0.12);
+  --sm-line-2: rgba(var(--sf-light-rgb, 244, 246, 244), 0.22);
+  --sm-text: var(--sf-light, #f4f6f4);
+  --sm-text-2: rgba(var(--sf-light-rgb, 244, 246, 244), 0.72);
+  --sm-text-3: rgba(var(--sf-light-rgb, 244, 246, 244), 0.5);
+  --sm-gold: var(--sf-accent, #d4af37);
+  --sm-gold-deep: var(--sf-soft, #a3b899);
   --sm-danger: #e53935;
   --sm-danger-t: rgba(229, 57, 53, 0.14);
   --sm-success: #54be7d;
   --sm-success-t: rgba(84, 190, 125, 0.16);
 
-  --sm-admin: #D4AF37;
-  --sm-admin-t: rgba(212, 175, 55, 0.16);
+  --sm-admin: var(--sf-accent, #d4af37);
+  --sm-admin-t: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.16);
   --sm-gm: #5f97dd;
   --sm-gm-t: rgba(95, 151, 221, 0.16);
   --sm-kitchen: #e56a54;
@@ -116,7 +118,7 @@
 }
 .sm-back-btn:hover {
   background: var(--sm-gold);
-  color: #043927;
+  color: var(--sf-primary, #043927);
   border-color: var(--sm-gold);
 }
 
@@ -260,7 +262,7 @@
 }
 .sm-btn-gold {
   background: var(--sm-gold);
-  color: #043927;
+  color: var(--sf-primary, #043927);
 }
 .sm-btn-gold:hover {
   filter: brightness(1.08);
@@ -271,7 +273,7 @@
   border: 1px solid var(--sm-line-2);
 }
 .sm-btn-ghost:hover {
-  background: rgba(244, 246, 244, 0.08);
+  background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.08);
   color: var(--sm-text);
 }
 .sm-btn-danger {
@@ -303,7 +305,7 @@
   display: inline-flex;
 }
 .sm-icon-btn:hover {
-  background: rgba(244, 246, 244, 0.12);
+  background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.12);
   color: var(--sm-text);
 }
 .sm-icon-btn-inline {
@@ -344,7 +346,7 @@
   font-size: 13.5px;
 }
 .sm-trow:hover {
-  background: rgba(244, 246, 244, 0.04);
+  background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.04);
 }
 
 .sm-cell-label {
@@ -367,7 +369,7 @@
   height: 32px;
   border-radius: 50%;
   background: var(--sm-gold-deep);
-  color: #043927;
+  color: var(--sf-primary, #043927);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -424,7 +426,7 @@
 }
 .sm-tag-jobrole {
   color: var(--sm-gold);
-  border-color: rgba(212, 175, 55, 0.3);
+  border-color: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.3);
 }
 
 .sm-rolebadge {
@@ -897,7 +899,7 @@
   margin-bottom: 12px;
 }
 .sm-hint {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   color: var(--sm-text-3) !important;
 }
 .sm-pin-reveal {
@@ -927,6 +929,45 @@
   .sm-trow {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+
+  /* Staff directory rows become labeled cards, like the attendance rows:
+     the header row is hidden and every field carries its own label. */
+  .sm-thead-staff {
+    display: none;
+  }
+  .sm-trow-staff {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--sm-panel-2);
+    border: 1px solid var(--sm-line);
+    border-radius: 10px;
+    margin: 10px;
+    padding: 12px 14px;
+  }
+  .sm-trow-staff .sm-cell-employee {
+    flex-wrap: wrap;
+  }
+  .sm-trow-staff .sm-cell-employee > .sm-cell-label {
+    width: 100%;
+  }
+  .sm-trow-staff .sm-staff-field {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sm-trow-staff .sm-staff-field > .sm-cell-label {
+    margin-right: auto;
+  }
+  .sm-trow-staff .sm-cell-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start;
+    padding-top: 6px;
+    border-top: 1px solid var(--sm-line);
   }
 
   /* Attendance rows become labeled cards instead of an unlabeled single
@@ -1047,6 +1088,7 @@
     padding: 16px 14px 40px;
   }
   .sm-pagehead {
+    flex-direction: column;
     align-items: flex-start;
   }
   .sm-keypad {
@@ -1123,7 +1165,7 @@
   border-radius: 50%;
   object-fit: cover;
   background: var(--sm-gold-deep);
-  color: #043927;
+  color: var(--sf-primary, #043927);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1233,7 +1275,7 @@
   transition: background 0.15s, border-color 0.15s;
 }
 .sm-cal-cell:hover {
-  background: rgba(244, 246, 244, 0.06);
+  background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.06);
   border-color: var(--sm-line-2);
 }
 .sm-cal-cell-out {
@@ -1416,7 +1458,7 @@
   padding: 10px 12px;
   margin-bottom: 10px;
   border-radius: 8px;
-  border: 1px solid rgba(212, 175, 55, 0.4);
+  border: 1px solid rgba(var(--sf-accent-rgb, 212, 175, 55), 0.4);
   background: var(--sm-admin-t);
   color: var(--sm-text-2);
   font-size: 12.5px;
@@ -1430,7 +1472,7 @@
 }
 .sm-qr-tag-pin,
 .sm-qr-tag-manager {
-  background: rgba(244, 246, 244, 0.08);
+  background: rgba(var(--sf-light-rgb, 244, 246, 244), 0.08);
   color: var(--sm-text-3);
 }
 
@@ -1539,7 +1581,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--sm-gold);
-  color: #132019;
+  color: var(--sf-ink, #132019);
   font-size: 11.5px;
   font-weight: 700;
   text-align: center;
@@ -1673,3 +1715,86 @@
 .sm-payslip-line { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .sm-payslip-line.minus { color: var(--sm-text-2); }
 .sm-payslip-line.total { font-weight: 700; border-top: 1px solid var(--sm-line); padding-top: 6px; margin-top: 4px; }
+
+/* ---- Readable on every screen (final-ready-2) ----
+   Nothing on this page below 12px, and small buttons are full-size tap
+   targets on touch screens. */
+.sm-cell-label, .sm-thead span, .sm-tag, .sm-tag-label, .sm-rolebadge, .sm-emp-email { font-size: 12px; }
+.sm-btn-xs { font-size: 12px; }
+.sm-hint, .sm-summary-lbl, .sm-cal-headcell, .sm-roster-headcell, .sm-inline-link, .sm-form-divider { font-size: 12px; }
+.sm-avatar { font-size: 12px; }
+/* Attendance: the two panels shrink to the screen instead of running past it. */
+@media (max-width: 1000px) { .sm-att-panel { grid-template-columns: minmax(0, 1fr); } }
+/* Phones: date pickers and their button wrap instead of pushing off screen. */
+@media (max-width: 560px) {
+  .sm-form-row { flex-wrap: wrap; }
+  .sm-form-row > * { min-width: 0; }
+  .sm-report-head .sm-form-row > .sm-btn { flex: 1 1 100%; }
+}
+.sm-att-panel > * { min-width: 0; }
+.sm-emp-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+@media (max-width: 1000px), (pointer: coarse) {
+  .sm-btn-xs { min-height: 44px; min-width: 44px; }
+}
+/* Phones: the tabs scroll sideways in their own strip (the fade at the edge
+   is the hint) instead of squashing into three-line labels or running off
+   the screen. */
+@media (max-width: 760px) {
+  .sm-tabs {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .sm-tabs::-webkit-scrollbar { display: none; }
+  .sm-tab { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
+}
+/* Popups: the title and the action buttons stay in view while the form
+   scrolls inside; the popup never runs past the visible screen. */
+.sm-modal { max-height: 90vh; max-height: 90dvh; }
+.sm-modal-head { position: sticky; top: 0; z-index: 2; }
+.sm-modal-foot { position: sticky; bottom: 0; z-index: 2; }
+
+/* ---- Phone cards line up (final-ready-2, live check) ----
+   Each field spans the full card, label on the left and value on the right,
+   instead of shrinking to its text and sitting in the middle. The table box
+   around the cards drops its own panel, so each person is one card, not a
+   card inside a card. */
+@media (max-width: 1000px) {
+  .sm-trow-staff,
+  .sm-trow-att { align-items: stretch; }
+  .sm-trow-staff > *,
+  .sm-trow-att > * { min-width: 0; }
+  .sm-table:has(.sm-trow-staff),
+  .sm-table:has(.sm-trow-att) { background: transparent; border: 0; box-shadow: none; }
+  .sm-table:has(.sm-trow-staff) .sm-trow-staff,
+  .sm-table:has(.sm-trow-att) .sm-trow-att { margin: 0 0 10px; }
+  .sm-trow-staff .sm-cell-pin .sm-icon-btn { margin-left: 0; }
+}
+
+/* ---- Readable colours in every theme (final-ready-2, live check) ----
+   A theme whose highlight colour is too close to its card colour gives a
+   lighter "on panel" highlight (--sf-accent-on-panel) and, if needed, a
+   darker card (--sf-panel); themes that do not set them look as before.
+   Role badges and tags keep their colour in the tint and border, with light
+   text that reads on any dark card. */
+.staff-mgmt-page {
+  --sm-panel: var(--sf-panel, var(--sf-primary, #043927));
+  --sm-panel-2: var(--sf-panel, var(--sf-primary, #043927));
+  --sm-gold: var(--sf-accent-on-panel, var(--sf-accent, #d4af37));
+  --sm-admin: var(--sm-gold);
+  --sm-text-2: rgba(var(--sf-light-rgb, 244, 246, 244), 0.84);
+  --sm-text-3: rgba(var(--sf-light-rgb, 244, 246, 244), 0.68);
+}
+.sm-btn-gold { color: var(--sf-on-accent, var(--sf-primary, #043927)); }
+.sm-btn-danger { background: #c62828; }
+.sm-rolebadge { color: var(--sm-text); border: 1px solid currentColor; border-color: rgba(var(--sf-light-rgb, 244, 246, 244), 0.18); }
+.sm-rolebadge-admin { background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.34); }
+.sm-rolebadge-gm { background: rgba(95, 151, 221, 0.32); }
+.sm-rolebadge-kitchen { background: rgba(229, 106, 84, 0.32); }
+.sm-rolebadge-floor { background: rgba(84, 190, 125, 0.30); }
+.sm-tag-zone, .sm-tag-team { color: var(--sm-text-2); }
+.sm-tag-jobrole { color: var(--sm-text); background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.30); }

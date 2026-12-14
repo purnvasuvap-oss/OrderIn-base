@@ -37,6 +37,13 @@ describe("diner sign-in", () => {
     expect(authMessage({ code: "auth/internal-error", message: "other" })).toBe("Something went wrong. Please try again.");
   });
 
+  it("names the per-number sign-in limit instead of a bare 503 (Error code: 47)", () => {
+    const old429 = { code: "auth/error-code:-47", message: "Firebase: Error (auth/error-code:-47). 503 Error code: 47" };
+    expect(authMessage(old429)).toBe("Too many sign-ins for this number. Please try again later.");
+    const new403 = { code: "auth/internal-error", message: 'Firebase: {"error":{"message":"BLOCKING_FUNCTION_ERROR_RESPONSE : ((HTTP Cloud Function returned an error: {\\"error\\":{\\"message\\":\\"Too many sign-ins for this number. Try again in 20 minutes.\\",\\"status\\":\\"PERMISSION_DENIED\\"}}))"}} (auth/internal-error).' };
+    expect(authMessage(new403)).toBe("Too many sign-ins for this number. Please try again later.");
+  });
+
   it("normalises phone numbers and derives the password login name", () => {
     expect(normalizePhone(" +91 98765-43210 ")).toBe(PHONE);
     expect(passwordLoginEmail("+91 98765 43210")).toBe("p919876543210@diners.orderin.invalid");
@@ -171,6 +178,13 @@ describe("diner sign-in", () => {
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(user));
     expect(fns.dinerSetPassword).not.toHaveBeenCalled();
+  });
+
+  it("shows Google's reCAPTCHA notice under Send code (the badge itself is hidden)", () => {
+    render(<DinerAuthDialog auth={{}} phone={PHONE} onDone={() => {}} onCancel={() => {}} startWith="otp-send" />);
+    expect(screen.getByText(/protected by reCAPTCHA/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "https://policies.google.com/privacy");
+    expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "https://policies.google.com/terms");
   });
 
   it("remembers the last diner's name and number for the next visit", () => {

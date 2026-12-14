@@ -15,9 +15,33 @@ import { calculateBilling, billRows } from "../utils/billing";
 import useBillingConfig from "../hooks/useBillingConfig";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import { activateOnKey } from "../utils/a11y";
+import { trackStatus } from "../utils/trackStatus";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
-  const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice } = useCart();
+  const { cartItems, updateQuantity, updateInstructions, removeFromCart, getTotalPrice, clearCart, addToCart } = useCart();
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  // The line just removed with the minus button, for "Removed · Undo".
+  const [lastRemoved, setLastRemoved] = useState(null);
+  useEffect(() => {
+    if (!lastRemoved) return undefined;
+    const timer = setTimeout(() => setLastRemoved(null), 5000);
+    return () => clearTimeout(timer);
+  }, [lastRemoved]);
+
+  // Minus at quantity 1 removes the line (it used to do nothing).
+  const removeLine = (item) => {
+    removeFromCart(item.name);
+    setLastRemoved(item);
+  };
+  const undoRemove = () => {
+    if (!lastRemoved) return;
+    addToCart(lastRemoved, Number(lastRemoved.quantity) || 1, lastRemoved.instructions || "");
+    setLastRemoved(null);
+  };
+  const handleClearCart = () => {
+    clearCart();
+    setShowClearConfirm(false);
+  };
   const [orderHistory, setOrderHistory] = useState([]);
   const deliveredTimers = useRef({});
   const [editingInstructions, setEditingInstructions] = useState(null);
@@ -46,12 +70,7 @@ function Cart({ onBackClick }) {
       const now = Date.now();
       const mapped = arr
         .map((order, idx) => {
-          let status = (order.status || "Pending").toLowerCase();
-          let displayStatus = "Pending";
-          if (status === "preparing") displayStatus = "Preparing";
-          else if (status === "ready") displayStatus = "Ready";
-          else if (status === "delivered") displayStatus = "Delivered";
-          else if (status === "paid") displayStatus = "Paid";
+          const { status: displayStatus, label: statusLabel } = trackStatus(order);
 
           const ts = parseOrderTimestamp(order);
           if (displayStatus === "Delivered") {
@@ -69,12 +88,12 @@ function Cart({ onBackClick }) {
                   delete deliveredTimers.current[order.id || idx];
                 }, Math.max(2 * 60 * 1000, 5 * 60 * 1000 - msSinceDelivered));
               }
-              return { ...order, id: order.id || idx, status: displayStatus, timestamp: ts, _idx: idx };
+              return { ...order, id: order.id || idx, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
             }
             return null;
           }
 
-          return { ...order, id: order.id || idx, status: displayStatus, timestamp: ts, _idx: idx };
+          return { ...order, id: order.id || idx, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
         })
         .filter(Boolean);
 
@@ -208,7 +227,7 @@ function Cart({ onBackClick }) {
     return getPlaceholder("No Image");
   };
 
-  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const { loaded: billingLoaded } = useBillingConfig(); // re-render when the restaurant's billing settings load
   // Payment method isn't chosen yet; Cash may round the total at checkout.
   const billing = calculateBilling(cartItems, null);
   const grandTotal = billing.total;
@@ -260,15 +279,6 @@ function Cart({ onBackClick }) {
 </div>
         ) : (
           <div className="cart-content">
-            <section className="status-banner">
-              <div>
-                <p className="status-label">Delivery status</p>
-                <h2>Preparing now</h2>
-                <p>Estimated time: 15–20 min • Freshly cooked and packed</p>
-              </div>
-              <div className="status-pill">⭐ 4.8 Rated</div>
-            </section>
-
             <div className="cart-list">
               {cartItems.map((item, index) => {
                 const itemPrice = parsePrice(item.price);
@@ -310,9 +320,15 @@ function Cart({ onBackClick }) {
 
                       <div className="cart-item-actions">
                         <div className="quantity-controls" aria-label={`${item.name} quantity`}>
-                          <button className="qty-btn" aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(item.name, item.quantity - 1)}>
-                            <Minus size={16} />
-                          </button>
+                          {Number(item.quantity) <= 1 ? (
+                            <button className="qty-btn qty-btn-remove" aria-label={`Remove ${item.name} from cart`} onClick={() => removeLine(item)}>
+                              <Trash2 size={16} />
+                            </button>
+                          ) : (
+                            <button className="qty-btn" aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(item.name, item.quantity - 1)}>
+                              <Minus size={16} />
+                            </button>
+                          )}
                           <span className="qty-value">{quantity}</span>
                           <button className="qty-btn" aria-label={`Increase ${item.name} quantity`} onClick={() => updateQuantity(item.name, item.quantity + 1)}>
                             <Plus size={16} />
@@ -361,13 +377,27 @@ function Cart({ onBackClick }) {
               })}
             </div>
 
+            {/* In the page, not floating: as a fixed button it covered the order
+                summary and Checkout on phones (final-ready audit). */}
+            <div className="clear-cart-row">
+              <button
+                type="button"
+                className="clear-cart-fab"
+                aria-label="Clear cart"
+                onClick={() => setShowClearConfirm(true)}
+              >
+                <Trash2 size={16} />
+                <span>Clear Cart</span>
+              </button>
+            </div>
+
             <section className="summary-card">
               <div className="summary-heading">
                 <h3>Order summary</h3>
                 <p>Enjoy your meal with a premium checkout experience.</p>
               </div>
               <div className="summary-list">
-                {billRows(billing).map((line) => (
+                {billingLoaded && billRows(billing).map((line) => (
                   <div className="summary-row" key={line.code}>
                     <span>{line.label}</span>
                     <strong>{line.amount < 0 ? "-" : ""}{formatPrice(Math.abs(line.amount))}</strong>
@@ -376,7 +406,7 @@ function Cart({ onBackClick }) {
                 <div className="summary-divider" />
                 <div className="summary-row grand-total">
                   <span>Grand total</span>
-                  <strong>{formatPrice(grandTotal)}</strong>
+                  <strong>{billingLoaded ? formatPrice(grandTotal) : "Calculating…"}</strong>
                 </div>
               </div>
               <div className="checkout-panel">
@@ -403,13 +433,34 @@ function Cart({ onBackClick }) {
                     </div>
                     <div className="status-details">
                       <h4>Order #{order.id}</h4>
-                      <p className="status-text">{order.status}</p>
+                      <p className="status-text">{order.statusLabel || order.status}</p>
                       <p className="timestamp">{order.timestamp.toLocaleString()}</p>
                     </div>
                   </div>
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+
+
+      {lastRemoved && (
+        <div className="cart-undo-toast" role="status">
+          <span>Removed {lastRemoved.name}</span>
+          <button type="button" onClick={undoRemove}>Undo</button>
+        </div>
+      )}
+
+      {showClearConfirm && (
+        <div className="clear-cart-overlay" onClick={() => setShowClearConfirm(false)}>
+          <div className="clear-cart-card" role="dialog" aria-modal="true" aria-label="Clear your cart?" onClick={(e) => e.stopPropagation()}>
+            <h3>Clear your cart?</h3>
+            <p>This will remove all {cartItems.length} item{cartItems.length > 1 ? "s" : ""} from your cart.</p>
+            <div className="clear-cart-actions">
+              <button className="clear-cart-cancel" onClick={() => setShowClearConfirm(false)}>Cancel</button>
+              <button className="clear-cart-confirm" onClick={handleClearCart}>Clear Cart</button>
+            </div>
           </div>
         </div>
       )}

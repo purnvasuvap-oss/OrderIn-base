@@ -150,7 +150,7 @@ export default function Expenses() {
           race and leave one chart blank until something else forces a
           re-layout. Mounting both at page load, with placeholder data when
           empty, means that race never has a moment to happen. */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 16, marginBottom: 20 }}>
+      <div className="expenses-charts" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 16, marginBottom: 20 }}>
           <div className="card" style={{ padding: 18 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <h3 style={{ margin: 0, fontSize: 14 }}>Spend over time</h3>

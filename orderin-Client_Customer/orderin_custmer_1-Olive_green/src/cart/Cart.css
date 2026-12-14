@@ -7,11 +7,13 @@
   --color-text: #1C1B17;
 }
 
+.clear-cart-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 14px;
+}
+
 .clear-cart-fab {
-  position: fixed;
-  right: 16px;
-  bottom: 66px;
-  z-index: 40;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -906,5 +908,61 @@ button {
 
   .summary-card {
     max-width: 100%;
+  }
+}
+/* Minus at quantity 1 removes the line, with Undo (PR #9 rectification, item 9a). */
+.qty-btn.qty-btn-remove {
+  color: #B83A3A;
+}
+.cart-undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--color-accent-dark, #3F441C);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+.cart-undo-toast button {
+  border: none;
+  background: transparent;
+  color: #F1EFD8;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Phones: room at the end of the cart for the bottom Cart bar (50px), its
+   raised Cart circle (12px above the bar) and the floating help bubble above
+   it (88px up, 44px tall), so when scrolled to the end the bill lines and
+   Checkout sit above all three instead of under them.
+   The cart scrolls inside .cart-container, and Safari and Firefox do not
+   always count a scroll box's bottom padding as room to scroll into, so the
+   space is a real block at the end of the list rather than padding. */
+@media (max-width: 480px) {
+  .cart-container {
+    padding-bottom: 0;
+  }
+  .cart-container::after {
+    content: "";
+    display: block;
+    height: calc(156px + env(safe-area-inset-bottom));
+  }
+}
+
+/* The round "Need help?" button rests at the right edge beside the order
+   summary when the page is scrolled to the end: keep the heading text clear
+   of it (final-ready audit). */
+@media (max-width: 480px) {
+  .summary-heading h3,
+  .summary-heading p {
+    padding-inline: 52px;
   }
 }

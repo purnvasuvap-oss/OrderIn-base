@@ -211,7 +211,8 @@
 .menu-container .selection .cat-label {
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.3;
+  padding-bottom: 2px;
   max-width: 68px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -536,13 +537,30 @@
   flex-shrink: 0;
 }
 
-/* Menu.css fixes the category row at 50px, which cut off labels and circles. */
+/* The menu is a scrolling flex column the height of the screen. Its
+   children must never shrink: a child with overflow set (the category row
+   scrolls sideways) may otherwise shrink below its content once the dishes
+   make the page taller than the screen. That cut the category circles in
+   half on phones (Gayatri's test, 9 Dec). */
+.menu-container > * {
+  flex-shrink: 0;
+}
+
+/* Category row: always tall enough for the circles and their names. */
 .menu-container .selection-row {
+  flex: 0 0 auto;
   height: auto;
-  min-height: 0;
+  min-height: 104px;
+  overflow-x: auto;
+  overflow-y: visible;
   align-items: flex-start;
   padding-top: 16px;
-  padding-bottom: 8px;
+  padding-bottom: 12px;
+}
+
+.menu-container .selection {
+  flex: 0 0 68px;
+  min-height: 92px;
 }
 
 /* Same photo height on every tile: the photo sets its own shape. */

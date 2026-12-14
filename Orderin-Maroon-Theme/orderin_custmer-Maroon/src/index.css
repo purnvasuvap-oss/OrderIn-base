@@ -37,3 +37,11 @@ code {
     box-sizing: border-box;
   }
 }
+
+/* Phone sign-in loads Google reCAPTCHA, which pins a badge to the bottom
+   right corner. It covered the bottom bar and "Need help?". The badge is
+   hidden; the sign-in dialog shows Google's reCAPTCHA notice instead, as
+   Google allows. */
+.grecaptcha-badge {
+  visibility: hidden !important;
+}

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createDinerGuard, signInMethod, phoneLimits, dinerEmailMatchesPhone } = require('../src/dinerGuard');
+const { createDinerGuard, signInMethod, phoneLimits, dinerEmailMatchesPhone, logHash, TOO_MANY } = require('../src/dinerGuard');
 const { RateLimitError } = require('../src/rateLimit');
 
 const fakeLimiter = (failKey = null) => {
@@ -21,8 +21,8 @@ test('phone sign-ins are counted per number (hour, day) and per IP (TODO C5)', a
   const limiter = fakeLimiter();
   await createDinerGuard({ limiter, limits: phoneLimits({}) }).beforeSignIn({ phoneNumber: '+919800000001' }, phoneCtx);
   assert.deepEqual(limiter.calls[0].map((r) => [r.key, r.limit]), [
-    ['phone-signin|hour|+919800000001', 5],
-    ['phone-signin|day|+919800000001', 10],
+    ['phone-signin|hour|+919800000001', 15],
+    ['phone-signin|day|+919800000001', 30],
     ['phone-signin|ip|203.0.113.9', 200],
   ]);
 });
@@ -31,8 +31,10 @@ test('over the limit: refused with a wait time, and logged', async () => {
   const logged = [];
   const guard = createDinerGuard({ limiter: fakeLimiter('phone-signin|day'), limits: phoneLimits({}), logger: { warn: (m, d) => logged.push([m, d]) } });
   await assert.rejects(guard.beforeSignIn({ phoneNumber: '+919800000001' }, phoneCtx),
-    (e) => e.code === 'resource-exhausted' && e.message.includes('30 minutes'));
-  assert.deepEqual(logged, [['phone_signin_limited', { phone: '+919800000001', ip: '203.0.113.9', rule: 'day' }]]);
+    // permission-denied, not resource-exhausted: a 429 reaches the browser as 503 "Error code: 47".
+    (e) => e.code === 'permission-denied' && e.message.startsWith(TOO_MANY) && e.message.includes('30 minutes'));
+  assert.deepEqual(logged, [['phone_signin_limited', { phone: logHash('+919800000001'), ip: logHash('203.0.113.9'), rule: 'day' }]]);
+  assert.ok(!JSON.stringify(logged).includes('9800000001'), 'no phone number in logs');
 });
 
 test('other sign-in methods are not counted', async () => {
@@ -44,7 +46,7 @@ test('other sign-in methods are not counted', async () => {
 });
 
 test('limits come from env; 0 turns one off', () => {
-  assert.deepEqual(phoneLimits({ PHONE_SIGNIN_PER_DAY: '0' }), { perHour: 5, perDay: 0, perIpHour: 200 });
+  assert.deepEqual(phoneLimits({ PHONE_SIGNIN_PER_DAY: '0' }), { perHour: 15, perDay: 0, perIpHour: 200 });
 });
 
 test('fake diner email accounts are refused; linked ones sign in (TODO C6)', async () => {

@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/components/StaffAttendance/shared.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // Building blocks shared by the attendance screens (display tablet, staff
 // portal, manager panel).
 import React, { useEffect, useRef, useState } from "react";

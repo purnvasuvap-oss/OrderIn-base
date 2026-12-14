@@ -3,6 +3,7 @@ import { collection, getDocs, addDoc, serverTimestamp, Timestamp } from 'firebas
 import { db } from '../firebase';
 import { subscribeRecentOrders, isOrderQueued } from '../services/orderService';
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { inventoryActionMessage } from "../utils/inventoryActivity";
 
 export const NotificationContext = createContext();
 
@@ -55,7 +56,7 @@ export const NotificationProvider = ({ children }) => {
               const actionDate = toDate(action.timestamp);
               allActions.push({
                 id: `inventory-${inventoryDoc.id}-${actionDate.getTime()}-${action.type}`,
-                message: `${item.name} of ${item.itemCategory} is ${action.type}d ${action.quantity} ${item.unit} at ${item.locationOfStorage}`,
+                message: inventoryActionMessage(item, action.type, action.quantity),
                 timestamp: actionDate.toISOString(),
                 sortTime: actionDate.getTime()
               });

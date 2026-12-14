@@ -11,7 +11,7 @@ import Loading from "../Loading";
 import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { getPlaceholder } from "../utils/placeholder";
 import resolveImageUrl from "../utils/storageResolver";
-import { calculateBilling, billRows, billForOrder } from "../utils/billing";
+import { calculateBilling, billRows, billForOrder, cashRoundingNote } from "../utils/billing";
 import useBillingConfig from "../hooks/useBillingConfig";
 import { parsePriceValue } from "../utils/pricing";
 import "./Payments.css";
@@ -60,7 +60,7 @@ function Payments({ onBackClick }) {
   // This ref is checked and set synchronously.
   const isSavingRef = React.useRef(false);
   const [resolvedImages, setResolvedImages] = useState({});
-  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const { loaded: billingLoaded } = useBillingConfig(); // re-render when the restaurant's billing settings load
 
   useEffect(() => {
     let cancelled = false;
@@ -356,7 +356,7 @@ function Payments({ onBackClick }) {
 
         <div className="billing-breakdown">
           <h4 className="billing-header">Billing Breakdown</h4>
-          {billRows(displayedBilling).map((line) => (
+          {billingLoaded && billRows(displayedBilling).map((line) => (
             <div className="billing-row" key={line.code}>
               <span>{line.label} :</span>
               <span>{line.amount < 0 ? "-" : ""}₹{Math.abs(line.amount).toFixed(2)}</span>
@@ -364,8 +364,11 @@ function Payments({ onBackClick }) {
           ))}
           <div className="billing-total">
             <span>Total :</span>
-            <span>₹{displayedBilling.total.toFixed(2)}</span>
+            <span>{billingLoaded ? `₹${displayedBilling.total.toFixed(2)}` : "Calculating…"}</span>
           </div>
+          {billingLoaded && cashRoundingNote(displayedBilling, selectedPayment) && (
+            <p className="cash-round-note" role="note">{cashRoundingNote(displayedBilling, selectedPayment)}</p>
+          )}
           <SplitBill total={displayedBilling.total} paymentMethod={selectedPayment} />
         </div>
         <div className="payment-methods">

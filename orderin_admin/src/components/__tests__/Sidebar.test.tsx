@@ -36,7 +36,7 @@ describe('Sidebar', () => {
     renderSidebar();
 
     // Assert
-    ['Dashboard', 'Restaurants', 'Ledger', 'Settlements', 'Payment Hub', 'Settings'].forEach((label) => {
+    ['Dashboard', 'Restaurants', 'Ledger', 'Settlements', 'Settings'].forEach((label) => {
       expect(screen.getByRole('link', { name: new RegExp(label) })).toBeInTheDocument();
     });
   });
@@ -47,7 +47,8 @@ describe('Sidebar', () => {
 
     // Assert
     expect(screen.getByRole('link', { name: /Restaurants/ })).toHaveAttribute('href', '/restaurants');
-    expect(screen.getByRole('link', { name: /Payment Hub/ })).toHaveAttribute('href', '/pay');
+    // /pay is the customer's payment page, not an admin screen.
+    expect(screen.queryByRole('link', { name: /Payment Hub/ })).not.toBeInTheDocument();
   });
 
   it('highlights the active route based on the current location', () => {

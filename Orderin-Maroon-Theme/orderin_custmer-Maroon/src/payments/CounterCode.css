@@ -495,3 +495,11 @@
     gap: 7px;
   }
 }
+/* Wrong counter code: stays under the boxes until the next digit. */
+.counter-code-error {
+  margin: 10px 0 0;
+  color: #dc2626;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: center;
+}

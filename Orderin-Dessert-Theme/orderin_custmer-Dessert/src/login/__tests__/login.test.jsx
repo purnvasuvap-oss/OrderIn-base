@@ -73,6 +73,19 @@ describe('Login', () => {
     expect(JSON.parse(localStorage.getItem('user'))).toMatchObject({ username: 'Asha' });
   });
 
+  it('keeps the table from the link (/login?table=3) after logging in', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={['/login?table=3']}><Login /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Login' })).toBeEnabled(), { timeout: 4000 });
+
+    await user.type(screen.getByPlaceholderText('Enter your name'), 'Asha');
+    await user.type(screen.getByPlaceholderText('Enter phone number'), '9876543210');
+    await user.click(screen.getByRole('button', { name: 'Login' }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/menu?table=3'));
+    expect(localStorage.getItem('tableNumber')).toBe('3');
+  });
+
   it('disables login when the restaurant status is Off', async () => {
     getDoc.mockResolvedValue({ exists: () => true, data: () => ({ status: 'Off' }) });
     const user = userEvent.setup();
@@ -85,5 +98,36 @@ describe('Login', () => {
 
     expect(await screen.findByText(/Restaurant is Off/)).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('lets the diner tap Login before the status is back, then checks it', async () => {
+    let answer;
+    getDoc.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    const user = userEvent.setup();
+    renderLogin();
+    const login = screen.getByRole('button', { name: 'Login' });
+    expect(login).toBeEnabled();
+
+    await user.type(screen.getByPlaceholderText('Enter your name'), 'Asha');
+    await user.type(screen.getByPlaceholderText('Enter phone number'), '9876543210');
+    await user.click(login);
+    answer({ exists: () => true, data: () => ({ status: 'Off' }) });
+
+    expect(await screen.findByText(/Restaurant is Off/)).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('shows "Try again" when the status cannot be read, and recovers', async () => {
+    getDoc.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderLogin();
+
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn't check if the restaurant is open/);
+    expect(screen.queryByRole('button', { name: 'Login' })).not.toBeInTheDocument();
+
+    await user.click(retry);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Login' })).toBeEnabled());
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 });

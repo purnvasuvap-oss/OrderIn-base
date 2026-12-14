@@ -1,4 +1,6 @@
-﻿// src/services/staffService.js
+// GENERATED from shared/staff/features/services/staffService.js by scripts/sync-shared.js. Do not edit this copy.
+
+// src/services/staffService.js
 //
 // Firestore-backed Staff Management data layer, following the same
 // conventions as tableService.js / orderService.js in this app:

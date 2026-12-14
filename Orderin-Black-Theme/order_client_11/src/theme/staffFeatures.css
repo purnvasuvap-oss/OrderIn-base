@@ -1,0 +1,19 @@
+/* Colours of the shared staff screens (Kitchen Display, Tables, Staff
+   Management, Settings, Reports) in this app's theme. The screens' CSS
+   comes from shared/staff/features; only these values are per app. */
+:root {
+  --sf-primary: #1f2937;
+  --sf-primary-rgb: 31, 41, 55;
+  --sf-accent: #ef4444;
+  --sf-accent-rgb: 239, 68, 68;
+  /* Staff Management: a lighter red reads on the dark cards. */
+  --sf-accent-on-panel: #fca5a5;
+  --sf-accent-strong: #dc2626;
+  --sf-ink: #111827;
+  --sf-ink-rgb: 17, 24, 39;
+  --sf-light: #f9fafb;
+  --sf-light-rgb: 249, 250, 251;
+  --sf-soft: #d1d5db;
+  --sf-soft-rgb: 209, 213, 219;
+  --sf-soft-strong: #9ca3af;
+}

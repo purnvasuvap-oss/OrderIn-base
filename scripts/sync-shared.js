@@ -74,9 +74,29 @@ const COPIES = [
     source: 'shared/ui/notify.js',
     targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/notify.js`),
   },
-  ...['stockQuantity.js', 'stockQuantity.test.js', 'kot.js', 'kot.test.js', 'counterCodes.js', 'counterCodes.test.js', 'orderSource.js', 'orderSource.test.js'].map((name) => ({
+  // Bill "Transaction ID": from server data, the same on every device (full recheck item 24).
+  ...['transactionId.js', 'transactionId.test.js'].map((name) => ({
+    source: `shared/ui/${name}`,
+    targets: [...CUSTOMER_APPS, ...STAFF_APPS].map((app) => `${app}/src/utils/${name}`),
+  })),
+  ...['stockQuantity.js', 'stockQuantity.test.js', 'kot.js', 'kot.test.js', 'counterCodes.js', 'counterCodes.test.js', 'paymentInfo.js', 'paymentInfo.test.js', 'orderSource.js', 'orderSource.test.js', 'rotIndex.js', 'rotIndex.test.js', 'feedbackTime.js', 'feedbackTime.test.js', 'dashboardSales.js', 'dashboardSales.test.js', 'debugTools.js', 'debugTools.test.js', 'pendingWrites.js', 'pendingWrites.test.js', 'inventoryActivity.js', 'inventoryActivity.test.js', 'tableCount.js', 'tableCount.test.js'].map((name) => ({
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
+  })),
+  // Staff header and logins: the restaurant name, white-label name first (PR #10 polish).
+  ...['useRestaurantName.js', 'useRestaurantName.test.js'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/hooks/${name}`),
+  })),
+  // Staff /orders: payment badge with the counter code, Accept/Reject (full recheck, 10 Dec).
+  ...['OrderPaymentBadge.jsx', 'OrderPaymentBadge.css', 'OrderPaymentBadge.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/OrderPaymentBadge/${name}`),
+  })),
+  // Finance: platform charge, GST and round-off as their own lines (full recheck, item 5).
+  ...['BillTaxLines.jsx', 'BillTaxLines.test.jsx'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/components/BillTaxLines/${name}`),
   })),
   // Diner features: veg/non-veg marks, table requests, split bill.
   ...[
@@ -84,6 +104,15 @@ const COPIES = [
     ['SplitBill.jsx', 'components/SplitBill.jsx'],
     ['ServiceRequestButton.jsx', 'components/ServiceRequestButton.jsx'],
     ['serviceRequests.js', 'utils/serviceRequests.js'],
+    // Diner login: restaurant open/closed check, with retry (recheck 9 Dec).
+    ['restaurantStatus.js', 'utils/restaurantStatus.js'],
+    ['restaurantStatus.test.js', 'utils/restaurantStatus.test.js'],
+    // Cart refresh from the menu that keeps cart keys and options (Gayatri's test, 9 Dec).
+    ['cartRefresh.js', 'utils/cartRefresh.js'],
+    ['cartRefresh.test.js', 'utils/cartRefresh.test.js'],
+    // Confirm-first orders: when the waiting page moves on (full recheck, 10 Dec).
+    ['awaitingOrder.js', 'utils/awaitingOrder.js'],
+    ['awaitingOrder.test.js', 'utils/awaitingOrder.test.js'],
     ['dinerFeatures.test.jsx', 'utils/dinerFeatures.test.jsx'],
     // Diner sign-in: OTP first, then password (VITE_DINER_AUTH=otp).
     ['dinerAuth.jsx', 'utils/dinerAuth.jsx'],
@@ -117,6 +146,26 @@ const COPIES = [
     ['offerPricing.js', 'utils/offerPricing.js'],
     ['offerPricing.test.js', 'utils/__tests__/offerPricing.test.js'],
     ['discountSettings.js', 'utils/discountSettings.js'],
+    // Bill totals: "Calculating…" until the settings load, cached per restaurant,
+    // and the cash round-off note (full recheck item 22).
+    ['billing.js', 'utils/billing.js'],
+    ['billing.test.js', 'utils/billing.test.js'],
+    ['useBillingConfig.js', 'hooks/useBillingConfig.js'],
+    // /bill finds the order in the cloud first (PR #9 rectification, item 2).
+    ['billOrder.js', 'utils/billOrder.js'],
+    ['billOrder.test.js', 'utils/billOrder.test.js'],
+    ['useBillOrder.js', 'hooks/useBillOrder.js'],
+    // Restaurant name: white-label name first, shown in the header (PR #10 polish).
+    ['useRestaurantProfile.js', 'hooks/useRestaurantProfile.js'],
+    ['useRestaurantProfile.test.js', 'hooks/useRestaurantProfile.test.js'],
+    ['HeaderBrand.jsx', 'header/HeaderBrand.jsx'],
+    ['HeaderBrand.test.jsx', 'header/HeaderBrand.test.jsx'],
+    // Order Track: a paid order waiting for the kitchen says so (final-ready, item 4).
+    ['trackStatus.js', 'utils/trackStatus.js'],
+    ['trackStatus.test.js', 'utils/trackStatus.test.js'],
+    // /login sends a signed-in diner back to their menu (final-ready, item 5).
+    ['SignedInRedirect.jsx', 'components/SignedInRedirect.jsx'],
+    ['SignedInRedirect.test.jsx', 'components/SignedInRedirect.test.jsx'],
   ].map(([name, dest]) => ({
     source: `shared/customer/${name}`,
     targets: CUSTOMER_APPS.map((app) => `${app}/src/${dest}`),
@@ -170,6 +219,21 @@ const COPIES = [
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/components/DishPriceOffers/${name}`),
   })),
+  // Phone card layout for the menu and inventory tables (labels for mobile-fixes.css).
+  ...['tableLabels.js', 'tableLabels.test.js'].map((name) => ({
+    source: `shared/staff/${name}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/utils/${name}`),
+  })),
+  // Readable and tappable on every screen: loaded last by every diner app.
+  {
+    source: 'shared/customer/responsive-floor.css',
+    targets: CUSTOMER_APPS.map((app) => `${app}/src/responsive-floor.css`),
+  },
+  // Phone layout fixes, loaded last by every staff app (B9).
+  {
+    source: 'shared/staff/mobile-fixes.css',
+    targets: STAFF_APPS.map((app) => `${app}/src/mobile-fixes.css`),
+  },
   {
     source: 'shared/staff/ServiceRequests.jsx',
     targets: STAFF_APPS.map((app) => `${app}/src/components/ServiceRequests/ServiceRequests.jsx`),
@@ -192,6 +256,19 @@ const COPIES = [
   ...['BillingSettings.jsx', 'BillingSettings.css', 'ExtraChargesEditor.jsx', 'billingSettingsModel.js', 'billingSettingsModel.test.js', 'useRestaurantBilling.js'].map((name) => ({
     source: `shared/staff/${name}`,
     targets: STAFF_APPS.map((app) => `${app}/src/components/BillingSettings/${name}`),
+  })),
+  // One staff feature set in every app (final-ready, item 7): Kitchen Display
+  // everywhere; Tables and Staff Management (with attendance and payroll) from
+  // Green in every app but Maroon, which keeps its own pages (pay-later tables,
+  // zones and teams); Settings, Reports and a "page not found" screen.
+  // Colours: each app's src/theme/staffFeatures.css.
+  ...['pages/KitchenDisplay.jsx', 'pages/KitchenDisplay.css', 'utils/printKitchenTicket.js', 'pages/StaffFeatures.css', 'pages/StaffSettings.jsx', 'pages/StaffReports.jsx', 'pages/StaffNotFound.jsx', 'pages/StaffFeatures.test.jsx', 'components/StaffMoreTools.jsx', 'utils/salesReport.js', 'utils/salesReport.test.js', 'pages/__tests__/KitchenDisplay.test.jsx'].map((rel) => ({
+    source: `shared/staff/features/${rel}`,
+    targets: STAFF_APPS.map((app) => `${app}/src/${rel}`),
+  })),
+  ...['pages/TableManagement.jsx', 'pages/TableManagement.css', 'pages/StaffManagement.jsx', 'pages/StaffManagement.css', 'pages/StaffLogin.jsx', 'pages/StaffPortalLogin.jsx', 'pages/StaffSelfService.jsx', 'pages/Payroll.jsx', 'pages/Payroll.css', 'pages/PayrollLogin.jsx', 'pages/AttendanceDisplay.jsx', 'components/Payroll/payslip.js', 'components/StaffAttendance/AttendanceAdmin.jsx', 'components/StaffAttendance/StaffAttendanceCard.jsx', 'components/StaffAttendance/shared.jsx', 'services/attendanceService.js', 'services/faceRecognition.js', 'services/inventoryRecipeService.js', 'services/payrollAuthService.js', 'services/payrollService.js', 'services/staffService.js', 'services/tableService.js', 'components/PayrollProtectedRoute.jsx', 'pages/StaffLoginExtras.css', 'utils/payrollAccess.js', 'components/StaffAttendance/__tests__/StaffAttendanceCard.test.jsx', 'components/__tests__/PayrollProtectedRoute.test.jsx', 'pages/__tests__/Payroll.test.jsx', 'pages/__tests__/PayrollLogin.test.jsx', 'pages/__tests__/StaffLogin.test.jsx', 'pages/__tests__/StaffManagement.test.jsx', 'pages/__tests__/TableManagement.test.jsx', 'services/__tests__/attendanceService.test.js', 'services/__tests__/payrollAuthService.test.js', 'services/__tests__/payrollService.test.js', 'services/__tests__/staffService.test.js', 'utils/payrollAccess.test.js'].map((rel) => ({
+    source: `shared/staff/features/${rel}`,
+    targets: STAFF_APPS.filter((app) => !app.includes('Maroon')).map((app) => `${app}/src/${rel}`),
   })),
 ];
 

@@ -2,6 +2,7 @@ import React from 'react';
 import './BillModal.css';
 import notify from "../utils/notify";
 import InvoiceHeader from "./Invoice/InvoiceHeader";
+import { transactionIdFor } from "../utils/transactionId";
 
 const formatCurrency = (v) => {
   const n = Number(v);
@@ -27,7 +28,8 @@ export default function BillModal({ order, open, onClose }) {
   const tax = ord.tax ?? ord.taxes ?? 0;
   const total = ord.totalCost ?? ord.total ?? subtotal + tax;
 
-  const transactionId = ord.verificationCode || ord.transactionId || ord.txn || (`TX-${ord.id || Date.now()}`);
+  // Same rule as the diner bill; never the counter code (shared/ui/transactionId.js).
+  const transactionId = transactionIdFor(ord, ord.paymentType || ord.paymentMethod);
 
   const downloadBill = async () => {
     try {

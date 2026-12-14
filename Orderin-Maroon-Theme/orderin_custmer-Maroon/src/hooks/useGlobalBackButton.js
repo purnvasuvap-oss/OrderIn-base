@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { safeDeleteUnpaidOrders } from '../utils/orderCleanupUtils';
+import { currentPendingOrderId } from '../utils/serverOrders';
 import { safeGetUser } from '../utils/userStorage';
 
 /**
@@ -33,7 +34,9 @@ export const useGlobalBackButton = () => {
     const paymentFlowPages = ['/cart', '/bill', '/payments', '/counter-code', '/payment-success'];
     
     // Pages that need cleanup when navigating back FROM them
-    const cleanupPages = ['/payments', '/counter-code'];
+    // Not /counter-code: there Back goes to the payment options for the same
+    // accepted order (confirm-first), so nothing is cancelled.
+    const cleanupPages = ['/payments'];
     
     // Get current page
     const currentPath = location.pathname;
@@ -99,11 +102,13 @@ export const useGlobalBackButton = () => {
           const cleanupAsync = async () => {
             try {
               const user = safeGetUser();
-              if (user && user.phone) {
-                console.log('Global back handler: Starting cleanup for', user.phone);
+              // Only the order being paid for; with no id nothing is cancelled.
+              const pendingOrderId = currentPendingOrderId();
+              if (user && user.phone && pendingOrderId) {
+                console.log('Global back handler: Starting cleanup for order', pendingOrderId);
                 
                 // Wait for cleanup to complete
-                await safeDeleteUnpaidOrders(user.phone);
+                await safeDeleteUnpaidOrders(user.phone, pendingOrderId);
                 
                 console.log('Global back handler: Cleanup completed');
                 

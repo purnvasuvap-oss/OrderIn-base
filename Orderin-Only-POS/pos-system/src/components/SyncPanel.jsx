@@ -4,7 +4,7 @@ import { listSyncQueue, listSyncConflicts, retryQueueItem, retryAllFailed, disca
 import { EVENTS } from "../lib/bus";
 import EmptyState from "./EmptyState";
 
-export default function SyncPanel({ online, firebaseEnabled, lastSyncAt }) {
+export default function SyncPanel({ online, firebaseEnabled, lastSyncAt, canDiscard = true }) {
   const { data: queue } = useLiveQuery(listSyncQueue, [EVENTS.SYNC_STATUS_CHANGED], []);
   const { data: conflicts } = useLiveQuery(listSyncConflicts, [EVENTS.SYNC_STATUS_CHANGED, EVENTS.ORDERS_CHANGED, EVENTS.INVENTORY_CHANGED, EVENTS.MENU_CHANGED], []);
 
@@ -41,7 +41,7 @@ export default function SyncPanel({ online, firebaseEnabled, lastSyncAt }) {
               </div>
               <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
                 <button className="btn btn-ghost btn-sm" onClick={() => retryQueueItem(item.id)} title="Retry"><RefreshCw size={13} /></button>
-                <button className="btn btn-ghost btn-sm" onClick={() => discardQueueItem(item.id)} title="Discard"><Trash2 size={13} /></button>
+                {canDiscard && <button className="btn btn-ghost btn-sm" onClick={() => discardQueueItem(item.id)} title="Discard"><Trash2 size={13} /></button>}
               </div>
             </div>
           ))}

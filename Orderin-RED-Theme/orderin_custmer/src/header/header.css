@@ -117,3 +117,48 @@
         max-width: calc(100% - 132px);
     }
 }
+
+/* Restaurant name in place of the OrderIn logo (shared/customer/HeaderBrand.jsx). */
+.header-brand-name {
+    display: block;
+    min-width: 0;
+    flex: 1 1 auto;
+    max-width: none;
+    min-height: 1.25em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(16px, 4.8vw, 22px);
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    color: #00A18D;
+}
+
+/* With the name on the left, "Table N" sits in the row beside it instead of
+   being centred on top of it: the name takes the free space and ends in "…"
+   when it is too long, so the two never overlap. */
+.header-bar:has(.header-brand-name) .table-number {
+    position: static;
+    transform: none;
+    flex: 0 0 auto;
+    max-width: 40%;
+}
+
+/* ── Red diner polish (final-ready, item 6): teal header band ── */
+.header-bar {
+    background: linear-gradient(135deg, #00796b 0%, #00a18d 100%);
+}
+.header-brand-name,
+.table-number {
+    color: #ffffff;
+}
+.header-bar:has(.header-brand-name) .table-number {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: 15px;
+}
+.menu-icon {
+    color: #ffffff;
+}

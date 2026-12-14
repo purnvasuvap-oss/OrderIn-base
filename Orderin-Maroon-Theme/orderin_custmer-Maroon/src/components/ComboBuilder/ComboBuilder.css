@@ -67,7 +67,16 @@
 
 /* Menu: the Combos section and its cards */
 .combo-section { padding: 4px 20px 8px; }
-.combo-section h2 { margin: 6px 0 10px; font-size: 1.1rem; }
+/* The app's global h2 rule paints headings gold (pale on the cream menu). */
+.menu-container .combo-section h2 {
+  color: var(--mx-ink);
+  font-family: var(--mx-font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 6px 0 10px;
+  position: static;
+  z-index: auto;
+}
 .combo-section__list { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
 .combo-card {
   flex: 0 0 min(280px, 82%);

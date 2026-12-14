@@ -36,9 +36,16 @@ describe('AppContent routing', () => {
     expect(await screen.findByText('public-menu screen')).toBeInTheDocument();
   });
 
-  it('renders the login screen at "/login"', () => {
+  it('renders the login screen at "/login" when nobody is signed in', () => {
+    localStorage.clear();
     renderAt('/login');
     expect(screen.getByText('login screen')).toBeInTheDocument();
+  });
+
+  it('sends a signed-in diner from "/login" back to the menu', () => {
+    renderAt('/login?table=3');
+    expect(screen.queryByText('login screen')).not.toBeInTheDocument();
+    expect(screen.getByText('menu screen')).toBeInTheDocument();
   });
 
   it.each([

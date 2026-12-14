@@ -4,6 +4,7 @@ import { db } from '../firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import './NotificationPage.css';
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
+import { feedbackDate, newestFeedbackFirst } from "../utils/feedbackTime";
 
 const NotificationPage = () => {
   const [activeTab, setActiveTab] = useState('recent');
@@ -43,11 +44,7 @@ const NotificationPage = () => {
           feedbacksArray.forEach((feedbackItem, idx) => {
             const starRating = feedbackItem.stars ?? feedbackItem.rating ?? 0;
             const feedbackText = feedbackItem.text ?? feedbackItem.message ?? '';
-            const feedbackTime = feedbackItem.time
-              ? typeof feedbackItem.time.toDate === 'function'
-                ? feedbackItem.time.toDate()
-                : new Date(feedbackItem.time.seconds ? feedbackItem.time.seconds * 1000 : feedbackItem.time)
-              : new Date();
+            const feedbackTime = feedbackDate(feedbackItem);
 
             const customerName =
               feedbackItem.name || customerNames[idx] || customerNames[customerNames.length - 1] || 'Anonymous';
@@ -71,7 +68,7 @@ const NotificationPage = () => {
         });
 
         // Sort by latest first
-        allFeedbacks.sort((a, b) => new Date(b.time) - new Date(a.time));
+        allFeedbacks.sort(newestFeedbackFirst);
 
         console.log('✅ Total feedbacks loaded:', allFeedbacks.length);
         console.log('📋 Feedback list:', allFeedbacks);
@@ -90,9 +87,10 @@ const NotificationPage = () => {
 
   // Helper: Format date/time
   const formatDateTime = (dateObj) => {
-    if (!dateObj) return 'Unknown';
+    if (!dateObj) return 'Date not recorded';
     try {
       const date = new Date(dateObj);
+      if (Number.isNaN(date.getTime())) return 'Date not recorded';
       return date.toLocaleString('en-US', {
         year: 'numeric',
         month: 'short',
@@ -108,6 +106,7 @@ const NotificationPage = () => {
   // Helper: Render star rating
   const renderStarRating = (rating) => {
     const count = Math.max(0, Math.min(5, Math.round(rating || 0)));
+    if (count === 0) return <span className="stars-container no-rating">No rating</span>;
     const stars = [];
 
     for (let i = 0; i < count; i++) {

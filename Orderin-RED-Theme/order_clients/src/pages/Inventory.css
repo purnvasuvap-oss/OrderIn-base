@@ -1530,3 +1530,15 @@
   --xp-accent: #e53935;
   --xp-accent-ink: #fff;
 }
+
+/* Shown instead of an all-"No data" Rot Index column. */
+.Inventory-rot-note {
+  margin: 0 0 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.04);
+  color: inherit;
+  opacity: 0.85;
+  font-size: 13px;
+  line-height: 1.4;
+}

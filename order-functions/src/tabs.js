@@ -55,6 +55,15 @@ const MAX_MEMBERS = 20;
 const MAX_PENDING = 10;
 const MAX_TABLES = 200;
 
+/**
+ * An online payment started on a bill less than 30 minutes ago: the bill is
+ * left alone until it finishes. Checked when the bill is changed, not only by
+ * the watcher (which runs every 2 hours). A payment that still arrives for a
+ * replaced bill is recorded for a refund (onlinePayment.js).
+ */
+const paymentInProgress = (bill, t) => Boolean(bill?.razorpayOrderId)
+  && t - Number(bill.razorpayStartedAtMs || bill.createdAtMs || 0) <= BILL_PAYMENT_EXPIRE_MS;
+
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 const DINING_DEFAULTS = Object.freeze({
@@ -126,8 +135,13 @@ const billFields = (bill) => ({
 /** The lines of an order that still count (not voided). */
 const liveLines = (order) => (Array.isArray(order?.items) ? order.items : []).filter((it) => it && it.voided !== true);
 const lineAmount = (it) => round2((Number(it.effectivePrice ?? it.price) || 0) * (Number(it.quantity) || 0));
-/** An order that still counts on its tab. */
-const countsOnTab = (o) => o && o.voided !== true && String(o.status || '') !== 'Cancelled';
+/**
+ * An order that still counts on its tab: not voided, not cancelled, and not
+ * already paid on its own (it would be charged twice in the tab's bill).
+ */
+const countsOnTab = (o) => o && o.voided !== true
+  && String(o.status || '') !== 'Cancelled'
+  && String(o.paymentStatus || '') !== 'paid';
 
 /**
  * @param deps.db, deps.FieldValue, deps.engine (billing engine module)
@@ -514,7 +528,7 @@ function createTabService({
       }
       if (!countsOnTab(order)) return { cancelled: false };
       const bill = billSnap?.exists ? billSnap.data() : null;
-      if (bill && bill.paymentStatus === 'unpaid' && bill.razorpayOrderId) {
+      if (bill && bill.paymentStatus === 'unpaid' && paymentInProgress(bill, t)) {
         throw new OrderError('failed-precondition', 'An online payment has started for this bill. Wait for it, or try again in 30 minutes.');
       }
       const items = Array.isArray(order.items) ? order.items : [];
@@ -607,7 +621,7 @@ function createTabService({
       if (old && old.paymentStatus === 'unpaid' && old.status === 'open' && sameOrders && old.paymentMethod === paymentMethod) {
         return { billId: old.billId, bill: old };
       }
-      if (old && old.paymentStatus === 'unpaid' && old.razorpayOrderId) {
+      if (old && old.paymentStatus === 'unpaid' && paymentInProgress(old, t)) {
         throw new OrderError('failed-precondition', 'An online payment has started for this bill. Please finish it, or try again in 30 minutes.');
       }
       if (old && old.paymentStatus === 'paid') return { billId: old.billId, already: 'paid' };
@@ -754,7 +768,7 @@ function createTabService({
   }
 
   /* ------------------------------------------------------------------ */
-  /* The watcher (every 5 minutes)                                       */
+  /* The watcher (every 2 hours)                                         */
   /* ------------------------------------------------------------------ */
 
   /**
@@ -815,7 +829,7 @@ function createTabService({
         if (expired) { fields.pendingJoins = pending; out.joinsExpired = expired; }
 
         const b = bSnap?.exists ? bSnap.data() : null;
-        if (b && b.paymentStatus === 'unpaid' && b.razorpayOrderId && t - Number(b.razorpayStartedAtMs || b.createdAtMs || 0) > BILL_PAYMENT_EXPIRE_MS) {
+        if (b && b.paymentStatus === 'unpaid' && b.razorpayOrderId && !paymentInProgress(b, t)) {
           tx.update(bSnap.ref, {
             razorpayOrderId: null,
             razorpayAmountMinor: null,

@@ -115,6 +115,9 @@ const BLOCKED_MESSAGES = {
 };
 const blockedMessage = (err) => {
   const text = String(err?.message || "");
+  // The per-number sign-in limit. Older servers answered 429, which the
+  // browser sees only as 503 "Error code: 47"; newer ones say it in words.
+  if (/Too many sign-ins|Error code:\s*47\b/i.test(text)) return t("authErr.tooManySignIns");
   if (!text.includes("BLOCKING_FUNCTION_ERROR_RESPONSE")) return null;
   const status = Object.keys(BLOCKED_MESSAGES).find((k) => text.includes(k));
   return status ? t(BLOCKED_MESSAGES[status]) : null;
@@ -151,16 +154,22 @@ const box = {
 const card = {
   width: "100%", maxWidth: 360, background: "#fff", color: "#1f2937", borderRadius: 14,
   padding: 20, boxShadow: "0 12px 40px rgba(0,0,0,0.3)", fontFamily: "inherit",
+  // Fits short phone screens (and an open keyboard): scrolls inside itself.
+  maxHeight: "calc(100dvh - 24px)", overflowY: "auto", boxSizing: "border-box",
 };
 const input = {
   width: "100%", boxSizing: "border-box", padding: "10px 12px", margin: "6px 0 12px",
-  border: "1px solid #d1d5db", borderRadius: 8, fontSize: 16,
+  border: "1px solid #d1d5db", borderRadius: 8, fontSize: 16, minHeight: 44,
 };
 const primary = {
-  width: "100%", padding: "11px 12px", border: "none", borderRadius: 8,
+  width: "100%", padding: "11px 12px", border: "none", borderRadius: 8, minHeight: 44,
   background: "#111827", color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer",
 };
-const link = { background: "none", border: "none", color: "#2563eb", padding: 0, cursor: "pointer", fontSize: 14 };
+// Text buttons keep a 44px tall tap area on phones. Shadows and fills are
+// reset: some themes style every button and heading (Stadium's cream display
+// heading was unreadable on this white card).
+const link = { background: "none", border: "none", boxShadow: "none", borderRadius: 0, color: "#2563eb", padding: "0 2px", cursor: "pointer", fontSize: 14, fontFamily: "inherit", fontWeight: 500, textTransform: "none", letterSpacing: "normal", minHeight: 44, display: "inline-flex", alignItems: "center", textAlign: "left" };
+const title = { margin: "0 0 4px", fontSize: 20, color: "#111827", WebkitTextFillColor: "#111827", background: "none", textShadow: "none", textTransform: "none", letterSpacing: "normal", fontFamily: "inherit", fontWeight: 700 };
 
 /**
  * The dialog.
@@ -274,7 +283,7 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
   return (
     <div style={box} role="dialog" aria-modal="true" aria-labelledby="diner-auth-title">
       <div style={card}>
-        <h2 id="diner-auth-title" style={{ margin: "0 0 4px", fontSize: 20 }}>
+        <h2 id="diner-auth-title" style={title}>
           {step === "set-password" ? (resetting ? t("auth.titleReset") : t("auth.titleCreate"))
             : step === "forgot-phone" ? t("auth.titleForgot") : t("auth.titleVerify")}
         </h2>
@@ -316,6 +325,7 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
                 : t("auth.otpNew")}
             </p>
             <button type="button" style={primary} disabled={busy} onClick={sendOtp}>{busy ? t("auth.sending") : t("auth.sendOtp")}</button>
+            <RecaptchaNotice />
             <p style={{ margin: "14px 0 0", fontSize: 14 }}>
               <button type="button" style={link} onClick={() => { setError(""); setResetting(false); setStep("password"); }}>{t("auth.haveAccount")}</button>
             </p>
@@ -360,6 +370,20 @@ export function DinerAuthDialog({ auth, phone, onDone, onCancel, startWith = "pa
         )}
       </div>
     </div>
+  );
+}
+
+// The reCAPTCHA badge is hidden in each app's index.css (it covered the
+// bottom bar), so Google's notice must be shown where reCAPTCHA is used.
+// Google gives this wording in English.
+function RecaptchaNotice() {
+  const a = { color: "inherit" };
+  return (
+    <p style={{ margin: "10px 0 0", fontSize: 12, lineHeight: 1.6, color: "#6b7280" }}>
+      This site is protected by reCAPTCHA and the Google{" "}
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" style={a}>Privacy Policy</a> and{" "}
+      <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" style={a}>Terms of Service</a> apply.
+    </p>
   );
 }
 

@@ -1,0 +1,17 @@
+/* Colours of the shared staff screens (Kitchen Display, Tables, Staff
+   Management, Settings, Reports) in this app's theme. The screens' CSS
+   comes from shared/staff/features; only these values are per app. */
+:root {
+  --sf-primary: #3f0b11;
+  --sf-primary-rgb: 63, 11, 17;
+  --sf-accent: #f2bb46;
+  --sf-accent-rgb: 242, 187, 70;
+  --sf-accent-strong: #9c6c34;
+  --sf-ink: #261013;
+  --sf-ink-rgb: 38, 16, 19;
+  --sf-light: #fdf6ea;
+  --sf-light-rgb: 253, 246, 234;
+  --sf-soft: #f5dfbb;
+  --sf-soft-rgb: 245, 223, 187;
+  --sf-soft-strong: #b5823f;
+}

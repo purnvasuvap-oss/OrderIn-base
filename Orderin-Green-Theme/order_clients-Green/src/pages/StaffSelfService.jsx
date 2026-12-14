@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/StaffSelfService.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -86,7 +88,7 @@ function TimeOffModal({ onClose, onSubmit }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Request time off</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
         <div className="sm-modal-body">
           {error && <div className="sm-error">{error}</div>}
@@ -137,7 +139,7 @@ function SwapModal({ onClose, onSubmit }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Request shift swap</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
         <div className="sm-modal-body">
           {error && <div className="sm-error">{error}</div>}
@@ -183,7 +185,7 @@ function ChangePinModal({ onClose, onSubmit }) {
         <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
           <div className="sm-modal-head">
             <h3>PIN changed</h3>
-            <button className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
+            <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
           </div>
           <div className="sm-modal-body">
             <p>Your new login PIN:</p>
@@ -202,7 +204,7 @@ function ChangePinModal({ onClose, onSubmit }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Change PIN</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
         <div className="sm-modal-body">
           {error && <div className="sm-error">{error}</div>}

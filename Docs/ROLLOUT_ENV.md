@@ -58,14 +58,14 @@ Restaurant per app:
 | `Orderin-Black-Theme/*` | `orderin_restaurant_2` |
 | `orderin-Client_Customer/*` | `orderin_restaurant_3` |
 | `Orderin-Maroon-Theme/*` | `orderin_restaurant_4` |
-| `Orderin-Dessert-Theme/*` | `orderin_restaurant_5` (see below) |
-| `Orderin-Green-Theme/*` | `orderin_restaurant_6` (see below) |
-| `Orderin-Stadium-Theme/*` | `orderin_restaurant_7` (see below) |
+| `Orderin-Dessert-Theme/*` | `orderin_restaurant_5` |
+| `Orderin-Green-Theme/*` | `orderin_restaurant_6` |
+| `Orderin-Stadium-Theme/*` | `orderin_restaurant_7` |
 | `Orderin-Only-POS/pos-system` | `orderin_restaurant_pos` |
 
-For restaurants 5, 6 and 7, the live data is still under the misspelled IDs
-`orderin_restuarant_5/6/7`. Use the correct spelling above only after the
-rename has run (Docs/ROLLOUT_RENAME.md, TODO B3).
+The rename of restaurants 5, 6 and 7 ran on 8 December 2026
+(Docs/ROLLOUT_RENAME.md). The misspelled IDs no longer exist, so always use
+the spelling above.
 
 ## Before the next deploy
 

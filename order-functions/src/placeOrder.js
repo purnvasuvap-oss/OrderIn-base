@@ -38,6 +38,9 @@ const { prepareInvoice, readBillingConfig } = require('./invoice');
 const tabs = require('./tabs');
 
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+const REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,80}$/;
+/** A repeated Checkout with the same clientRequestId within this time returns the first order. */
+const REQUEST_ID_WINDOW_MS = 10 * 60 * 1000;
 const TABLE_RE = /^[A-Za-z0-9 _-]{1,20}$/;
 const MAX_LINES = 60;
 const MAX_QTY = 99;
@@ -117,8 +120,11 @@ function cleanComboLine(it) {
   };
 }
 
-function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, clientCaps, sessionId }, methods) {
+function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, clientCaps, sessionId, clientRequestId }, methods) {
   if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
+  // One id per Checkout attempt, so a second tap or a retry gives back the same order.
+  const requestId = clientRequestId == null || clientRequestId === '' ? null : String(clientRequestId);
+  if (requestId != null && !REQUEST_ID_RE.test(requestId)) throw new OrderError('invalid-argument', 'Please try Checkout again.');
   // A round on a table tab (post-paid) has no payment method: the tab is paid at the end.
   const sid = sessionId == null || sessionId === '' ? null : String(sessionId);
   if (sid != null && !/^[A-Za-z0-9_-]{1,100}$/.test(sid)) throw new OrderError('invalid-argument', 'Unknown table tab.');
@@ -145,7 +151,7 @@ function cleanRequest({ rid, items, paymentMethod, tableNo, confirmFirst, client
     };
   });
   const caps = Array.isArray(clientCaps) ? CLIENT_CAPS.filter((c) => clientCaps.includes(c)) : [];
-  return { rid, table, lines, caps, sessionId: sid };
+  return { rid, table, lines, caps, sessionId: sid, requestId };
 }
 
 /**
@@ -270,7 +276,7 @@ function createOrderService({
   }
 
   async function createServerOrder({ request, phone, source, customerName = '', staff = null, allowNoMethod = false }) {
-    const { rid, table, lines, caps, sessionId } = cleanRequest({
+    const { rid, table, lines, caps, sessionId, requestId } = cleanRequest({
       ...request, confirmFirst: request.confirmFirst === true || allowNoMethod, sessionId: source === 'customer' ? request.sessionId : null,
     }, engine.PAYMENT_METHODS);
     const onTab = sessionId != null;
@@ -356,6 +362,13 @@ function createOrderService({
       const [counterSnap, customerSnap, sessionSnap] = await Promise.all([
         tx.get(counterRef), tx.get(customerRef), sessionRef ? tx.get(sessionRef) : null,
       ]);
+      const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
+      // The same Checkout sent twice (a double tap, or a retry after a slow
+      // reply): give back the order the first one made.
+      if (requestId && source === 'customer') {
+        const same = pastOrders.find((o) => o && o.clientRequestId === requestId && t - (Number(o.createdAtMs) || 0) < REQUEST_ID_WINDOW_MS);
+        if (same) return { ...same, repeated: true };
+      }
       const seq = (counterSnap.exists ? Number(counterSnap.data().count) || 0 : 0) + 1;
       const id = `ORD-${dateKey}${seq}`;
       const tab = onTab ? tabRound(sessionSnap, phone, bill, dining) : null;
@@ -388,6 +401,7 @@ function createOrderService({
         placedBy: 'server',
         ...(pricedCombos.length ? { comboSavings } : {}),
         ...(confirmFirst ? { awaitingConfirmation: true } : {}),
+        ...(requestId && source === 'customer' ? { clientRequestId: requestId } : {}),
         ...(source === 'staff' ? {
           isManualOrder: true,
           username: customerName,
@@ -395,7 +409,6 @@ function createOrderService({
           placedByStaff: String(staff?.username || staff?.uid || 'staff'),
         } : {}),
       };
-      const pastOrders = customerSnap.exists && Array.isArray(customerSnap.data().pastOrders) ? customerSnap.data().pastOrders : [];
       tx.set(counterRef, { count: seq, date: iso, lastUpdated: createdAt }, { merge: true });
       tx.set(customerRef, {
         phone,
@@ -519,6 +532,8 @@ function createOrderService({
       if (found.order.paymentStatus === 'on_tab') throw new OrderError('failed-precondition', 'This order is on your table tab. Pay for it with the tab\'s bill.');
       if (String(found.order.paymentStatus || 'unpaid') !== 'unpaid') throw new OrderError('failed-precondition', 'This order is already paid.');
       if (String(found.order.status || '') === 'Cancelled') throw new OrderError('failed-precondition', 'This order was cancelled.');
+      // Confirm-first orders are paid for only after staff accept them.
+      if (found.order.awaitingConfirmation === true) throw new OrderError('failed-precondition', 'Waiting for the restaurant to accept your order.');
       const bill = engine.computeBill(found.order.items || [], config, { paymentMethod, source: 'customer' });
       const codeRef = rest.collection('counterCodes').doc(id);
       // The bill changes with the method, so any Razorpay order made for the
@@ -607,8 +622,9 @@ function createOrderService({
   }
 
   /**
-   * The diner backs out before paying: their unpaid orders (one, or all of
-   * them) are cancelled. The order record is kept, marked Cancelled, for the
+   * The diner backs out before paying: that one unpaid order is cancelled.
+   * The order id is required, so an old app can't cancel the diner's other
+   * orders (for example one at another table). The order record is kept, marked Cancelled, for the
    * restaurant's history; it leaves the diner's list and its code is removed.
    */
   async function cancelUnpaidOrders({ caller, rid, orderId = null }) {
@@ -616,7 +632,7 @@ function createOrderService({
     if (!phone) throw new OrderError('unauthenticated', 'Please log in again.');
     if (!RID_RE.test(String(rid || ''))) throw new OrderError('invalid-argument', 'Unknown restaurant.');
     const only = orderId == null || orderId === '' ? null : String(orderId);
-    if (only != null && (only.includes('/') || only.length > 100)) throw new OrderError('invalid-argument', 'Unknown order.');
+    if (only == null || only.includes('/') || only.length > 100) throw new OrderError('invalid-argument', 'Unknown order.');
 
     const rest = db.collection('Restaurant').doc(rid);
     const customerRef = rest.collection('customers').doc(phone);
@@ -628,7 +644,7 @@ function createOrderService({
       // paid with the tab's bill, and only staff take it off the tab.
       const onTab = (o) => o?.paymentStatus === 'on_tab' || Boolean(o?.sessionId);
       const isTarget = (o) => !onTab(o) && String(o?.paymentStatus || 'unpaid') === 'unpaid' && o?.placedBy === 'server'
-        && (only == null || String(o.id) === only);
+        && String(o.id) === only;
       const targets = pastOrders.filter(isTarget);
       if (!targets.length) return { done: [], kept: [] };
       const orderRefs = targets.map((o) => rest.collection('orders').doc(String(o.id)));
@@ -772,7 +788,7 @@ function createOrderService({
         at: t,
       }));
     });
-    return { written };
+    return { written, reason: written ? 'written' : 'already-recorded', fee: bill.platformFee, feeTax: bill.platformFeeTax, method };
   }
 
   return { placeOrder, placeStaffOrder, choosePayment, confirmCounterCode, markOrderPaid, cancelUnpaidOrders, recordPosDues };

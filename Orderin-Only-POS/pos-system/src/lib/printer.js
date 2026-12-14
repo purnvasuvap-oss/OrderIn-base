@@ -53,6 +53,7 @@ export function buildReceiptBytes(order, { restaurant, billing, paperWidth = "80
   b.row("Discount", `-Rs${order.discount.toFixed(2)}`);
   b.row("Tax", `Rs${order.tax.toFixed(2)}`);
   if (order.platformFee > 0) b.row(order.platformFeeLabel || "Platform charge", `Rs${order.platformFee.toFixed(2)}`);
+  if (Math.abs(Number(order.roundOff) || 0) >= 0.005) b.row("Round off", `${order.roundOff < 0 ? "-" : ""}Rs${Math.abs(order.roundOff).toFixed(2)}`);
   b.divider();
   b.bold(true).big(true).row("TOTAL", `Rs${order.total.toFixed(2)}`).big(false).bold(false);
   b.row("Payment", (order.payments || []).map((p) => p.method).join(" + ") || "-");

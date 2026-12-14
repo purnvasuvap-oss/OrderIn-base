@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/utils/printKitchenTicket.js by scripts/sync-shared.js. Do not edit this copy.
+
 // Shared by Orders.jsx and KitchenDisplay.jsx — opens a small popup window
 // containing just the ticket, then triggers the browser print dialog on it.
 // A plain window.open + print() (rather than @media print on the whole app)

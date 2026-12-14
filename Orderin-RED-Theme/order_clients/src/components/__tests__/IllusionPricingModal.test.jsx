@@ -26,7 +26,7 @@ describe('IllusionPricingModal', () => {
 
   it('renders the heading and pre-fills the search from the inventory item', async () => {
     render(<IllusionPricingModal inventoryItem={inventoryItem} onClose={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: /Activate Illusion Pricing/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Start a flash discount/ })).toBeInTheDocument();
     expect(screen.getByDisplayValue('Tomato')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('Tomato Soup')).toBeInTheDocument());
   });

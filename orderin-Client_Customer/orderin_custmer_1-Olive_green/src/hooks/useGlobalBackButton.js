@@ -32,7 +32,9 @@ export const useGlobalBackButton = () => {
     const paymentFlowPages = ['/cart', '/bill', '/payments', '/counter-code', '/payment-success'];
     
     // Pages that need cleanup when navigating back FROM them
-    const cleanupPages = ['/payments', '/counter-code'];
+    // Not /counter-code: there Back goes to the payment options for the same
+    // accepted order (confirm-first), so nothing is cancelled.
+    const cleanupPages = ['/payments'];
     
     // Get current page
     const currentPath = location.pathname;

@@ -13,7 +13,7 @@ import { safeDeleteUnpaidOrders } from "../utils/orderCleanupUtils";
 import { getPlaceholder } from "../utils/placeholder";
 import resolveImageUrl from "../utils/storageResolver";
 import { createOrderTimestamp } from "../utils/orderDateTime";
-import { calculateBilling, billRows, billForOrder } from "../utils/billing";
+import { calculateBilling, billRows, billForOrder, cashRoundingNote } from "../utils/billing";
 import useBillingConfig from "../hooks/useBillingConfig";
 import { safeGetUser } from "../utils/userStorage";
 import "./Payments.css";
@@ -129,7 +129,7 @@ function Payments({ onBackClick }) {
     return () => { cancelled = true; };
   }, [cartItems]);
   const subtotal = parseFloat(getTotalPrice());
-  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const { loaded: billingLoaded } = useBillingConfig(); // re-render when the restaurant's billing settings load
   const displayedBilling = calculateBilling(cartItems, selectedPayment);
 
   const handlePaymentSelect = (method) => {
@@ -167,7 +167,11 @@ function Payments({ onBackClick }) {
         const saved = confirmedOrderId
           ? await choosePaymentOnServer({ app, rid: APP_RESTAURANT_ID, orderId: confirmedOrderId, paymentMethod: selectedPayment })
           : await placeOrderOnServer({ app, rid: APP_RESTAURANT_ID, cartItems, paymentMethod: selectedPayment, tableNo: tableNumber });
-        order = confirmedOrderId ? saved : Object.assign(placeOrder(selectedPayment) || {}, saved);
+        // The confirmed order goes into this browser's history too, so the bill
+        // still shows offline (PR #9 rectification, item 2).
+        order = confirmedOrderId
+          ? (placeOrder(selectedPayment, saved) || saved)
+          : Object.assign(placeOrder(selectedPayment) || {}, saved);
         rememberServerOrder(saved, phoneNumber, APP_RESTAURANT_ID);
         saveOrderTempState(saved.id, cartItems, { subtotal: saved.subtotal, taxes: saved.taxes, total: saved.total }, 'unpaid');
       } else {
@@ -516,7 +520,7 @@ function Payments({ onBackClick }) {
         {/* Billing Breakdown */}
         <div className="billing-breakdown">
           <h4 className="billing-header">Billing Breakdown</h4>
-          {billRows(displayedBilling).map((line) => (
+          {billingLoaded && billRows(displayedBilling).map((line) => (
             <div className="billing-row" key={line.code}>
               <span>{line.label} :</span>
               <span>{line.amount < 0 ? "-" : ""}₹{Math.abs(line.amount).toFixed(2)}</span>
@@ -524,8 +528,11 @@ function Payments({ onBackClick }) {
           ))}
           <div className="billing-total">
             <span>Total :</span>
-            <span>₹{displayedBilling.total.toFixed(2)}</span>
+            <span>{billingLoaded ? `₹${displayedBilling.total.toFixed(2)}` : "Calculating…"}</span>
           </div>
+          {billingLoaded && cashRoundingNote(displayedBilling, selectedPayment) && (
+            <p className="cash-round-note" role="note">{cashRoundingNote(displayedBilling, selectedPayment)}</p>
+          )}
           <SplitBill total={displayedBilling.total} paymentMethod={selectedPayment} />
         </div>
 

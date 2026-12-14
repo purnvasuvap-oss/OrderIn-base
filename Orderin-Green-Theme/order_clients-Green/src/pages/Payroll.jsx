@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/Payroll.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // Admin-only payroll (guarded by the Payroll Login / payrollAuth session).
 // Tabs: Pay periods · Employees & roles · Settings.
 import React, { useEffect, useMemo, useState } from "react";
@@ -128,7 +130,7 @@ function SubtractionsEditor({ row, editable, onChange }) {
             maxLength={80}
             onChange={(e) => update(i, { reason: e.target.value })}
           />
-          <button className="sm-icon-btn" aria-label={`Remove subtraction ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
+          <button title={`Remove subtraction ${i + 1}`} className="sm-icon-btn" aria-label={`Remove subtraction ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>
             <Trash2 size={13} />
           </button>
         </div>
@@ -461,7 +463,7 @@ function MonthlyPayroll({ runId, frequency, periodKey, setFrequency, setPeriodKe
                           </>
                         )}
                         {!editable && (
-                          <button className="sm-icon-btn" aria-label={`Payslip for ${row.staffName}`} onClick={() => printPayslip(row, runId)}>
+                          <button title={`Payslip for ${row.staffName}`} className="sm-icon-btn" aria-label={`Payslip for ${row.staffName}`} onClick={() => printPayslip(row, runId)}>
                             <Printer size={14} />
                           </button>
                         )}

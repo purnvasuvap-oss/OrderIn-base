@@ -41,6 +41,18 @@ export default function Receipt({ order }) {
       <div className="receipt-row"><span>Subtotal</span><span>₹{order.subtotal.toFixed(2)}</span></div>
       <div className="receipt-row"><span>Discount</span><span>-₹{order.discount.toFixed(2)}</span></div>
       <div className="receipt-row"><span>Tax</span><span>₹{order.tax.toFixed(2)}</span></div>
+      {order.platformFee > 0 && (
+        <div className="receipt-row">
+          <span>
+            {order.platformFeeLabel || "Platform charge"}
+            {order.platformFeeTax > 0 && ` (incl. GST ₹${order.platformFeeTax.toFixed(2)})`}
+          </span>
+          <span>₹{order.platformFee.toFixed(2)}</span>
+        </div>
+      )}
+      {Math.abs(Number(order.roundOff) || 0) >= 0.005 && (
+        <div className="receipt-row"><span>Round off</span><span>{order.roundOff < 0 ? "-" : ""}₹{Math.abs(order.roundOff).toFixed(2)}</span></div>
+      )}
       <div className="receipt-divider" />
       <div className="receipt-row receipt-total"><span>TOTAL</span><span>₹{order.total.toFixed(2)}</span></div>
       <div className="receipt-row"><span>Payment</span><span>{order.payments?.map((p) => p.method).join(" + ") || "—"}</span></div>

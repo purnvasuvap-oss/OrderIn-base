@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { safeDeleteUnpaidOrders } from '../utils/orderCleanupUtils';
+import { currentPendingOrderId } from '../utils/serverOrders';
 
 /**
  * STRICT back-button control for OrderIn SPA with ORDER CLEANUP
@@ -98,11 +99,13 @@ export const useGlobalBackButton = () => {
           const cleanupAsync = async () => {
             try {
               const user = JSON.parse(localStorage.getItem("user"));
-              if (user && user.phone) {
-                console.log('Global back handler: Starting cleanup for', user.phone);
+              // Only the order being paid for; with no id nothing is cancelled.
+              const pendingOrderId = currentPendingOrderId();
+              if (user && user.phone && pendingOrderId) {
+                console.log('Global back handler: Starting cleanup for order', pendingOrderId);
                 
                 // Wait for cleanup to complete
-                await safeDeleteUnpaidOrders(user.phone);
+                await safeDeleteUnpaidOrders(user.phone, pendingOrderId);
                 
                 console.log('Global back handler: Cleanup completed');
                 

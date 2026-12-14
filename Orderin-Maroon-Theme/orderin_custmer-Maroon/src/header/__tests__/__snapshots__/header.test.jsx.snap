@@ -5,10 +5,9 @@ exports[`Header > matches the snapshot 1`] = `
   <div
     class="header-bar"
   >
-    <img
-      alt="OrderIn"
-      class="orderin-logo-header"
-      src="/OrderIn.png"
+    <span
+      aria-hidden="true"
+      class="header-brand-name"
     />
     <div
       class="table-number"

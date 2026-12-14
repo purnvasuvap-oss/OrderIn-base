@@ -23,6 +23,40 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
         </p>
       </div>
       <div
+        aria-label="Which orders to count"
+        role="group"
+        style="display: flex; gap: 0.5rem; flex-wrap: wrap;"
+      >
+        <button
+          aria-pressed="true"
+          style="padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid rgb(6, 182, 212); background: rgba(6, 182, 212, 0.18); color: rgb(224, 247, 251); font-size: 0.85rem; font-weight: 600; cursor: pointer;"
+          type="button"
+        >
+          All
+        </button>
+        <button
+          aria-pressed="false"
+          style="padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.4); background: transparent; color: rgb(203, 213, 225); font-size: 0.85rem; font-weight: 600; cursor: pointer;"
+          type="button"
+        >
+          Online
+        </button>
+        <button
+          aria-pressed="false"
+          style="padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.4); background: transparent; color: rgb(203, 213, 225); font-size: 0.85rem; font-weight: 600; cursor: pointer;"
+          type="button"
+        >
+          Cash & card
+        </button>
+        <button
+          aria-pressed="false"
+          style="padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.4); background: transparent; color: rgb(203, 213, 225); font-size: 0.85rem; font-weight: 600; cursor: pointer;"
+          type="button"
+        >
+          POS
+        </button>
+      </div>
+      <div
         style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;"
       >
         <div
@@ -268,7 +302,7 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
         </div>
       </div>
       <div
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem;"
+        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 1.5rem;"
       >
         <div
           class="card"
@@ -338,7 +372,7 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
                 d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"
               />
             </svg>
-            Payment Method Split
+            Payment methods (₹)
           </h2>
           <div
             data-testid="chart"
@@ -382,12 +416,16 @@ exports[`DashboardPage > matches the snapshot with empty data 1`] = `
           </svg>
           Top 10 Restaurants by Volume
         </h2>
+        <p
+          style="color: rgb(148, 163, 184); font-size: 0.875rem; margin-top: -0.5rem; margin-bottom: 1rem;"
+        >
+          Paid orders in the chosen channel and dates. Failed, refunded and unpaid orders are left out.
+        </p>
         <div
           data-testid="chart"
         >
-          <div
-            class="recharts-wrapper"
-            style="position: relative; cursor: default;"
+          <ol
+            data-testid="top-restaurants"
           />
         </div>
       </div>

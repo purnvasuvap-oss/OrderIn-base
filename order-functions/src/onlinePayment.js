@@ -39,6 +39,7 @@ const { createTabService, publicBill } = require('./tabs');
 const RID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const RZP_ID_RE = /^(order|pay)_[A-Za-z0-9]{6,40}$/;
 const ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
+const TAB_ROUND_TEXT = 'This order is on your table tab. Pay for it with the tab\'s bill.';
 const ACC_RE = /^acc_[A-Za-z0-9]{6,40}$/;
 const METHOD_NAMES = { upi: 'UPI', card: 'Card', netbanking: 'Net Banking', wallet: 'Wallet', emandate: 'E-Mandate' };
 
@@ -108,6 +109,8 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
   const notesMatch = (p, notes) => String(notes.rid || '') === p.rid && (p.kind === 'bill'
     ? String(notes.billId || '') === p.id && String(notes.sessionId || '') === p.sessionId
     : String(notes.orderId || '') === p.id && !notes.billId);
+  /** An order that is a round on a pay-later tab (paid only through the tab's bill). */
+  const isTabRound = (p, d) => p.kind === 'order' && (d.paymentStatus === 'on_tab' || Boolean(d.sessionId));
   const usedBy = (p) => (p.kind === 'bill' ? { rid: p.rid, sessionId: p.sessionId, billId: p.id } : { rid: p.rid, orderId: p.id });
   const usedMatches = (p, used) => used.rid === p.rid && (p.kind === 'bill' ? used.billId === p.id : used.orderId === p.id && !used.billId);
 
@@ -124,6 +127,8 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
     const rest = db.collection('Restaurant').doc(rid);
     const [paySnap, restSnap] = await db.getAll(rest.collection('private').doc('payments'), rest);
     if (order.paymentStatus === 'paid') throw new OrderError('failed-precondition', `This ${p.kind} is already paid.`);
+    // A round on a pay-later table tab is paid only with the tab's bill.
+    if (isTabRound(p, order)) throw new OrderError('failed-precondition', TAB_ROUND_TEXT);
     if (isCancelled(p, order)) {
       throw new OrderError('failed-precondition', p.kind === 'bill' ? 'This bill was replaced. Please ask for the bill again.' : 'This order was cancelled.');
     }
@@ -307,6 +312,25 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         tx.set(usedRef, { ...usedBy(p), amount: Number(payment.amount), at: paidAt, needsRefund: true });
         return { error: 'cancelled' };
       }
+      if (isTabRound(p, current)) {
+        // Money for one round of a pay-later tab (e.g. an old Razorpay order):
+        // never mark the round paid on its own, or the tab bill would charge
+        // it again. Record it for a refund, like a bill-changed payment.
+        if (usedSnap.exists) return { error: 'on-tab' };
+        tx.set(ref, {
+          needsRefund: true,
+          mismatchedPayments: [...(Array.isArray(current.mismatchedPayments) ? current.mismatchedPayments : []), {
+            razorpayPaymentId: paymentId,
+            razorpayOrderId: rzpOrderId,
+            amount: Number(payment.amount) / 100,
+            billTotal: null,
+            at: paidAt,
+            reason: 'on_tab',
+          }],
+        }, { merge: true });
+        tx.set(usedRef, { ...usedBy(p), amount: Number(payment.amount), at: paidAt, needsRefund: true, reason: 'on_tab' });
+        return { error: 'on-tab' };
+      }
       if (!matchesBill) {
         // Genuine payment that no longer matches the bill: never mark the
         // order paid with it; record it so staff refund it (Fix 8).
@@ -397,6 +421,7 @@ function createOnlinePaymentService({ db, keySecret, keyId = () => '', webhookSe
         return { order };
       }
       case 'paid-twice': throw new OrderError('failed-precondition', `This ${what} was already paid. Your online payment is recorded and will be refunded.`);
+      case 'on-tab': throw new OrderError('failed-precondition', `${TAB_ROUND_TEXT} Your online payment is recorded and will be refunded.`);
       case 'mismatch': throw new OrderError('failed-precondition', 'Your bill changed after this payment was started, so it was not used. Your payment is recorded and will be refunded.');
       case 'cancelled': throw new OrderError('failed-precondition', p.kind === 'bill'
         ? 'This bill was replaced before the payment arrived. Your payment is recorded and will be refunded.'

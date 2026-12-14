@@ -6,7 +6,7 @@ export const Topbar = () => {
   const { searchQuery, setSearchQuery } = useAppStore();
 
   return (
-    <div style={{
+    <div className="topbar-inner" style={{
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -50,7 +50,7 @@ export const Topbar = () => {
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+      <div className="topbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
         <DateRangePicker />
 
         <button style={{
@@ -82,7 +82,7 @@ export const Topbar = () => {
             fontSize: '0.875rem',
             color: 'white',
           }}>A</div>
-          <span style={{ fontSize: '0.875rem', fontWeight: '500', color: '#cbd5e1' }}>Admin</span>
+          <span className="topbar-user-name" style={{ fontSize: '0.875rem', fontWeight: '500', color: '#cbd5e1' }}>Admin</span>
         </button>
       </div>
     </div>

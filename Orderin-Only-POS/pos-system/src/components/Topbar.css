@@ -106,3 +106,6 @@
 @media (max-width: 700px) {
   .printer-pill { display: none; }
 }
+
+/* Unsynced sales: red when some failed or the till must sign in again. */
+.status-sync-bad { background: var(--danger-bg); color: var(--danger); }

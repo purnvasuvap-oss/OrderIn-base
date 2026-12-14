@@ -4,11 +4,15 @@ import { useNavigate } from "react-router-dom";
 import { verifySectionPasscode } from "../firebase";
 import routes from "../routes";
 import useRestaurantName from "../hooks/useRestaurantName";
-import notify from "../utils/notify";
+import "./StaffLoginExtras.css";
 
 export default function StaffLogin() {
   const restaurantName = useRestaurantName();
   const [pin, setPin] = useState("");
+  // Shown in the form (a toast was easy to miss), with a spinner while the
+  // server checks the PIN.
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
   React.useEffect(() => {
@@ -18,17 +22,23 @@ export default function StaffLogin() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy) return;
+    setError("");
+    setBusy(true);
     try {
       const isValid = await verifySectionPasscode("StaffAccess", pin);
       if (isValid) {
         sessionStorage.setItem("staffAuth", "true");
         navigate(routes.staffManagement, { replace: true });
-      } else {
-        notify("Wrong Passcode");
+        return;
       }
-    } catch (error) {
-      console.error("Error during staff login:", error);
-      notify("Login failed. Please try again.");
+      setError("Wrong PIN. Enter the manager PIN for this restaurant.");
+      setPin("");
+    } catch (err) {
+      console.error("Error during staff login:", err);
+      setError("Could not check the PIN. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -79,8 +89,11 @@ export default function StaffLogin() {
             </div>
 
             <form onSubmit={handleSubmit} className="sub-login-form">
+              {error && (
+                <p className="sub-field-error" role="alert" id="staff-pin-error">{error}</p>
+              )}
               <div className="sub-field">
-                <label className="sub-field-label" htmlFor="pin">PIN</label>
+                <label className="sub-field-label" htmlFor="pin">Manager PIN</label>
                 <input
                   id="pin"
                   name="pin"
@@ -89,11 +102,18 @@ export default function StaffLogin() {
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   autoComplete="current-password"
+                  inputMode="numeric"
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "staff-pin-error" : undefined}
                   required
+                  disabled={busy}
                 />
               </div>
 
-              <button type="submit" className="sub-primary-cta">Enter</button>
+              <button type="submit" className="sub-primary-cta" disabled={busy} aria-busy={busy || undefined}>
+                {busy && <span className="sub-spinner" aria-hidden="true" />}
+                {busy ? "Checking…" : "Enter"}
+              </button>
               <button
                 type="button"
                 className="sub-dashboard-back"
@@ -108,7 +128,7 @@ export default function StaffLogin() {
             <span>Support</span>
             <p>
               Contact PurnVasu for queries<br/>
-              <strong>OrderIn.vap@gmail.com</strong>
+              <strong><a href="mailto:purnvasu.vap@gmail.com" style={{ color: "inherit" }}>purnvasu.vap@gmail.com</a></strong>
             </p>
           </div>
         </div>

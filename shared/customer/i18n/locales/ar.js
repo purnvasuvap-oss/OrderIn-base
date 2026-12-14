@@ -8,6 +8,8 @@ const ar = {
   "login.closed": "هذا المطعم لا يستقبل الطلبات الآن. يرجى المحاولة لاحقًا.",
   "login.statusError": "خطأ في الحالة",
   "login.checking": "جارٍ التحقق من الحالة...",
+  "login.statusFailed": "تعذّر التحقق من حالة المطعم. تحقق من اتصالك وحاول مرة أخرى.",
+  "login.retry": "حاول مرة أخرى",
   "login.notAccepting": "لا يستقبل الطلبات",
   "login.loggingIn": "جارٍ تسجيل الدخول...",
   "login.login": "تسجيل الدخول",

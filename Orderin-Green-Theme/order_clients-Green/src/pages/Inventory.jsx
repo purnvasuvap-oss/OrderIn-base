@@ -9,7 +9,7 @@ import { collection, getDocs, doc, setDoc, updateDoc, arrayUnion, Timestamp } fr
 import ActiveInventory from "./landingpage/good_inventory.svg";
 import LowInventory from "./landingpage/low_inventory.svg";
 import VeryLowInventory from "./landingpage/very_low_interventory.svg";
-import { withRotIndex, ROT_BANDS } from "../utils/rotIndex";
+import { withRotIndex, ROT_BANDS, rotUsageLabel } from "../utils/rotIndex";
 import RotBadge from "../components/RotIndex/RotBadge";
 import IllusionPricingModal from "../components/RotIndex/IllusionPricingModal";
 import InventoryItemManager from "../components/InventoryManager/InventoryItemManager";
@@ -28,6 +28,7 @@ import {
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
 import { formatStock, roundStock, stockNumber, stockUnit } from "../utils/stockQuantity";
+import { inventoryActionMessage } from "../utils/inventoryActivity";
 
 const isItemActive = (item) => !item.itemStatus || item.itemStatus === "active";
 
@@ -113,6 +114,9 @@ function App() {
   const veryLowCount = activeData.filter(item => item.status === "Very Low").length;
 
   const rotData = useMemo(() => withRotIndex(activeData, batchesByItem), [activeData, batchesByItem]);
+  // Without any arrival date and shelf life there is no Rot Index to show:
+  // the column is hidden (with a note) instead of "No data" on every row.
+  const hasRotData = rotData.some((i) => i.rotIndex);
   const redZoneItems = useMemo(
     () => rotData.filter(item => item.rotBand === ROT_BANDS.RED),
     [rotData]
@@ -156,7 +160,7 @@ function App() {
           if (item.actions && Array.isArray(item.actions)) {
             item.actions.forEach(action => {
               allActions.push({
-                message: `${item.name} of ${item.itemCategory} is ${action.type}d ${action.quantity} ${item.unit} at ${item.locationOfStorage}`,
+                message: inventoryActionMessage(item, action.type, action.quantity),
                 timestamp: action.timestamp.toDate().toLocaleString('en-GB', {
                   day: '2-digit', month: '2-digit', year: 'numeric',
                   hour: '2-digit', minute: '2-digit', hour12: true
@@ -351,7 +355,7 @@ function App() {
       if (item.actions && Array.isArray(item.actions)) {
         item.actions.forEach(action => {
           allActions.push({
-            message: `${item.name} of ${item.itemCategory} is ${action.type}d ${action.quantity} ${item.unit} at ${item.locationOfStorage}`,
+            message: inventoryActionMessage(item, action.type, action.quantity),
             timestamp: action.timestamp.toDate().toLocaleString('en-GB', {
               day: '2-digit', month: '2-digit', year: 'numeric',
               hour: '2-digit', minute: '2-digit', hour12: true
@@ -501,13 +505,13 @@ function App() {
         <div className="Inventory-redzone-banner">
           <div className="Inventory-redzone-title">
             <Flame size={16} color="#dc2626" />
-            <span>{redZoneItems.length} item(s) about to spoil — clear stock before it's wasted</span>
+            <span>Freshness: {redZoneItems.length} item(s) expired or about to expire — clear stock before it's wasted</span>
           </div>
           <div className="Inventory-redzone-list">
             {redZoneItems.map(item => (
               <div key={item.id} className="Inventory-redzone-chip">
-                <span>{item.name} · {item.rotIndex.score}% used</span>
-                <button onClick={() => handleActivateIllusionPricing(item)}>Activate Illusion Pricing</button>
+                <span>{item.name} · {rotUsageLabel(item.rotIndex)}</span>
+                <button onClick={() => handleActivateIllusionPricing(item)}>Start a flash discount</button>
               </div>
             ))}
           </div>
@@ -595,6 +599,11 @@ function App() {
 
       {/* ── Inventory Table ── */}
       <div className="Inventory-container">
+        {!hasRotData && rotData.length > 0 && (
+          <p className="Inventory-rot-note" role="note">
+            Rot Index is hidden: no item has an arrival date and shelf life yet. Add an expiry when you next use Add Stock and the column appears.
+          </p>
+        )}
         <div className="Inventory-table-wrapper">
           <table className="Inventory-inventory-table">
             <thead className="Inventory-table-header">
@@ -604,7 +613,7 @@ function App() {
                 <th>Quantity Available</th>
                 <th>Storage Location</th>
                 <th>Item Status</th>
-                <th>Rot Index</th>
+                {hasRotData && <th>Rot Index</th>}
                 <th>Actions</th>
               </tr>
             </thead>
@@ -617,13 +626,13 @@ function App() {
                     <td>{formatStock(item)}</td>
                     <td>{item.locationOfStorage}</td>
                     <td>{getStatusIcon(item.status)}</td>
-                    <td><RotBadge rotIndex={item.rotIndex} rotBand={item.rotBand} /></td>
+                    {hasRotData && <td><RotBadge rotIndex={item.rotIndex} rotBand={item.rotBand} /></td>}
                     <td><button className="Inventory-btn-actions-cell" onClick={() => openHistoryModal(item)}>Actions</button></td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: "center", padding: "24px", color: "#888" }}>
+                  <td colSpan={hasRotData ? 7 : 6} style={{ textAlign: "center", padding: "24px", color: "#888" }}>
                     No items match the current filters.
                   </td>
                 </tr>
@@ -649,7 +658,7 @@ function App() {
           <div className="Inventory-modal-box">
             <div className="Inventory-modal-header">
               <h3>Update stock</h3>
-              <button className="Inventory-modal-close" onClick={handleCloseModal} aria-label="Close"><X size={20} /></button>
+              <button title="Close" className="Inventory-modal-close" onClick={handleCloseModal} aria-label="Close"><X size={20} /></button>
             </div>
 
             <div className="Inventory-modal-body">
@@ -990,7 +999,7 @@ function App() {
           <div className="Inventory-modal-box">
             <div className="Inventory-modal-header">
               <h3>Set Alerts</h3>
-              <button className="Inventory-modal-close" onClick={handleCloseAlertsModal} aria-label="Close"><X size={22} /></button>
+              <button title="Close" className="Inventory-modal-close" onClick={handleCloseAlertsModal} aria-label="Close"><X size={22} /></button>
             </div>
 
             <div className="Inventory-modal-body">
@@ -1145,7 +1154,7 @@ function App() {
           <div className="Inventory-actions-modal" onClick={(e) => e.stopPropagation()}>
             <div className="Inventory-modal-header">
               <h3>History — {historyModalItem.name}</h3>
-              <button className="Inventory-modal-close" onClick={closeHistoryModal} aria-label="Close"><X size={20} /></button>
+              <button title="Close" className="Inventory-modal-close" onClick={closeHistoryModal} aria-label="Close"><X size={20} /></button>
             </div>
             {historyItemExpiryChips.length > 0 && (
               <div className="Inventory-expiry-chips-row">
@@ -1182,7 +1191,7 @@ function App() {
           <div className="Inventory-actions-modal" onClick={(e) => e.stopPropagation()}>
             <div className="Inventory-modal-header">
               <h3>Recent Activity</h3>
-              <button className="Inventory-modal-close" onClick={() => setShowActivityModal(false)}><X size={20} /></button>
+              <button aria-label="Close" title="Close" className="Inventory-modal-close" onClick={() => setShowActivityModal(false)}><X size={20} /></button>
             </div>
             <div className="Inventory-actions-modal-content">
               {activities.length === 0 ? (

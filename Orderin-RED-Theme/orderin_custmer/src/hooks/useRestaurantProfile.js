@@ -1,11 +1,15 @@
+// GENERATED from shared/customer/useRestaurantProfile.js by scripts/sync-shared.js. Do not edit this copy.
+
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import { DEFAULT_RESTAURANT_ID } from "../config/restaurant";
 
-// Restaurant docs have used several field names for the display name;
-// `Restaurant_name` is the current one.
+// The white-label name (admin → Branding) comes first; restaurant docs have
+// also used several field names, `Restaurant_name` being the current one.
 const NAME_FIELDS = ["Restaurant_name", "name", "restaurantName", "displayName"];
+const brandingName = (data) =>
+  typeof data?.branding?.displayName === "string" ? data.branding.displayName.trim() : "";
 
 const firstString = (data, keys) => {
   for (const key of keys) {
@@ -15,7 +19,7 @@ const firstString = (data, keys) => {
   return "";
 };
 
-export const pickRestaurantName = (data) => firstString(data, NAME_FIELDS);
+export const pickRestaurantName = (data) => brandingName(data) || firstString(data, NAME_FIELDS);
 
 /** The public profile fields of a Restaurant doc; "" for anything missing. */
 export const pickRestaurantProfile = (data) => ({

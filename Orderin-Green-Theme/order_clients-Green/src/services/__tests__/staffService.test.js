@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/services/__tests__/staffService.test.js by scripts/sync-shared.js. Do not edit this copy.
+
 import {
   permissionsForRole,
   STAFF_PERMISSIONS,

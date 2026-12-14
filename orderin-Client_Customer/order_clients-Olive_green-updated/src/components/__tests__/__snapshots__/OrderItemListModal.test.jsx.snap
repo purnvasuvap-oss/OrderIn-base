@@ -54,6 +54,7 @@ exports[`OrderItemListModal > matches the snapshot 1`] = `
         <button
           aria-label="Close"
           class="OrderItemList-close"
+          title="Close"
         >
           <svg
             aria-hidden="true"

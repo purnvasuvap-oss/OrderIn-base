@@ -79,12 +79,12 @@ for (const name of [
   'cancelTabRound', 'requestBill', 'createBill', 'markBillPaid', 'closeSession', 'markWalkout',
 ]) exports[name] = callable(name);
 
-// Every 5 minutes: alerts on idle and long-open tabs, expired join requests
+// Every 2 hours (owner's decision, 2026-12-08; BILLING_GUARD.md): alerts on idle and long-open tabs, expired join requests
 // and unfinished online payments, ghost tabs marked abandoned.
 exports.tabWatcher = functions
   .region(REGION)
   .runWith({ maxInstances: 1, timeoutSeconds: 120, memory: '256MB' })
-  .pubsub.schedule('every 5 minutes')
+  .pubsub.schedule('every 2 hours')
   .timeZone('Asia/Kolkata')
   .onRun(async () => {
     const summary = await (await getService()).runTabWatcher();
@@ -100,9 +100,18 @@ exports.posOrderDues = functions
   .firestore.document('Restaurant/{rid}/orders/{orderId}')
   .onWrite(async (change, context) => {
     const after = change.after.exists ? change.after.data() : null;
-    if (!after || after.source !== 'pos' || after.sessionId) return; // tab rounds: dues per bill
+    if (!after) return;
+    const { rid, orderId } = context.params;
+    // A till order without source 'pos' (an older POS build) is never billed:
+    // say so in the log, so a missing charge can be traced (full recheck, item 7).
+    if (after.source !== 'pos') {
+      if (after.invoiceNo && after.cashierId && !after.placedBy) functions.logger.warn('posOrderDues', { rid, orderId, reason: 'pos-order-without-source' });
+      return;
+    }
+    if (after.sessionId) { functions.logger.info('posOrderDues', { rid, orderId, reason: 'tab' }); return; } // tab rounds: dues per bill
     try {
-      await (await getService()).recordPosDues({ rid: context.params.rid, orderId: context.params.orderId, after });
+      const result = await (await getService()).recordPosDues({ rid, orderId, after });
+      functions.logger.info('posOrderDues', { rid, orderId, paymentStatus: after.paymentStatus || null, ...result });
     } catch (err) {
       functions.logger.error('posOrderDues failed', { rid: context.params.rid, orderId: context.params.orderId, message: err?.message });
       throw err; // retried if the function is deployed with retries on

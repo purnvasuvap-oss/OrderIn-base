@@ -13,6 +13,14 @@ export const DataRequestsPage = () => {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  // The list comes from a server function that sleeps when unused; its first
+  // call can take several seconds. After 2 seconds, say so.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) { setSlow(false); return undefined; }
+    const timer = setTimeout(() => setSlow(true), 2000);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,7 +62,12 @@ export const DataRequestsPage = () => {
           every restaurant. Bills are kept for tax records, without the name or number. Answer each request within 30 days.
         </p>
         {message && <p role={message.tone === 'error' ? 'alert' : 'status'} style={{ color: message.tone === 'error' ? '#f87171' : '#4ade80', marginBottom: '0.75rem' }}>{message.text}</p>}
-        {loading ? <p>Loading…</p> : rows.length === 0 ? <p style={{ color: '#94a3b8' }}>No requests.</p> : (
+        {loading ? (
+          <p aria-live="polite" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            {slow && <span className="data-requests-spinner" aria-hidden="true" style={{ width: '1rem', height: '1rem', border: '2px solid rgba(148,163,184,0.4)', borderTopColor: '#38bdf8', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />}
+            {slow ? 'Checking for requests… the first load can take a few seconds.' : 'Loading…'}
+          </p>
+        ) : rows.length === 0 ? <p style={{ color: '#94a3b8' }}>No requests.</p> : (
           <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 1000 }}>
             <thead>
               <tr>{['Requested', 'Phone', 'Restaurant', 'Reason', 'Status', ''].map((h) => <th key={h} style={{ ...cell, color: '#94a3b8', fontSize: '0.8rem' }}>{h}</th>)}</tr>

@@ -8,6 +8,8 @@ const de = {
   "login.closed": "Dieses Restaurant nimmt gerade keine Bestellungen an. Bitte versuchen Sie es später erneut.",
   "login.statusError": "Statusfehler",
   "login.checking": "Status wird geprüft...",
+  "login.statusFailed": "Der Status des Restaurants konnte nicht geprüft werden. Bitte Verbindung prüfen und erneut versuchen.",
+  "login.retry": "Erneut versuchen",
   "login.notAccepting": "Keine Bestellungen möglich",
   "login.loggingIn": "Anmeldung läuft...",
   "login.login": "Anmelden",

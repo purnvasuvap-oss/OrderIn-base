@@ -231,7 +231,7 @@ const InventoryItemManager = ({ items, onChanged }) => {
           <div className="ItemManager-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="ItemManager-modal-header">
               <h3>Confirm {ACTION_LABEL[confirmTarget.action]}</h3>
-              <button className="ItemManager-modal-close" onClick={() => setConfirmTarget(null)} disabled={busy}>
+              <button aria-label="Close" title="Close" className="ItemManager-modal-close" onClick={() => setConfirmTarget(null)} disabled={busy}>
                 <X size={20} />
               </button>
             </div>

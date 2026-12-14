@@ -248,6 +248,14 @@
   display: none;
 }
 
+/* The menu is a scrolling flex column the height of the screen. Its
+   children must never shrink: the category row (it scrolls sideways) was
+   squeezed below its content once the dishes made the page taller than the
+   screen (seen cut off in Maroon, 9 Dec). */
+.menu-container > * {
+  flex-shrink: 0;
+}
+
 .selection {
   appearance: none;
   border: none;
@@ -802,4 +810,10 @@
   .food-card-media { height: 120px; }
   .filter-fab { right: 16px; bottom: 90px; padding: 11px 16px; }
   .filter-fab span { display: none; }
+}
+/* Room below the last dish for the floating "Need help?" button, so it
+   never sits on the last card at the end of the list (final-ready audit).
+   Here it rests above the filter button, about 204px from the bottom. */
+.menu-container {
+  padding-bottom: calc(224px + env(safe-area-inset-bottom));
 }

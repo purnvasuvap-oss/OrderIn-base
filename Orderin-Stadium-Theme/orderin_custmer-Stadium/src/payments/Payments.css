@@ -350,3 +350,22 @@
   color: #ffe08a;
 }
 .split-per-person span { font-size: 0.72rem; color: var(--st-text-muted, #9a9fa6); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* Cash round-off note under the total (full recheck item 22). */
+.cash-round-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+/* Keep the heading clear of the Close button in the top-right corner
+   (final-ready audit: the two overlapped on phones). */
+.checkout-header {
+  padding-inline: 56px;
+  padding-inline-start: 0;
+}
+.close-button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}

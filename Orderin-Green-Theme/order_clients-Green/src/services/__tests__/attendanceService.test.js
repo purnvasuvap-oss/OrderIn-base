@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/services/__tests__/attendanceService.test.js by scripts/sync-shared.js. Do not edit this copy.
+
 // Pure verification + planning logic of attendanceService (no Firestore).
 import {
   haversineMeters,

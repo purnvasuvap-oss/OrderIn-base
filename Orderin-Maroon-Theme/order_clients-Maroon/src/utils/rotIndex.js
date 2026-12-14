@@ -1,4 +1,6 @@
-// src/utils/rotIndex.js
+// GENERATED from shared/staff/rotIndex.js by scripts/sync-shared.js. Do not edit this copy.
+
+// Shared by every staff app (source: shared/staff/rotIndex.js; run scripts/sync-shared.js).
 // Rot Index: Score = (Days Since Arrival / Total Expected Shelf Life) * 100
 // < 50 => Green (Fresh) | 50-75 => Amber (Warning) | > 75 => Red (Critical)
 
@@ -101,6 +103,26 @@ const pickNearestExpiryBatch = (batches) => {
     return 0;
   })[0];
 };
+
+/**
+ * What an owner reads for an item's shelf life. Over 100% means the stock is
+ * past its shelf life, so it says how long ago it expired instead of showing
+ * a percentage like "11924%". Percentages are capped at 100.
+ */
+export const rotUsageLabel = (rot) => {
+  if (!rot || rot.score === null || rot.score === undefined || Number.isNaN(Number(rot.score))) {
+    return "No shelf-life data";
+  }
+  if (rot.score >= 100) {
+    const overdue = Math.floor(Number(rot.daysElapsed) - Number(rot.shelfLifeDays));
+    if (!(overdue >= 1)) return "Expired today";
+    return `Expired ${overdue} day${overdue === 1 ? "" : "s"} ago`;
+  }
+  return `${Math.min(100, rot.score)}% of shelf life used`;
+};
+
+/** Short form for badges: "Expired" past shelf life, otherwise the % (capped at 100). */
+export const rotShortLabel = (rot) => (rot && rot.score >= 100 ? "Expired" : `${Math.min(100, rot?.score ?? 0)}%`);
 
 export const bandForScore = (score) => {
   if (score === null || score === undefined || Number.isNaN(score)) return ROT_BANDS.UNKNOWN;

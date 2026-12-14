@@ -177,7 +177,7 @@ test('an on_tab order is saved and cancelUnpaidOrders leaves it', { skip }, asyn
   const { order } = await round(owner, sid, [line('b250')]);
   assert.equal(order.paymentStatus, 'on_tab');
   assert.ok(!order.tabHold);
-  const result = await orders.cancelUnpaidOrders({ caller: owner, rid: RID });
+  const result = await orders.cancelUnpaidOrders({ caller: owner, rid: RID, orderId: order.id });
   assert.ok(!result.cancelled.includes(order.id));
   const saved = await orderDoc(order.id);
   assert.equal(saved.paymentStatus, 'on_tab');
@@ -388,6 +388,68 @@ test('walkout frees the table; the watcher marks ghost tabs abandoned', { skip }
     const summary = await tabs.runTabWatcher();
     assert.ok(summary.abandoned >= 1);
     assert.equal((await tabDoc(ghost)).status, 'abandoned');
+  } finally {
+    clock = NOW;
+  }
+});
+
+test('a tab round cannot be paid online on its own; a normal order still can', { skip }, async () => {
+  const sid = await approvedTab('14');
+  const { order } = await round(owner, sid, [line('a400')]);
+  await assert.rejects(payments.createPaymentOrder({ rid: RID, orderId: order.id }), { code: 'failed-precondition', message: /table tab/ });
+  // A prepaid order elsewhere still gets its Razorpay order.
+  const prepaid = await orders.placeOrder({ caller: owner, rid: PREPAID, tableNo: '2', paymentMethod: 'Online', items: [line('b250')] });
+  const started = await payments.createPaymentOrder({ rid: PREPAID, orderId: prepaid.order.id });
+  assert.ok(started.razorpayOrderId);
+  assert.ok(started.amount > 0);
+});
+
+test('money for a single tab round (an old Razorpay order) is recorded for a refund, never marks it paid', { skip }, async () => {
+  const sid = await approvedTab('15');
+  const { order } = await round(owner, sid, [line('a400')]);
+  const ref = db.collection('Restaurant').doc(RID).collection('orders').doc(order.id);
+  await ref.set({ razorpayOrderId: 'order_OLDTAB01', razorpayAmountMinor: 42000, razorpayCurrency: 'INR' }, { merge: true });
+  payment = {
+    id: 'pay_TABSTRAY01', order_id: 'order_OLDTAB01', amount: 42000, currency: 'INR', status: 'captured', method: 'upi',
+    notes: { rid: RID, orderId: order.id },
+  };
+  const sig = crypto.createHmac('sha256', 'key-secret-test').update('order_OLDTAB01|pay_TABSTRAY01').digest('hex');
+  await assert.rejects(payments.confirmOnlinePayment({
+    rid: RID, orderId: order.id, razorpay_order_id: 'order_OLDTAB01', razorpay_payment_id: 'pay_TABSTRAY01', razorpay_signature: sig,
+  }), { message: /table tab.*refunded/ });
+  const saved = await orderDoc(order.id);
+  assert.equal(saved.paymentStatus, 'on_tab');
+  assert.equal(saved.needsRefund, true);
+  assert.equal(saved.mismatchedPayments[0].reason, 'on_tab');
+  const used = (await db.collection('paymentsUsed').doc('pay_TABSTRAY01').get()).data();
+  assert.deepEqual([used.needsRefund, used.reason], [true, 'on_tab']);
+  await db.collection('paymentsUsed').doc('pay_TABSTRAY01').delete();
+  // The round is billed once, in the tab's bill.
+  const { bill } = await tabs.createBill({ caller: owner, rid: RID, sessionId: sid });
+  assert.equal(bill.subtotal, 400);
+});
+
+test('a round already paid on its own is left out of the tab bill', { skip }, async () => {
+  const sid = await approvedTab('16');
+  const r1 = await round(owner, sid, [line('a400')]);
+  const r2 = await round(owner, sid, [line('b250')]);
+  await db.collection('Restaurant').doc(RID).collection('orders').doc(r1.order.id).set({ paymentStatus: 'paid' }, { merge: true });
+  const { bill } = await tabs.createBill({ caller: owner, rid: RID, sessionId: sid });
+  assert.deepEqual(bill.orderIds, [r2.order.id]);
+  assert.equal(bill.subtotal, 250);
+});
+
+test('an online payment blocks a new bill for 30 minutes, without waiting for the 2-hour watcher', { skip }, async () => {
+  const sid = await approvedTab('17');
+  await round(owner, sid, [line('a400')]);
+  const { billId } = await tabs.createBill({ caller: owner, rid: RID, sessionId: sid, paymentMethod: 'Online' });
+  await payments.createPaymentOrder({ rid: RID, sessionId: sid, billId });
+  await assert.rejects(tabs.createBill({ caller: staff, rid: RID, sessionId: sid, paymentMethod: 'Cash' }), { message: /online payment has started/ });
+  clock = NOW + 31 * 60 * 1000;
+  try {
+    const cash = await tabs.createBill({ caller: staff, rid: RID, sessionId: sid, paymentMethod: 'Cash' });
+    assert.notEqual(cash.billId, billId);
+    assert.equal(cash.bill.paymentMethod, 'Cash');
   } finally {
     clock = NOW;
   }

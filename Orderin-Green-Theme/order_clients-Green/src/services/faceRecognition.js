@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/services/faceRecognition.js by scripts/sync-shared.js. Do not edit this copy.
+
 // In-browser face recognition for staff attendance, using @vladmandic/human
 // (TensorFlow.js). Models are served from /models/human (copied from the npm
 // package into public/) and loaded lazily — only when a camera step opens —

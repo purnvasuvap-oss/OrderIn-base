@@ -30,6 +30,7 @@ import {
   buildSelectedOptions,
   sumOptionPrices,
   buildCartKey,
+  pickDefaultOptionLabel,
 } from "../utils/pricing";
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
@@ -180,9 +181,10 @@ function ItemDetails() {
     setCustomSelections((prev) => {
       const next = { ...prev };
       groups.forEach((g) => {
-        const opts = normalizeGroupOptions(g.options);
-        if (!next[g.id] && opts.length) {
-          next[g.id] = opts[0].label;
+        // Start on a free option, never a paid add-on (see pickDefaultOptionLabel).
+        const label = pickDefaultOptionLabel(g);
+        if (!next[g.id] && label) {
+          next[g.id] = label;
         }
       });
       return next;

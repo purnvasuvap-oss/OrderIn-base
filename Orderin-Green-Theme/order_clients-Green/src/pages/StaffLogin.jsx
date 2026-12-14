@@ -1,3 +1,5 @@
+// GENERATED from shared/staff/features/pages/StaffLogin.jsx by scripts/sync-shared.js. Do not edit this copy.
+
 // src/pages/StaffLogin.jsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -5,7 +7,7 @@ import { verifySectionPasscode } from "../firebase";
 import routes from "../routes";
 import { authenticateStaffPin, permissionsForRole, STAFF_PERMISSIONS } from "../services/staffService";
 import useRestaurantName from "../hooks/useRestaurantName";
-import notify from "../utils/notify";
+import "./StaffLoginExtras.css";
 
 export default function StaffLogin() {
   const restaurantName = useRestaurantName();
@@ -13,6 +15,10 @@ export default function StaffLogin() {
   const [attempts, setAttempts] = useState(0);
   const [locked, setLocked] = useState(false);
   const [wrongPortal, setWrongPortal] = useState(false);
+  // Shown in the form (a toast was easy to miss), and a spinner while the
+  // server checks the PIN, so the page never looks frozen.
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
   React.useEffect(() => {
@@ -23,18 +29,13 @@ export default function StaffLogin() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (locked) return;
+    if (locked || busy) return;
     setWrongPortal(false);
+    setError("");
+    setBusy(true);
     try {
       const staff = await authenticateStaffPin(pin);
-      if (staff) {
-        const canManage = permissionsForRole(staff.role).can(STAFF_PERMISSIONS.manageStaff);
-        if (!canManage) {
-          // Valid staff PIN, but Staff Management is manager-only - don't
-          // grant a staff-management session for it.
-          setWrongPortal(true);
-          return;
-        }
+      if (staff && permissionsForRole(staff.role).can(STAFF_PERMISSIONS.manageStaff)) {
         sessionStorage.setItem("staffAuth", "true");
         sessionStorage.setItem("staffId", staff.id);
         sessionStorage.setItem("staffRole", staff.role);
@@ -43,28 +44,41 @@ export default function StaffLogin() {
           JSON.stringify(permissionsForRole(staff.role).permissions),
         );
         navigate(routes.staffManagement, { replace: true });
-      } else {
-        // Keep the existing manager-only section passcode working for
-        // installations that have not yet created manager staff records.
-        const isManagerPasscode = await verifySectionPasscode("StaffAccess", pin);
-        if (isManagerPasscode) {
-          sessionStorage.setItem("staffAuth", "true");
-          sessionStorage.setItem("staffRole", "General Manager");
-          sessionStorage.setItem("staffPermissions", JSON.stringify([
-            "staff.view", "staff.manage", "roster.edit", "requests.approve",
-            "attendance.correct", "payroll.view", "audit.view", "notifications.manage",
-          ]));
-          navigate(routes.staffManagement, { replace: true });
-          return;
-        }
-        const nextAttempts = attempts + 1;
-        setAttempts(nextAttempts);
-        if (nextAttempts >= 5) setLocked(true);
-        notify("Wrong Passcode or PIN");
+        return;
       }
-    } catch (error) {
-      console.error("Error during staff login:", error);
-      notify("Login failed. Please try again.");
+      // The manager passcode is checked even when the PIN also matches a
+      // staff account that cannot manage staff: a staff member may happen to
+      // use the same digits, and that must not lock the manager out.
+      const isManagerPasscode = await verifySectionPasscode("StaffAccess", pin);
+      if (isManagerPasscode) {
+        sessionStorage.setItem("staffAuth", "true");
+        sessionStorage.setItem("staffRole", "General Manager");
+        sessionStorage.setItem("staffPermissions", JSON.stringify([
+          "staff.view", "staff.manage", "roster.edit", "requests.approve",
+          "attendance.correct", "payroll.view", "audit.view", "notifications.manage",
+        ]));
+        navigate(routes.staffManagement, { replace: true });
+        return;
+      }
+      if (staff) {
+        // Valid staff PIN, but Staff Management is manager-only.
+        setWrongPortal(true);
+        return;
+      }
+      const nextAttempts = attempts + 1;
+      setAttempts(nextAttempts);
+      if (nextAttempts >= 5) {
+        setLocked(true);
+        setError("Too many wrong PINs. Wait a few minutes, then reload this page and try again.");
+      } else {
+        setError(`Wrong PIN. Enter the manager PIN for this restaurant (${5 - nextAttempts} ${5 - nextAttempts === 1 ? "try" : "tries"} left).`);
+      }
+      setPin("");
+    } catch (err) {
+      console.error("Error during staff login:", err);
+      setError("Could not check the PIN. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -124,8 +138,11 @@ export default function StaffLogin() {
                   instead.
                 </p>
               )}
+              {error && (
+                <p className="sub-field-error" role="alert" id="staff-pin-error">{error}</p>
+              )}
               <div className="sub-field">
-                <label className="sub-field-label" htmlFor="pin">PIN</label>
+                <label className="sub-field-label" htmlFor="pin">Manager PIN</label>
                 <input
                   id="pin"
                   name="pin"
@@ -134,13 +151,17 @@ export default function StaffLogin() {
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   autoComplete="current-password"
+                  inputMode="numeric"
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "staff-pin-error" : undefined}
                   required
-                  disabled={locked}
+                  disabled={locked || busy}
                 />
               </div>
 
-              <button type="submit" className="sub-primary-cta" disabled={locked}>
-                {locked ? "Locked — try later" : "Enter"}
+              <button type="submit" className="sub-primary-cta" disabled={locked || busy} aria-busy={busy || undefined}>
+                {busy && <span className="sub-spinner" aria-hidden="true" />}
+                {locked ? "Locked — try later" : busy ? "Checking…" : "Enter"}
               </button>
               <button
                 type="button"
@@ -156,7 +177,7 @@ export default function StaffLogin() {
             <span>Support</span>
             <p>
               Contact PurnVasu for queries<br/>
-              <strong>OrderIn.vap@gmail.com</strong>
+              <strong><a href="mailto:purnvasu.vap@gmail.com" style={{ color: "inherit" }}>purnvasu.vap@gmail.com</a></strong>
             </p>
           </div>
         </div>

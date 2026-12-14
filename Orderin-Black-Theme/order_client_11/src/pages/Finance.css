@@ -220,6 +220,14 @@ table {
   border-collapse: collapse;
 }
 
+/* Phones and tablets: the order tables keep readable columns and scroll
+   sideways (with the "Swipe sideways" hint), like the other apps. */
+@media (max-width: 1023px) {
+  .fin-orders-table table {
+    min-width: 960px;
+  }
+}
+
 thead {
   background: #eee;
   position: sticky;

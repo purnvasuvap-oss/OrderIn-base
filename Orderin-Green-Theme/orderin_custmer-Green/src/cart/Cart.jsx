@@ -26,6 +26,7 @@ import {
 import { APP_RESTAURANT_ID } from "../config/appRestaurant";
 import notify from "../utils/notify";
 import { activateOnKey } from "../utils/a11y";
+import { trackStatus } from "../utils/trackStatus";
 function Cart({ onBackClick }) {
   const [activeTab, setActiveTab] = useState("Current Order");
   const { cartItems, updateQuantity, updateInstructions, updateSelectedOptions, removeFromCart, clearCart, getTotalPrice, saveOrderTempState } = useCart();
@@ -113,12 +114,7 @@ function Cart({ onBackClick }) {
       const now = Date.now();
       const mapped = filteredArr
         .map((order, idx) => {
-          let status = (order.status || "Pending").toLowerCase();
-          let displayStatus = "Pending";
-          if (status === "preparing") displayStatus = "Preparing";
-          else if (status === "ready") displayStatus = "Ready";
-          else if (status === "delivered") displayStatus = "Delivered";
-          else if (status === "paid") displayStatus = "Paid";
+          const { status: displayStatus, label: statusLabel } = trackStatus(order);
 
           const ts = parseOrderTimestamp(order);
           // Stable fallback identity for orders without an `id` — derived from
@@ -141,12 +137,12 @@ function Cart({ onBackClick }) {
                   delete deliveredTimers.current[orderKey];
                 }, Math.max(2 * 60 * 1000, 5 * 60 * 1000 - msSinceDelivered));
               }
-              return { ...order, id: orderKey, status: displayStatus, timestamp: ts, _idx: idx };
+              return { ...order, id: orderKey, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
             }
             return null;
           }
 
-          return { ...order, id: orderKey, status: displayStatus, timestamp: ts, _idx: idx };
+          return { ...order, id: orderKey, status: displayStatus, statusLabel, timestamp: ts, _idx: idx };
         })
         .filter(Boolean);
 
@@ -438,7 +434,7 @@ function Cart({ onBackClick }) {
     (sum, item) => sum + (item.effectivePrice ?? parsePriceValue(item.price)) * (Number(item.quantity) || 0),
     0
   );
-  useBillingConfig(); // re-render when the restaurant's billing settings load
+  const { loaded: billingLoaded } = useBillingConfig(); // re-render when the restaurant's billing settings load
   // Payment method isn't chosen yet; Cash may round the total at checkout.
   const billing = calculateBilling(cartItems, null);
   const grandTotal = billing.total;
@@ -654,13 +650,27 @@ function Cart({ onBackClick }) {
               })}
             </div>
 
+            {/* In the page, not floating: as a fixed button it covered the order
+                summary and Checkout on phones (final-ready audit). */}
+            <div className="clear-cart-row">
+              <button
+                type="button"
+                className="clear-cart-fab"
+                aria-label="Clear cart"
+                onClick={() => setShowClearConfirm(true)}
+              >
+                <Trash2 size={16} />
+                <span>Clear Cart</span>
+              </button>
+            </div>
+
             <section className="summary-card">
               <div className="summary-heading">
                 <h3>Order summary</h3>
                 <p>Enjoy your meal with a premium checkout experience.</p>
               </div>
               <div className="summary-list">
-                {billRows(billing).map((line) => (
+                {billingLoaded && billRows(billing).map((line) => (
                   <div className="summary-row" key={line.code}>
                     <span>{line.label}</span>
                     <strong>{line.amount < 0 ? "-" : ""}{formatPrice(Math.abs(line.amount))}</strong>
@@ -669,7 +679,7 @@ function Cart({ onBackClick }) {
                 <div className="summary-divider" />
                 <div className="summary-row grand-total">
                   <span>Grand total</span>
-                  <strong>{formatPrice(grandTotal)}</strong>
+                  <strong>{billingLoaded ? formatPrice(grandTotal) : "Calculating…"}</strong>
                 </div>
               </div>
               {!acceptingOrders && (
@@ -693,16 +703,6 @@ function Cart({ onBackClick }) {
                 </button>
               </div>
             </section>
-
-            <button
-              type="button"
-              className="clear-cart-fab"
-              aria-label="Clear cart"
-              onClick={() => setShowClearConfirm(true)}
-            >
-              <Trash2 size={18} />
-              <span>Clear</span>
-            </button>
           </div>
         )
       ) : (
@@ -723,7 +723,7 @@ function Cart({ onBackClick }) {
                     </div>
                     <div className="status-details">
                       <h4>Order #{order.id}</h4>
-                      <p className="status-text">{order.status}</p>
+                      <p className="status-text">{order.statusLabel || order.status}</p>
                       <p className="timestamp">{order.timestamp.toLocaleString()}</p>
                     </div>
                   </div>

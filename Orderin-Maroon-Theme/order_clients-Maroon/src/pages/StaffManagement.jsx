@@ -159,7 +159,7 @@ function StaffFormModal({ zones, teams, onClose, onConfirm, onManageZonesTeams }
       <div className="sm-modal" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Add Staff</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -294,7 +294,7 @@ function ManageZonesTeamsModal({ zones, teams, onClose }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Manage Zones &amp; Teams</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -312,7 +312,7 @@ function ManageZonesTeamsModal({ zones, teams, onClose }) {
               {zones.map((z) => (
                 <span className="sm-manage-chip" key={z}>
                   {z}
-                  <button
+                  <button title={`Remove zone ${z}`}
                     type="button"
                     disabled={busy}
                     onClick={() => runAction(() => removeZone(z))}
@@ -350,7 +350,7 @@ function ManageZonesTeamsModal({ zones, teams, onClose }) {
               {teams.map((t) => (
                 <span className="sm-manage-chip" key={t}>
                   {t}
-                  <button
+                  <button title={`Remove team ${t}`}
                     type="button"
                     disabled={busy}
                     onClick={() => runAction(() => removeTeam(t))}
@@ -410,7 +410,7 @@ function ConfirmModal({ title, body, confirmLabel, danger, onClose, onConfirm })
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>{title}</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -438,7 +438,7 @@ function ResetPinModal({ staff, newPin, onClose }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>PIN Reset</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -518,7 +518,7 @@ function StaffTab({ staffList }) {
       </div>
 
       <div className="sm-table">
-        <div className="sm-thead">
+        <div className="sm-thead sm-thead-staff">
           <span>Employee</span>
           <span>Access Role</span>
           <span>Contact</span>
@@ -533,8 +533,9 @@ function StaffTab({ staffList }) {
             const meta = ROLE_META[s.role] || ROLE_META.Floor;
             const revealed = !!revealedPins[s.id];
             return (
-              <div className="sm-trow" key={s.id}>
+              <div className="sm-trow sm-trow-staff" key={s.id}>
                 <span className="sm-cell-employee">
+                  <span className="sm-cell-label">Employee</span>
                   <span className="sm-avatar">{(s.name || "?").trim().charAt(0).toUpperCase()}</span>
                   <span>
                     <span className="sm-emp-name">{s.name}</span>
@@ -560,19 +561,32 @@ function StaffTab({ staffList }) {
                     )}
                   </span>
                 </span>
-                <span>
+                <span className="sm-staff-field">
+                  <span className="sm-cell-label">Access role</span>
                   <span className={`sm-rolebadge sm-rolebadge-${meta.key}`} title="System access role — controls app permissions">
                     {meta.label}
                   </span>
                 </span>
-                <span className="sm-cell-contact">{s.phone || "—"}</span>
-                <span className="sm-cell-pin">
+                <span className="sm-cell-contact sm-staff-field">
+                  <span className="sm-cell-label">Contact</span>
+                  {s.phone || "—"}
+                </span>
+                <span className="sm-cell-pin sm-staff-field">
+                  <span className="sm-cell-label">Login PIN</span>
                   <span className="sm-pin-value">{revealed ? s.pin : "••••"}</span>
-                  <button className="sm-icon-btn sm-icon-btn-inline" onClick={() => togglePinReveal(s.id)}>
-                    {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
+                  <button
+                    type="button"
+                    className="sm-icon-btn sm-icon-btn-inline"
+                    onClick={() => togglePinReveal(s.id)}
+                    aria-label={`${revealed ? "Hide" : "Show"} login PIN for ${s.name || "this staff member"}`}
+                    title={revealed ? "Hide PIN" : "Show PIN"}
+                    aria-pressed={revealed}
+                  >
+                    {revealed ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
                   </button>
                 </span>
-                <span>
+                <span className="sm-staff-field">
+                  <span className="sm-cell-label">Status</span>
                   <span className={`sm-status-dot sm-status-dot-${s.status}`} />
                   {s.status === "active" ? "Active" : "Paused"}
                 </span>
@@ -712,7 +726,7 @@ function ShiftEditorModal({ staff, dayLabel, dayIndex, current, onClose, onSave 
           <h3>
             {staff.name} · {dayLabel}
           </h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -794,7 +808,7 @@ function LogRequestModal({ staffList, kind, onClose, onConfirm }) {
       <div className="sm-modal sm-modal-small" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Log {kind === "timeoff" ? "Time-off" : "Shift-swap"} Request</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -884,11 +898,11 @@ function RosterTab({ staffList }) {
   return (
     <div className="sm-panel">
       <div className="sm-toolbar">
-        <button className="sm-icon-btn sm-week-nav" onClick={() => setWeekKey((k) => shiftWeekKey(k, -1))}>
+        <button aria-label="Previous week" title="Previous week" className="sm-icon-btn sm-week-nav" onClick={() => setWeekKey((k) => shiftWeekKey(k, -1))}>
           <ArrowLeft size={16} />
         </button>
         <span className="sm-week-label">{fmtWeekLabel(weekKey)}</span>
-        <button className="sm-icon-btn sm-week-nav" onClick={() => setWeekKey((k) => shiftWeekKey(k, 1))}>
+        <button aria-label="Next week" title="Next week" className="sm-icon-btn sm-week-nav" onClick={() => setWeekKey((k) => shiftWeekKey(k, 1))}>
           <ArrowRight size={16} />
         </button>
         <div className="sm-spacer" />
@@ -1267,7 +1281,7 @@ function DayAttendanceModal({ dateLabel, records, onClose }) {
       <div className="sm-modal sm-modal-cal-day" onClick={(e) => e.stopPropagation()}>
         <div className="sm-modal-head">
           <h3>Attendance · {dateLabel}</h3>
-          <button className="sm-icon-btn" onClick={onClose} aria-label="Close">
+          <button title="Close" className="sm-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -1411,7 +1425,7 @@ function CalendarTab() {
   return (
     <div className="sm-panel">
       <div className="sm-toolbar">
-        <button className="sm-icon-btn sm-week-nav" onClick={() => setMonthAnchor((d) => {
+        <button aria-label="Previous month" title="Previous month" className="sm-icon-btn sm-week-nav" onClick={() => setMonthAnchor((d) => {
           const next = new Date(d);
           next.setMonth(next.getMonth() - 1);
           return next;
@@ -1419,7 +1433,7 @@ function CalendarTab() {
           <ArrowLeft size={16} />
         </button>
         <span className="sm-week-label">{monthLabel}</span>
-        <button className="sm-icon-btn sm-week-nav" onClick={() => setMonthAnchor((d) => {
+        <button aria-label="Next month" title="Next month" className="sm-icon-btn sm-week-nav" onClick={() => setMonthAnchor((d) => {
           const next = new Date(d);
           next.setMonth(next.getMonth() + 1);
           return next;
@@ -1516,7 +1530,7 @@ function StaffManagement() {
       <div className="sm-pagehead">
         <div>
           <h1 className="sm-page-h1">Staff Management</h1>
-          <div className="sm-page-sub">Staff directory, roster, and live attendance — backed by Firestore</div>
+          <div className="sm-page-sub">Staff directory, roster and live attendance</div>
         </div>
         <button
           className="sm-back-btn"

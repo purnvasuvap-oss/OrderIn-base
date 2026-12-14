@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Payments from '../Payments';
@@ -72,5 +72,11 @@ describe('Payments', () => {
     await user.click(container.querySelector('.close-button'));
 
     expect(mockNavigate).toHaveBeenCalled();
+  });
+
+  it('shows "Calculating…" only until the billing settings load, then the real total', async () => {
+    const { container } = renderPayments();
+    await waitFor(() => expect(container.querySelector('.billing-total')?.textContent).toMatch(/₹\d+\.\d{2}/));
+    expect(container.querySelector('.billing-total').textContent).not.toMatch(/Calculating/);
   });
 });

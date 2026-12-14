@@ -16,6 +16,10 @@ const routes = {
   tableManagement: "/table-management",
   staffLogin: "/staff-login",
   staffManagement: "/staff-management",
+  tables: "/tables",
+  kitchen: "/kitchen",
+  settings: "/settings",
+  reports: "/reports",
 };
 
 export default routes;
