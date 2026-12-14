@@ -30,7 +30,7 @@ button.sf-card:hover, button.sf-card:focus-visible { border-color: var(--sf-acce
 .sf-card h2, .sf-card h3 { margin: 0; font-size: 17px; color: var(--sf-primary, #043927); display: flex; align-items: center; gap: 8px; }
 .sf-card p { margin: 0; font-size: 14px; line-height: 1.45; opacity: 0.85; }
 .sf-card .sf-go { margin-top: auto; padding-top: 6px; font-weight: 700; font-size: 13px; color: var(--sf-accent-strong, #bb9a30); }
-.sf-tag { align-self: flex-start; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.18); color: var(--sf-primary, #043927); }
+.sf-tag { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.18); color: var(--sf-primary, #043927); }
 .sf-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 14px 0 18px; }
 .sf-stat { padding: 16px; border-radius: 14px; background: var(--sf-primary, #043927); color: #fff; }
 .sf-stat span { display: block; font-size: 12px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.04em; }
