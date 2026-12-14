@@ -6,6 +6,8 @@
   --sf-primary-rgb: 63, 68, 28;
   --sf-accent: #636e2c;
   --sf-accent-rgb: 99, 110, 44;
+  /* Staff Management: the olive highlight is too close to the card colour to read on it. */
+  --sf-accent-on-panel: #c9d37e;
   --sf-accent-strong: #4e5722;
   --sf-ink: #1c1b17;
   --sf-ink-rgb: 28, 27, 23;

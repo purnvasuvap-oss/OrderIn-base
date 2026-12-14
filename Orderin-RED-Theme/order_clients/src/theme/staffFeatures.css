@@ -6,6 +6,10 @@
   --sf-primary-rgb: 183, 28, 28;
   --sf-accent: #e53935;
   --sf-accent-rgb: 229, 57, 53;
+  /* Staff Management cards: a deeper red so text and badges read on them. */
+  --sf-panel: #5a1616;
+  --sf-accent-on-panel: #ff8a80;
+  --sf-on-accent: #261013;
   --sf-accent-strong: #c62828;
   --sf-ink: #261013;
   --sf-ink-rgb: 38, 16, 19;

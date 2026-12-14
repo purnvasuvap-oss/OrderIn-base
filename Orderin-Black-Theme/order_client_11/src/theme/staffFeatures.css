@@ -6,6 +6,8 @@
   --sf-primary-rgb: 31, 41, 55;
   --sf-accent: #ef4444;
   --sf-accent-rgb: 239, 68, 68;
+  /* Staff Management: a lighter red reads on the dark cards. */
+  --sf-accent-on-panel: #fca5a5;
   --sf-accent-strong: #dc2626;
   --sf-ink: #111827;
   --sf-ink-rgb: 17, 24, 39;

@@ -1260,3 +1260,20 @@
 .sm-modal { max-height: 90vh; max-height: 90dvh; }
 .sm-modal-head { position: sticky; top: 0; z-index: 2; }
 .sm-modal-foot { position: sticky; bottom: 0; z-index: 2; }
+
+/* ---- Phone cards line up (final-ready-2, live check) ----
+   Each field spans the full card, label on the left and value on the right,
+   instead of shrinking to its text and sitting in the middle. The table box
+   around the cards drops its own panel, so each person is one card, not a
+   card inside a card. */
+@media (max-width: 1000px) {
+  .sm-trow-staff,
+  .sm-trow-att { align-items: stretch; }
+  .sm-trow-staff > *,
+  .sm-trow-att > * { min-width: 0; }
+  .sm-table:has(.sm-trow-staff),
+  .sm-table:has(.sm-trow-att) { background: transparent; border: 0; box-shadow: none; }
+  .sm-table:has(.sm-trow-staff) .sm-trow-staff,
+  .sm-table:has(.sm-trow-att) .sm-trow-att { margin: 0 0 10px; }
+  .sm-trow-staff .sm-cell-pin .sm-icon-btn { margin-left: 0; }
+}

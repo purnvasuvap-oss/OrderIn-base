@@ -1530,7 +1530,7 @@ function StaffManagement() {
       <div className="sm-pagehead">
         <div>
           <h1 className="sm-page-h1">Staff Management</h1>
-          <div className="sm-page-sub">Staff directory, roster, and live attendance — backed by Firestore</div>
+          <div className="sm-page-sub">Staff directory, roster and live attendance</div>
         </div>
         <button
           className="sm-back-btn"

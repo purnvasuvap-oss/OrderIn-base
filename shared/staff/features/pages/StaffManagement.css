@@ -1755,3 +1755,44 @@
 .sm-modal { max-height: 90vh; max-height: 90dvh; }
 .sm-modal-head { position: sticky; top: 0; z-index: 2; }
 .sm-modal-foot { position: sticky; bottom: 0; z-index: 2; }
+
+/* ---- Phone cards line up (final-ready-2, live check) ----
+   Each field spans the full card, label on the left and value on the right,
+   instead of shrinking to its text and sitting in the middle. The table box
+   around the cards drops its own panel, so each person is one card, not a
+   card inside a card. */
+@media (max-width: 1000px) {
+  .sm-trow-staff,
+  .sm-trow-att { align-items: stretch; }
+  .sm-trow-staff > *,
+  .sm-trow-att > * { min-width: 0; }
+  .sm-table:has(.sm-trow-staff),
+  .sm-table:has(.sm-trow-att) { background: transparent; border: 0; box-shadow: none; }
+  .sm-table:has(.sm-trow-staff) .sm-trow-staff,
+  .sm-table:has(.sm-trow-att) .sm-trow-att { margin: 0 0 10px; }
+  .sm-trow-staff .sm-cell-pin .sm-icon-btn { margin-left: 0; }
+}
+
+/* ---- Readable colours in every theme (final-ready-2, live check) ----
+   A theme whose highlight colour is too close to its card colour gives a
+   lighter "on panel" highlight (--sf-accent-on-panel) and, if needed, a
+   darker card (--sf-panel); themes that do not set them look as before.
+   Role badges and tags keep their colour in the tint and border, with light
+   text that reads on any dark card. */
+.staff-mgmt-page {
+  --sm-panel: var(--sf-panel, var(--sf-primary, #043927));
+  --sm-panel-2: var(--sf-panel, var(--sf-primary, #043927));
+  --sm-gold: var(--sf-accent-on-panel, var(--sf-accent, #d4af37));
+  --sm-admin: var(--sm-gold);
+  --sm-text-2: rgba(var(--sf-light-rgb, 244, 246, 244), 0.84);
+  --sm-text-3: rgba(var(--sf-light-rgb, 244, 246, 244), 0.68);
+}
+.sm-btn-gold { color: var(--sf-on-accent, var(--sf-primary, #043927)); }
+.sm-btn-danger { background: #c62828; }
+.sm-rolebadge { color: var(--sm-text); border: 1px solid currentColor; border-color: rgba(var(--sf-light-rgb, 244, 246, 244), 0.18); }
+.sm-rolebadge-admin { background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.34); }
+.sm-rolebadge-gm { background: rgba(95, 151, 221, 0.32); }
+.sm-rolebadge-kitchen { background: rgba(229, 106, 84, 0.32); }
+.sm-rolebadge-floor { background: rgba(84, 190, 125, 0.30); }
+.sm-tag-zone, .sm-tag-team { color: var(--sm-text-2); }
+.sm-tag-jobrole { color: var(--sm-text); background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.30); }
