@@ -560,6 +560,32 @@ export const attendanceStatus = (record) => {
   return "on-shift";
 };
 
+/** Roles that may open Staff Management with their own staff PIN. */
+export const STAFF_MANAGER_ROLES = ["Admin", "General Manager"];
+
+/**
+ * Staff Management sign-in with a personal staff PIN: returns the active
+ * staff member whose PIN matches (without the PIN), or null. Maroon keeps
+ * the plain `pin` field that punchPin reads; a bcrypt `pinHash` (written by
+ * the other apps' shared code) is accepted too.
+ */
+export const authenticateStaffPin = async (pin) => {
+  const entered = String(pin ?? "").trim();
+  if (!entered) return null;
+  const snapshot = await getDocs(staffCollectionRef());
+  for (const item of snapshot.docs) {
+    const staff = { id: item.id, ...item.data() };
+    if (staff.status && staff.status !== "active") continue;
+    let ok = staff.pin !== undefined && staff.pin !== null && String(staff.pin) === entered;
+    if (!ok && staff.pinHash) {
+      const { default: bcrypt } = await import("bcryptjs");
+      ok = await bcrypt.compare(entered, staff.pinHash);
+    }
+    if (ok) return { ...staff, pin: undefined, pinHash: undefined };
+  }
+  return null;
+};
+
 /**
  * PIN punch-clock: look up the active staff member with this PIN, then
  * toggle today's clock-in/out.
