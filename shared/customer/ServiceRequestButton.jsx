@@ -32,13 +32,52 @@ export const AVOID_SELECTOR = [
 // Never lift the button past the middle of the screen; above that it would
 // cover the content people are reading instead.
 const MAX_LIFT_SHARE = 0.5;
-// On these pages small phones get a round icon instead of the wide pill.
-const COMPACT_ON = [/^\/cart/, /^\/payments/];
+// Phones get a round 44px icon instead of the wide pill on every page: the
+// pill covered a dish's price on the menu (Maroon, Coke, 390px).
 export const COMPACT_MAX_WIDTH = 480;
 
 /** Whether the bubble should shrink to a round icon. Pure, for tests. */
 export function isCompactHelp(pathname, viewportWidth) {
-  return viewportWidth <= COMPACT_MAX_WIDTH && COMPACT_ON.some((re) => re.test(pathname || ''));
+  return viewportWidth <= COMPACT_MAX_WIDTH;
+}
+
+// What the bubble should also keep clear of on any page: prices, dish and
+// item names, headings and anything you can tap (add buttons, steppers,
+// links). Unlike AVOID_SELECTOR these scroll past all the time, so the bubble
+// only moves for them once scrolling stops.
+export const CLEAR_SELECTOR = [
+  'button', 'a[href]', 'input', 'select', 'textarea', '[role="button"]', 'label',
+  'h1', 'h2', 'h3', 'h4',
+  '[class*="price"]', '[class*="Price"]', '[class*="title"]', '[class*="name"]', '[class*="total"]',
+].join(', ');
+// Anything taller than this is a card or a section, not a price or a button.
+const CLEAR_MAX_HEIGHT = 120;
+const STEP = 8;
+
+const hits = (r, box) => r.width > 0 && r.height > 0
+  && r.right > box.left && r.left < box.right && r.top < box.bottom && r.bottom > box.top;
+
+/**
+ * Where to put the bubble so it covers none of `softRects` (prices, names,
+ * buttons) and none of the bars in `rects`. Starts at helpButtonBottom()'s
+ * spot and climbs in small steps, never past the middle of the screen; if
+ * nothing up to there is clear, keeps the spot that covers the least. Pure.
+ */
+export function helpButtonClearBottom(rects, softRects, opts) {
+  const { viewportWidth, viewportHeight, buttonWidth = 140, buttonHeight = 48 } = opts;
+  const start = helpButtonBottom(rects, opts);
+  const soft = softRects.filter((r) => r.height <= CLEAR_MAX_HEIGHT && r.width < viewportWidth * 0.95);
+  const left = viewportWidth - SIDE - buttonWidth;
+  let best = { bottom: start, cover: Infinity };
+  for (let bottom = start; bottom <= viewportHeight * MAX_LIFT_SHARE; bottom += STEP) {
+    const box = { left: left - 4, right: viewportWidth - SIDE + 4, top: viewportHeight - bottom - buttonHeight - 4, bottom: viewportHeight - bottom + 4 };
+    if (rects.some((r) => hits(r, box))) continue;
+    const cover = soft.filter((r) => hits(r, box))
+      .reduce((sum, r) => sum + (Math.min(r.right, box.right) - Math.max(r.left, box.left)) * (Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top)), 0);
+    if (cover === 0) return bottom;
+    if (cover < best.cover) best = { bottom, cover };
+  }
+  return best.bottom;
 }
 export const HIDE_SELECTOR = '.filter-sheet';
 
@@ -89,27 +128,40 @@ export default function ServiceRequestButton() {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
     let frame = 0;
+    let idle = 0;
     const measure = () => {
       frame = 0;
+      const own = buttonRef.current?.parentElement;
       const btn = buttonRef.current?.getBoundingClientRect();
       const rects = [...document.querySelectorAll(AVOID_SELECTOR)].map((el) => el.getBoundingClientRect());
-      const bottom = helpButtonBottom(rects, {
+      const compactNow = isCompactHelp(window.location.pathname, window.innerWidth);
+      const size = {
         viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
-        buttonWidth: btn?.width || 140,
-        buttonHeight: btn?.height || 48,
-      });
+        // The size it will have, so a pill-to-icon switch does not jump twice.
+        buttonWidth: compactNow ? 44 : (btn?.width || 140),
+        buttonHeight: compactNow ? 44 : (btn?.height || 48),
+      };
+      const low = window.innerHeight * (1 - MAX_LIFT_SHARE) - 60;
+      const soft = [...document.querySelectorAll(CLEAR_SELECTOR)]
+        .filter((el) => !own?.contains(el))
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.bottom > low && r.right > window.innerWidth - SIDE - size.buttonWidth - 8);
+      const bottom = helpButtonClearBottom(rects, soft, size);
       const hidden = Boolean(document.querySelector(HIDE_SELECTOR));
       const compact = isCompactHelp(window.location.pathname, window.innerWidth);
       setPlace((p) => (p.bottom === bottom && p.hidden === hidden && p.compact === compact
         ? p : { bottom, hidden, compact }));
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    // While the page scrolls the bubble keeps still (moving with every frame
+    // would make it jump around); it settles on a clear spot once it stops.
+    const afterScroll = () => { clearTimeout(idle); idle = setTimeout(schedule, 140); };
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
     window.addEventListener('resize', schedule);
     // Totals and buttons in the page flow move under the bubble on scroll.
-    window.addEventListener('scroll', schedule, { passive: true, capture: true });
+    window.addEventListener('scroll', afterScroll, { passive: true, capture: true });
     // Bars that slide in settle only when their animation ends.
     document.addEventListener('animationend', schedule, true);
     document.addEventListener('transitionend', schedule, true);
@@ -118,7 +170,8 @@ export default function ServiceRequestButton() {
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', schedule);
-      window.removeEventListener('scroll', schedule, { capture: true });
+      window.removeEventListener('scroll', afterScroll, { capture: true });
+      clearTimeout(idle);
       document.removeEventListener('animationend', schedule, true);
       document.removeEventListener('transitionend', schedule, true);
       clearTimeout(late);
@@ -176,6 +229,7 @@ export default function ServiceRequestButton() {
     right: SIDE,
     bottom: place.bottom,
     zIndex: 1500,
+    transition: 'bottom 180ms ease-out',
     fontFamily: 'inherit',
   };
 
