@@ -122,11 +122,12 @@ exports[`StaffLogin > matches the snapshot 1`] = `
                 class="sub-field-label"
                 for="pin"
               >
-                PIN
+                Manager PIN
               </label>
               <input
                 autocomplete="current-password"
                 id="pin"
+                inputmode="numeric"
                 name="pin"
                 placeholder="Enter PIN"
                 required=""
