@@ -1287,3 +1287,8 @@
 }
 .sm-tag-label { opacity: 0.85; }
 .sm-btn-danger { background: #c62828; }
+/* Stat numbers: the bright gold and green were about 1.7–2.3:1 on the white tiles. */
+.sm-statc-n, .sm-statc-n-break { color: var(--mx-gold-text, #8a5a1c); }
+.sm-statc-n-shift { color: var(--mx-green-text, #1f7a45); }
+.sm-statc-n-pending { color: var(--mx-red-text, #b0362a); }
+.sm-tag-label { opacity: 1; }
