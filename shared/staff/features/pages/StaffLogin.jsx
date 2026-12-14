@@ -5,7 +5,6 @@ import { verifySectionPasscode } from "../firebase";
 import routes from "../routes";
 import { authenticateStaffPin, permissionsForRole, STAFF_PERMISSIONS } from "../services/staffService";
 import useRestaurantName from "../hooks/useRestaurantName";
-import notify from "../utils/notify";
 import "./StaffLoginExtras.css";
 
 export default function StaffLogin() {
@@ -14,6 +13,10 @@ export default function StaffLogin() {
   const [attempts, setAttempts] = useState(0);
   const [locked, setLocked] = useState(false);
   const [wrongPortal, setWrongPortal] = useState(false);
+  // Shown in the form (a toast was easy to miss), and a spinner while the
+  // server checks the PIN, so the page never looks frozen.
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
   React.useEffect(() => {
@@ -24,8 +27,10 @@ export default function StaffLogin() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (locked) return;
+    if (locked || busy) return;
     setWrongPortal(false);
+    setError("");
+    setBusy(true);
     try {
       const staff = await authenticateStaffPin(pin);
       if (staff && permissionsForRole(staff.role).can(STAFF_PERMISSIONS.manageStaff)) {
@@ -60,11 +65,18 @@ export default function StaffLogin() {
       }
       const nextAttempts = attempts + 1;
       setAttempts(nextAttempts);
-      if (nextAttempts >= 5) setLocked(true);
-      notify("Wrong Passcode or PIN");
-    } catch (error) {
-      console.error("Error during staff login:", error);
-      notify("Login failed. Please try again.");
+      if (nextAttempts >= 5) {
+        setLocked(true);
+        setError("Too many wrong PINs. Wait a few minutes, then reload this page and try again.");
+      } else {
+        setError(`Wrong PIN. Enter the manager PIN for this restaurant (${5 - nextAttempts} ${5 - nextAttempts === 1 ? "try" : "tries"} left).`);
+      }
+      setPin("");
+    } catch (err) {
+      console.error("Error during staff login:", err);
+      setError("Could not check the PIN. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -124,8 +136,11 @@ export default function StaffLogin() {
                   instead.
                 </p>
               )}
+              {error && (
+                <p className="sub-field-error" role="alert" id="staff-pin-error">{error}</p>
+              )}
               <div className="sub-field">
-                <label className="sub-field-label" htmlFor="pin">PIN</label>
+                <label className="sub-field-label" htmlFor="pin">Manager PIN</label>
                 <input
                   id="pin"
                   name="pin"
@@ -134,13 +149,17 @@ export default function StaffLogin() {
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   autoComplete="current-password"
+                  inputMode="numeric"
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "staff-pin-error" : undefined}
                   required
-                  disabled={locked}
+                  disabled={locked || busy}
                 />
               </div>
 
-              <button type="submit" className="sub-primary-cta" disabled={locked}>
-                {locked ? "Locked — try later" : "Enter"}
+              <button type="submit" className="sub-primary-cta" disabled={locked || busy} aria-busy={busy || undefined}>
+                {busy && <span className="sub-spinner" aria-hidden="true" />}
+                {locked ? "Locked — try later" : busy ? "Checking…" : "Enter"}
               </button>
               <button
                 type="button"

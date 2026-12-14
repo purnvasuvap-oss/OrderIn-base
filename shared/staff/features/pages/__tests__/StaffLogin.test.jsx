@@ -80,11 +80,15 @@ describe('StaffLogin', () => {
 
     await user.type(field, '0000');
     await user.click(enter);
-    await waitFor(() => expect(document.querySelector('.orderin-toast')).toHaveTextContent('Wrong Passcode or PIN'));
-    for (let i = 0; i < 4; i += 1) await user.click(enter);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong PIN');
+    for (let i = 0; i < 4; i += 1) {
+      await user.type(field, '0000');
+      await user.click(enter);
+    }
     await waitFor(() => expect(verifySectionPasscode).toHaveBeenCalledTimes(5));
     await user.click(enter);
     expect(verifySectionPasscode).toHaveBeenCalledTimes(5);
+    expect(screen.getByRole('alert')).toHaveTextContent('Too many wrong PINs');
   });
 
   it('matches the snapshot', () => {
@@ -118,7 +122,23 @@ describe('StaffLogin', () => {
     await user.type(screen.getByPlaceholderText('Enter PIN'), '0000');
     await user.click(screen.getByRole('button', { name: 'Enter' }));
 
-    await waitFor(() => expect(document.querySelector('.orderin-toast')).not.toBeNull());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong PIN. Enter the manager PIN');
+    expect(screen.getByPlaceholderText('Enter PIN')).toHaveValue('');
+  });
+
+  it('shows a spinner while the PIN is checked, and a message if the check fails', async () => {
+    let finish;
+    verifySectionPasscode.mockImplementation(() => new Promise((resolve, reject) => { finish = reject; }));
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByPlaceholderText('Enter PIN'), '1111');
+    await user.click(screen.getByRole('button', { name: 'Enter' }));
+    const button = await screen.findByRole('button', { name: /Checking/ });
+    expect(button).toBeDisabled();
+    expect(button.querySelector('.sub-spinner')).not.toBeNull();
+    finish(new Error('offline'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not check the PIN');
+    expect(screen.getByRole('button', { name: 'Enter' })).toBeEnabled();
   });
 
   it('goes back to the dashboard from the back button', async () => {
