@@ -91,7 +91,7 @@
 .icon-container span {
   font-size: 10px;
   font-weight: 500;
-  color: #888888;
+  color: #55565c; /* #888 was too faint on the light bar */
 }
 
 .icon-container.active span {

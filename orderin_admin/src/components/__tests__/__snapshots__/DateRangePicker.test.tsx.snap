@@ -6,12 +6,66 @@ exports[`DateRangePicker > matches the snapshot in its collapsed state 1`] = `
     style="position: relative;"
   >
     <button
+      aria-label="Select Date Range"
+      class="drp-trigger"
       style="padding: 0.5rem 1rem; background: rgba(30, 27, 75, 0.5); border: 1px solid rgba(6, 182, 212, 0.3); border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500; color: rgb(203, 213, 225); display: flex; align-items: center; gap: 0.5rem; cursor: pointer; transition: all 0.2s ease;"
     >
-      Select Date Range
       <svg
         aria-hidden="true"
-        class="lucide lucide-chevron-down"
+        class="lucide lucide-calendar-days drp-icon"
+        fill="none"
+        height="18"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        width="18"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M8 2v4"
+        />
+        <path
+          d="M16 2v4"
+        />
+        <rect
+          height="18"
+          rx="2"
+          width="18"
+          x="3"
+          y="4"
+        />
+        <path
+          d="M3 10h18"
+        />
+        <path
+          d="M8 14h.01"
+        />
+        <path
+          d="M12 14h.01"
+        />
+        <path
+          d="M16 14h.01"
+        />
+        <path
+          d="M8 18h.01"
+        />
+        <path
+          d="M12 18h.01"
+        />
+        <path
+          d="M16 18h.01"
+        />
+      </svg>
+      <span
+        class="drp-label"
+      >
+        Select Date Range
+      </span>
+      <svg
+        aria-hidden="true"
+        class="lucide lucide-chevron-down drp-chevron"
         fill="none"
         height="16"
         stroke="currentColor"

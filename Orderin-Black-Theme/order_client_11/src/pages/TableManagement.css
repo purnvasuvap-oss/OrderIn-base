@@ -133,7 +133,7 @@
 .tm-statc-n {
   font-size: 24px;
   font-weight: 700;
-  color: var(--tm-gold);
+  color: var(--sf-accent-text, var(--tm-gold));
 }
 .tm-statc-available.on .tm-statc-n {
   color: var(--tm-avail);
@@ -205,7 +205,7 @@
 }
 .tm-btn-gold {
   background: var(--tm-gold);
-  color: var(--sf-primary, #043927);
+  color: var(--sf-on-accent, var(--sf-primary, #043927));
 }
 .tm-btn-gold:hover {
   filter: brightness(1.08);

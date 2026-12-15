@@ -248,7 +248,7 @@
     border: 1px solid var(--color-border);
     border-radius: 999px;
 
-    color: var(--color-text-muted);
+    color: #5c5e66; /* was the muted grey, 2.4:1 on the chip */
 
     font-size: 15px;
     font-weight: 600;

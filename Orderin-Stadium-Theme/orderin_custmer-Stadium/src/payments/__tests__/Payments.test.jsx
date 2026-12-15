@@ -56,6 +56,12 @@ describe('Payments', () => {
     expect(cash).toHaveClass('selected');
   });
 
+  it('disables Place Order when the cart is empty', () => {
+    mockUseCart.mockReturnValue({ ...base, cartItems: [], getTotalPrice: vi.fn(() => '0.00') });
+    renderPayments();
+    expect(screen.getByRole('button', { name: /Place Order/i })).toBeDisabled();
+  });
+
   it('shows the Place Order button', () => {
     renderPayments();
     expect(screen.getByRole('button', { name: /Place Order/i })).toBeInTheDocument();

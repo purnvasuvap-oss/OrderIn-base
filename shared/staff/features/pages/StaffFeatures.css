@@ -12,9 +12,10 @@
 .sf-page-head p { margin: 4px 0 0; opacity: 0.8; }
 .sf-back {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(var(--sf-primary-rgb, 4, 57, 39), 0.25);
+  width: 44px; height: 44px; padding: 0; flex-shrink: 0; border-radius: 12px; border: 1px solid rgba(var(--sf-primary-rgb, 4, 57, 39), 0.25);
   background: #fff; color: var(--sf-primary, #043927); cursor: pointer;
 }
+.sf-back svg { width: 18px; height: 18px; flex-shrink: 0; }
 .sf-back:hover, .sf-back:focus-visible { background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.16); }
 .sf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .sf-card {

@@ -269,21 +269,22 @@
   font-size:14px;
 }
 
+/* Card links sit on white: darker shades so they read (yellow was 1.7:1). */
 .module-bottom{
   position:absolute;
   left:24px;
   bottom:22px;
 
   font-weight:600;
-  color:#ef4444;
+  color:#c62828;
 }
 
 .green-text{
-  color:#43a047;
+  color:#2e7d32;
 }
 
 .yellow-text{
-  color:#fbc02d;
+  color:#a15c07;
 }
 
 /* decorative wave */

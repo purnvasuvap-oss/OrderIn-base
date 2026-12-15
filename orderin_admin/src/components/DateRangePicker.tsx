@@ -1,6 +1,6 @@
 import { format, startOfDay, endOfDay, startOfMonth, endOfMonth, startOfYear, endOfYear, subDays } from 'date-fns';
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useAppStore } from '../store';
 
 export const DateRangePicker = () => {
@@ -39,6 +39,8 @@ export const DateRangePicker = () => {
   return (
     <div style={{ position: 'relative' }}>
       <button
+        className="drp-trigger"
+        aria-label={displayText}
         onClick={() => setIsOpen(!isOpen)}
         style={{
           paddingLeft: '1rem',
@@ -66,8 +68,9 @@ export const DateRangePicker = () => {
           (e.currentTarget as HTMLElement).style.background = 'rgba(30, 27, 75, 0.5)';
         }}
       >
-        {displayText}
-        <ChevronDown size={16} />
+        <CalendarDays className="drp-icon" size={18} aria-hidden="true" />
+        <span className="drp-label">{displayText}</span>
+        <ChevronDown className="drp-chevron" size={16} />
       </button>
 
       {isOpen && (

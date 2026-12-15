@@ -107,6 +107,12 @@ function Payments({ onBackClick }) {
   };
 
   const handlePlaceOrder = async () => {
+    // Opened with an empty cart (e.g. after paying, or from a saved link).
+    if (!cartItems || cartItems.length === 0) {
+      notify("Your cart is empty");
+      navigate(getPathWithTable('/menu'));
+      return;
+    }
     if (!selectedPayment) {
       notify("Please select a payment method");
       return;
@@ -458,7 +464,7 @@ function Payments({ onBackClick }) {
         </div>
 
         {/* Place Order Button */}
-        <button className="place-order-btn" onClick={handlePlaceOrder} disabled={isSaving}>
+        <button className="place-order-btn" onClick={handlePlaceOrder} disabled={isSaving || !cartItems || cartItems.length === 0}>
           {isSaving ? "Placing Order…" : "Place Order"}
         </button>
       </div>

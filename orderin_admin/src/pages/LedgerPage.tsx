@@ -134,7 +134,7 @@ const renderSettlementTimingRows = (rows: SettlementTimingRow[], fallback: strin
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: '190px' }}>
       {finalRows.map((row) => (
         <div key={`${row.label}-${row.value}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
-          <span style={{ color: '#94a3b8', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ color: '#94a3b8', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             {row.label}
           </span>
           <span style={{ color: '#f8fafc', fontSize: '0.82rem', lineHeight: 1.35, wordBreak: 'break-word' }}>

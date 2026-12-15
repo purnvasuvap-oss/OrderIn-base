@@ -44,4 +44,16 @@
 .login-container > nav[aria-label="Legal pages"] {
   background: rgba(255, 255, 255, 0.92); color: #111; opacity: 1 !important;
   padding: 4px 14px; border-radius: 999px; align-self: center; width: fit-content; margin-left: auto; margin-right: auto;
+  position: relative; z-index: 2; /* above the page's dark photo overlay */
 }
+
+/* Real-user pass (15 Dec): controls that were 36-42px on phones. */
+@media (max-width: 767px) {
+  .back-icon, .counter-back-icon, .awaiting-back-btn, .payments-container .close-button, button.close-button { min-width: 44px; min-height: 44px; }
+  .tab-item { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; }
+  .profile-password-section button, .profile-delete-data button,
+  .split-bill > button, .place-order-btn,
+  .back-home-btn, .view-bill-btn, .receipt .btn, .tab-btn { min-height: 44px; box-sizing: border-box; }
+}
+/* Small labels that were 11px: bill date line, profile header and counts. */
+.receipt .meta.small, .receipt .meta.small > div, p.profile-eyebrow, p.cart-eyebrow, div.stat-pill > span { font-size: 12px; }

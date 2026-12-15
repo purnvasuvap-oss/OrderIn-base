@@ -1334,3 +1334,13 @@ p { line-height: 1.6; color: var(--text-secondary); }
 td > a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 p > a { position: relative; }
 p > a::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+
+/* Phone top bar: the date button showed its full label and squeezed the
+   search box to ~50px. On phones it shows a calendar icon only (the label
+   stays as the button's accessible name). */
+.drp-icon { display: none; }
+@media (max-width: 600px) {
+  .drp-trigger { min-width: 44px; min-height: 44px; justify-content: center; padding: 0 !important; }
+  .drp-trigger .drp-icon { display: block; }
+  .drp-trigger .drp-label, .drp-trigger .drp-chevron { display: none; }
+}

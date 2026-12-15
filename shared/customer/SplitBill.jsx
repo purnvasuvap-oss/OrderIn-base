@@ -42,7 +42,7 @@ export default function SplitBill({ total, paymentMethod }) {
         <div id={`${id}-panel`} style={{ marginTop: 8 }}>
           <label htmlFor={`${id}-people`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {t('split.people')}
-            <button type="button" aria-label={t('split.fewer')} onClick={() => setPeople((p) => Math.max(2, p - 1))} style={{ minWidth: 36, minHeight: 36 }}>−</button>
+            <button type="button" aria-label={t('split.fewer')} onClick={() => setPeople((p) => Math.max(2, p - 1))} style={{ minWidth: 44, minHeight: 44 }}>−</button>
             <input
               id={`${id}-people`}
               type="number"
@@ -53,7 +53,7 @@ export default function SplitBill({ total, paymentMethod }) {
               onChange={(e) => setPeople(Math.max(2, Math.min(50, Number(e.target.value) || 2)))}
               style={{ width: 56, textAlign: 'center', minHeight: 36 }}
             />
-            <button type="button" aria-label={t('split.more')} onClick={() => setPeople((p) => Math.min(50, p + 1))} style={{ minWidth: 36, minHeight: 36 }}>+</button>
+            <button type="button" aria-label={t('split.more')} onClick={() => setPeople((p) => Math.min(50, p + 1))} style={{ minWidth: 44, minHeight: 44 }}>+</button>
           </label>
           <p aria-live="polite" style={{ margin: '8px 0 0' }}>
             {same

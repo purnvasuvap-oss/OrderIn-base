@@ -2,6 +2,10 @@
    Management, Settings, Reports) in this app's theme. The screens' CSS
    comes from shared/staff/features; only these values are per app. */
 :root {
+  /* Accent is close to the panel colour here: accent text on the panel (table counts, Kitchen
+     back button) and text on accent buttons need their own readable colours. */
+  --sf-accent-text: #ffffff;
+  --sf-on-accent: #1a0606;
   --sf-primary: #b71c1c;
   --sf-primary-rgb: 183, 28, 28;
   --sf-accent: #e53935;

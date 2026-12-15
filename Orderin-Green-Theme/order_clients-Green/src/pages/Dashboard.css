@@ -440,17 +440,18 @@
   font-size:14px;
 }
 
+/* Card links sit on dark green: lighter shades so they read (were 3.1-3.9:1). */
 .module-bottom{
   position:absolute;
   left:24px;
   bottom:22px;
 
   font-weight:600;
-  color:#ef4444;
+  color:#fca5a5;
 }
 
 .green-text{
-  color:#43a047;
+  color:#86efac;
 }
 
 .yellow-text{
@@ -458,11 +459,11 @@
 }
 
 .blue-text{
-  color:#3b82f6;
+  color:#93c5fd;
 }
 
 .purple-text{
-  color:#8b5cf6;
+  color:#c4b5fd;
 }
 
 .teal-text{

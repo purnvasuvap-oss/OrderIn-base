@@ -31,7 +31,7 @@
 .kds-back {
   background: var(--sf-primary, #043927);
   border: 1px solid var(--sf-soft, #a3b899);
-  color: var(--sf-accent, #d4af37);
+  color: var(--sf-accent-text, var(--sf-accent, #d4af37));
   border-radius: 10px;
   padding: 10px 16px;
   font-size: 14px;
