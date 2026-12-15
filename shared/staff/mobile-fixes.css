@@ -148,3 +148,35 @@
     overflow-y: auto;
   }
 }
+
+/* ---- Tap targets at least 44px on tablets and desktops too (15 Dec) ----
+   The phone rules above stop at 600px. On tablets and desktops, buttons on
+   Orders, Tables, Inventory, Menu and Finance were 36-40px tall (a global
+   `button { min-height: 40px }` and fixed `height: 40px` rules), and the
+   delete-table icon was 22x40. These are minimums only, so nothing gets
+   smaller; !important because the 40px rules are more specific. Toggle
+   switches keep their drawn size and get a 44px tap area instead. */
+:is(button, [role="button"], [role="tab"], select, a.btn, .btn, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"])):not([role="switch"]):not([class*="toggle"]):not([class*="switch"]):not([class*="knob"]):not([class*="slider"]) {
+  min-height: 44px !important;
+}
+.icon-btn, .close-btn, .sm-icon-btn, .Inventory-btn-actions-cell, .tm-tile-delete-btn, .tm-icon-btn {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
+/* Search boxes: the bordered box is the field. Its own top and bottom
+   padding goes, so the 44px field inside does not make it taller. */
+.tm-search, .search-box, .fin-search-bar:has(> input) {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+/* Toggle switches (Menu "Promotions", "Veg Only"): same look, 44px tap area. */
+label.switch { position: relative; }
+label.switch::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
