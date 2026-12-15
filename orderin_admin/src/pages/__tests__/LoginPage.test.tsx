@@ -53,10 +53,11 @@ describe('LoginPage', () => {
     expect(passwordInput).toHaveAttribute('type', 'password');
 
     // Act
-    await user.click(screen.getByRole('button', { name: '' }));
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
 
     // Assert
     expect(passwordInput).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: 'Hide password' })).toBeInTheDocument();
   });
 
   it('shows a validation error and does not navigate with a wrong password', async () => {

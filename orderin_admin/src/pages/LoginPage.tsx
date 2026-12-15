@@ -433,7 +433,7 @@ export const LoginPage = () => {
                   style={{
                     width: '100%',
                     paddingLeft: '3rem',
-                    paddingRight: '3rem',
+                    paddingRight: '3.5rem',
                     paddingTop: '0.75rem',
                     paddingBottom: '0.75rem',
                     fontSize: '1rem',
@@ -448,9 +448,12 @@ export const LoginPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   style={{
                     position: 'absolute',
-                    right: '1rem',
+                    right: '0.25rem',
+                    minWidth: '44px',
+                    minHeight: '44px',
                     background: 'transparent',
                     border: 'none',
                     color: '#a855f7',
@@ -459,7 +462,7 @@ export const LoginPage = () => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     transition: 'all 0.2s ease',
-                    padding: '0.5rem',
+                    padding: 0,
                   }}
                   onMouseEnter={(e) => {
                     (e.currentTarget as HTMLElement).style.color = '#ec4899';
@@ -546,7 +549,7 @@ export const LoginPage = () => {
               }}>
                 💰
               </div>
-              <p style={{ fontSize: '0.7rem', color: '#cbd5e1', fontWeight: '500' }}>Payments</p>
+              <p style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '500' }}>Payments</p>
             </div>
 
             <div style={{
@@ -562,7 +565,7 @@ export const LoginPage = () => {
               }}>
                 📊
               </div>
-              <p style={{ fontSize: '0.7rem', color: '#cbd5e1', fontWeight: '500' }}>Analytics</p>
+              <p style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '500' }}>Analytics</p>
             </div>
 
             <div style={{
@@ -578,7 +581,7 @@ export const LoginPage = () => {
               }}>
                 🔒
               </div>
-              <p style={{ fontSize: '0.7rem', color: '#cbd5e1', fontWeight: '500' }}>Secure</p>
+              <p style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '500' }}>Secure</p>
             </div>
           </div>
         </div>
