@@ -277,7 +277,7 @@ table.data-table tbody tr:hover {
   table.data-table td::before {
     content: attr(data-label);
     font-weight: 600;
-    font-size: 11px;
+    font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     color: var(--text-muted);

@@ -1184,6 +1184,19 @@ p { line-height: 1.6; color: var(--text-secondary); }
   }
 }
 
+/* Tablet and desktop get the same 44 px floor: the login fields, top search,
+   date range, channel chips, Add restaurant, Platform charges actions and the
+   Settings buttons were 19-42 px there. */
+@media (min-width: 769px) {
+  button, .btn, .btn-primary, .btn-secondary, select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]) {
+    min-height: 44px;
+  }
+  /* Buttons styled only by .btn-primary/.btn-secondary have no padding of
+     their own; give the label room now that the button is 44 px tall. */
+  button.btn-primary:not(.btn), button.btn-secondary:not(.btn) { padding-left: 1rem; padding-right: 1rem; }
+}
+
 @media (max-width: 480px) {
   h1 { font-size: 1.5rem; }
   h2 { font-size: 1.125rem; }

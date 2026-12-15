@@ -17,7 +17,10 @@ const ADMIN = { admin: true };
 test.before(async () => {
   if (skip) return;
   admin = require('firebase-admin');
-  if (!admin.apps.length) admin.initializeApp({ projectId: 'demo-orderin' });
+  // Its own emulator project: node --test runs the test files at the same time, and
+  // each file's after() clears the whole authAttempts collection. Sharing one
+  // project let one file wipe the other's lockout counters mid-test (CI failure).
+  if (!admin.apps.length) admin.initializeApp({ projectId: 'demo-orderin-auth-service' });
   db = admin.firestore();
   const { createAuthService } = require('../src/service');
   clock = Date.parse('2026-12-06T12:00:00Z');

@@ -9,6 +9,22 @@
   }
 }
 
+/* Tap targets at least 44 px on every screen. Phones already had this (below);
+   tablets and desktops had 30-43 px login fields, Sign in, Log out, the menu
+   button, category chips, Add product, sidebar links and Kitchen "Accept". */
+.btn, .sidebar-link, .pos-cat-chip, .pos-type-tab, .topbar-menu-btn, .status-pill, .kds-advance-btn {
+  min-height: 44px;
+}
+.btn, .topbar-menu-btn {
+  min-width: 44px;
+  justify-content: center;
+}
+.input, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select {
+  min-height: 44px;
+}
+/* A checkbox's label is its tap area. */
+label:has(> input[type="checkbox"]) { min-height: 44px; }
+
 /* Phones (B9). Every rule is inside this query: tablets and desktops are
    unchanged. */
 @media (max-width: 600px) {

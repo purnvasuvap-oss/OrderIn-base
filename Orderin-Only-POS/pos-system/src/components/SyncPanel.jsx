@@ -37,7 +37,7 @@ export default function SyncPanel({ online, firebaseEnabled, lastSyncAt, canDisc
             <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", background: "var(--danger-bg)", borderRadius: 8, marginBottom: 6, gap: 10 }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 600 }}>{item.entity} · {item.action} · {item.payload?.id}</div>
-                <div style={{ fontSize: 11.5, color: "var(--text-muted)" }}>{item.lastError}</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{item.lastError}</div>
               </div>
               <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
                 <button className="btn btn-ghost btn-sm" onClick={() => retryQueueItem(item.id)} title="Retry"><RefreshCw size={13} /></button>
@@ -75,7 +75,7 @@ export default function SyncPanel({ online, firebaseEnabled, lastSyncAt, canDisc
             {conflicts.slice(0, 8).map((c) => (
               <div key={c.id} style={{ padding: "8px 10px", background: "var(--surface-alt)", borderRadius: 8, marginBottom: 6, fontSize: 12.5 }}>
                 <strong>{c.entity}</strong> · {c.entityId} · resolved as <code>{c.resolution}</code>
-                <div style={{ color: "var(--text-muted)", fontSize: 11.5 }}>{new Date(c.timestamp).toLocaleString()}</div>
+                <div style={{ color: "var(--text-muted)", fontSize: 12 }}>{new Date(c.timestamp).toLocaleString()}</div>
               </div>
             ))}
           </div>

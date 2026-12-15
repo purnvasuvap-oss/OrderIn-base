@@ -64,7 +64,7 @@ export default function Employees() {
                 const a = activity(e.name);
                 return (
                   <tr key={e.id}>
-                    <td data-label="Employee"><strong>{e.name}</strong><br /><span style={{ fontSize: 11, color: "var(--text-muted)" }}>{e.empId}</span></td>
+                    <td data-label="Employee"><strong>{e.name}</strong><br /><span style={{ fontSize: 12, color: "var(--text-muted)" }}>{e.empId}</span></td>
                     <td data-label="Role">{ROLE_LABELS[e.role]}</td>
                     <td data-label="Phone">{e.phone}</td>
                     <td data-label="Orders handled">{a.count}</td>

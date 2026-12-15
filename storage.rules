@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// Storage rules for the whole project (bucket orderin-7f8bc.firebasestorage.app).
+// Every app folder has a copy of this file; rules-tests/storage.test.js checks
+// that all copies match this one.
+//
+// - Anyone may read menu, promotion and brand images (diners see them signed out).
+// - Only a signed-in platform admin, or the owner (mainLogin) or manager
+//   (managerLogin) of that restaurant, signed in through staffSignIn, may
+//   upload, and only images under 10 MB.
+// - New uploads go under restaurants/{rid}/... so the restaurant is known.
+//   The older shared folders (menu/, promotions/, demo-images/) stay readable;
+//   only an admin may change them, because they do not say whose image it is.
+// - Everything else is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function isOwnerOrManagerOf(rid) {
+      return signedIn()
+        && request.auth.token.get('staff', false) == true
+        && request.auth.token.get('rid', '') == rid
+        && request.auth.token.get('role', '') in ['mainLogin', 'managerLogin'];
+    }
+    function isSmallImage() {
+      return request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /restaurants/{rid}/{kind}/{path=**} {
+      allow read: if kind in ['menu', 'promotions', 'brand'];
+      allow create, update: if kind in ['menu', 'promotions', 'brand']
+        && (isAdmin() || isOwnerOrManagerOf(rid))
+        && isSmallImage();
+      allow delete: if kind in ['menu', 'promotions', 'brand']
+        && (isAdmin() || isOwnerOrManagerOf(rid));
+    }
+
+    match /{folder}/{path=**} {
+      allow read: if folder in ['menu', 'promotions', 'demo-images'];
+      allow create, update: if folder in ['menu', 'promotions', 'demo-images'] && isAdmin() && isSmallImage();
+      allow delete: if folder in ['menu', 'promotions', 'demo-images'] && isAdmin();
+    }
+  }
+}

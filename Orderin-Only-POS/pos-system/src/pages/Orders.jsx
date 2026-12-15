@@ -89,7 +89,7 @@ export default function Orders() {
             <tbody>
               {filtered.map((o) => (
                 <tr key={o.id}>
-                  <td data-label="Order"><strong>{o.orderNo}</strong><br /><span style={{ fontSize: 11, color: "var(--text-muted)" }}>{o.invoiceNo}</span></td>
+                  <td data-label="Order"><strong>{o.orderNo}</strong><br /><span style={{ fontSize: 12, color: "var(--text-muted)" }}>{o.invoiceNo}</span></td>
                   <td data-label="Type" style={{ textTransform: "capitalize" }}>{o.orderType}{o.tableNo ? ` · T${o.tableNo}` : ""}</td>
                   <td data-label="Items">{o.items.reduce((s, i) => s + i.qty, 0)} items</td>
                   <td data-label="Total">₹{o.total.toFixed(2)}</td>

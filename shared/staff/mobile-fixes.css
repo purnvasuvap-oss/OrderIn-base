@@ -188,3 +188,6 @@ label.veg-toggle-ui { min-height: 44px !important; box-sizing: border-box; }
    so "Table 10" and the status pill keep their room on one line. */
 .tm-tile-num { white-space: nowrap; }
 .tm-tile-delete-btn { margin: -8px -10px -8px -6px; }
+/* Menu "All Veg": the whole label is the click target, so it gets the 44px
+   height; the checkbox inside keeps its size and look. */
+label.menu-all-veg-control { min-height: 44px !important; box-sizing: border-box; }

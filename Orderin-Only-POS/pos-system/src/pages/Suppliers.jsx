@@ -44,7 +44,7 @@ export default function Suppliers() {
             <tbody>
               {suppliers.map((s) => (
                 <tr key={s.id}>
-                  <td data-label="Supplier"><strong>{s.name}</strong><br /><span style={{ fontSize: 11, color: "var(--text-muted)" }}>{s.address}</span></td>
+                  <td data-label="Supplier"><strong>{s.name}</strong><br /><span style={{ fontSize: 12, color: "var(--text-muted)" }}>{s.address}</span></td>
                   <td data-label="Contact">{s.contact}</td>
                   <td data-label="Phone">{s.phone}</td>
                   <td data-label="GST">{s.gst || "—"}</td>

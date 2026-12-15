@@ -163,7 +163,7 @@ export default function Expenses() {
             <ResponsiveContainer key={chartsReady ? "bar-ready" : "bar-loading"} width="100%" height={240}>
               <BarChart data={trendData}>
                 <CartesianGrid stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="var(--text-muted)" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} stroke="var(--text-muted)" />
                 <YAxis tick={{ fontSize: 12 }} stroke="var(--text-muted)" />
                 <Tooltip formatter={(v) => [`₹${Number(v).toFixed(2)}`, "Spent"]} />
                 <Bar dataKey="total" fill={COLORS[0]} radius={[4, 4, 0, 0]} />
@@ -184,7 +184,7 @@ export default function Expenses() {
                   ))}
                 </Pie>
                 {categoryTotals.length > 0 && <Tooltip formatter={(v) => [`₹${Number(v).toFixed(2)}`, "Spent"]} />}
-                {categoryTotals.length > 0 && <Legend wrapperStyle={{ fontSize: 11 }} />}
+                {categoryTotals.length > 0 && <Legend wrapperStyle={{ fontSize: 12 }} />}
               </PieChart>
             </ResponsiveContainer>
             {!categoryTotals.length && <div style={{ textAlign: "center", fontSize: 12.5, color: "var(--text-muted)", marginTop: -10 }}>No categories yet.</div>}

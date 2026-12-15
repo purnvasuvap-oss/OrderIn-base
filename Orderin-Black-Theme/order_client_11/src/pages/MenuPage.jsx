@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import routes from "../routes";
 import { db, getAuthInfo, trySignInAnonymously } from "../firebase";
+import { staffServerAuthEnabled } from "../utils/serverAuth";
 import {
   collection,
   getDocs,
@@ -531,7 +532,11 @@ const MenuPage = () => {
                 "Upload failed due to authorization; attempting anonymous sign-in and retry...",
               );
               try {
-                const res = await trySignInAnonymously();
+                // With server staff sign-in the owner/manager token is what the Storage
+                // rules accept; an anonymous sign-in would replace it and still be refused.
+                const res = staffServerAuthEnabled()
+                  ? { success: false, error: "server staff sign-in is on" }
+                  : await trySignInAnonymously();
                 if (res && res.success) {
                   console.log(
                     "Anonymous sign-in succeeded; retrying upload once...",

@@ -47,7 +47,10 @@ const roles = (rid) => db.collection('Restaurant').doc(rid).collection('accessCo
 test.before(async () => {
   if (skip) return;
   admin = require('firebase-admin');
-  if (!admin.apps.length) admin.initializeApp({ projectId: 'demo-orderin' });
+  // Its own emulator project: node --test runs the test files at the same time, and
+  // each file's after() clears the whole authAttempts collection. Sharing one
+  // project let one file wipe the other's lockout counters mid-test (CI failure).
+  if (!admin.apps.length) admin.initializeApp({ projectId: 'demo-orderin-signin-failures' });
   db = admin.firestore();
   await db.collection('Restaurant').doc(RID).set({ Restaurant_name: 'Fail test', status: 'Active' });
   await db.collection('Restaurant').doc(INACTIVE).set({ Restaurant_name: 'Inactive test', status: 'Inactive' });

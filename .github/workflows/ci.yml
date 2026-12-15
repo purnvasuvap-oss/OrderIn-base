@@ -129,3 +129,7 @@ jobs:
         run: >-
           npx --yes firebase-tools@14 emulators:exec --only firestore --project demo-orderin
           "cd rules-tests && npm test && cd ../auth-functions && npm test && cd ../order-functions && npm test && cd ../scripts/migrations && npm test"
+      - name: Storage rules tests
+        run: >-
+          npx --yes firebase-tools@14 emulators:exec --config storage-emulator.firebase.json --only storage --project demo-orderin
+          "cd rules-tests && npm run test:storage"

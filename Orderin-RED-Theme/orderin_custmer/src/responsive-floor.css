@@ -27,3 +27,9 @@
   .itemdetails-overlay .favorite-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .itemdetails-overlay .option-chip { min-height: 44px; }
 }
+
+@media (min-width: 768px) {
+  /* Login on tablet and desktop: name, +91, phone and the Login button were
+     42px. Same 44px floor as phones; phones keep the rule above unchanged. */
+  .name-input, .phone-input, .country-code-selector, .login-btn { min-height: 44px; box-sizing: border-box; }
+}

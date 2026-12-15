@@ -108,8 +108,8 @@ export default function Inventory() {
                     return (
                     <tr key={i.id} style={active ? undefined : { opacity: 0.55 }}>
                       <td data-label="Item">
-                        <strong>{i.name}</strong>{!active && <span className="badge badge-neutral" style={{ marginLeft: 6, fontSize: 10 }}>Discontinued</span>}
-                        <br /><span style={{ fontSize: 11, color: "var(--text-muted)" }}>{i.sku}</span>
+                        <strong>{i.name}</strong>{!active && <span className="badge badge-neutral" style={{ marginLeft: 6, fontSize: 12 }}>Discontinued</span>}
+                        <br /><span style={{ fontSize: 12, color: "var(--text-muted)" }}>{i.sku}</span>
                       </td>
                       <td data-label="Stock">{i.stock} {i.unit}</td>
                       <td data-label="Min / Max">{i.minStock} / {i.maxStock} {i.unit}</td>

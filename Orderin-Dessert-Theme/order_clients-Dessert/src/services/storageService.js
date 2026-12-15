@@ -1,5 +1,6 @@
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject, getMetadata } from 'firebase/storage';
 import { app } from '../firebase';
+import { APP_RESTAURANT_ID } from '../config/appRestaurant';
 
 const storage = getStorage(app);
 
@@ -76,6 +77,14 @@ function toUploadError(error) {
     friendly.cause = error;
     return friendly;
   }
+  if (error && error.code === 'storage/unauthorized') {
+    const friendly = new Error(
+      'Only the owner or a manager of this restaurant can upload images. Sign in with the main login and try again.'
+    );
+    friendly.code = 'storage/unauthorized';
+    friendly.cause = error;
+    return friendly;
+  }
   return error;
 }
 
@@ -147,8 +156,12 @@ export async function uploadFile(fileOrData, folder = 'images', opts = {}) {
   const sanitize = (name) => name.replace(/[^a-zA-Z0-9._-]/g, '_');
   let baseName = sanitize(String(fileName || 'image'));
 
-  // Normalize folder to avoid accidental leading/trailing slashes and double slashes
-  const normalizedFolder = String(folder || '').replace(/^\/+|\/+$/g, '');
+  // Uploads go under restaurants/<rid>/ so the Storage rules can check that the
+  // signed-in owner or manager belongs to this restaurant (storage.rules).
+  const rid = String(opts.restaurantId || APP_RESTAURANT_ID || '').trim();
+  if (!rid) throw new Error('No restaurant is set for this app, so the image cannot be uploaded.');
+  const subFolder = String(folder || '').replace(/^\/+|\/+$/g, '');
+  const normalizedFolder = `restaurants/${rid}${subFolder ? `/${subFolder}` : ''}`;
 
   // Build initial candidate path using original filename (no random IDs)
   let candidateStorageName = baseName;
@@ -176,7 +189,11 @@ export async function uploadFile(fileOrData, folder = 'images', opts = {}) {
   let snapshot;
   let url;
   try {
-    snapshot = await uploadBytes(storageRef, fileBlob);
+    // The rules accept images only, so always send the image type.
+    const ext = (candidateStorageName.split('.').pop() || '').toLowerCase();
+    const contentType = (fileBlob && fileBlob.type) || detectedMime
+      || (['jpg', 'jpeg'].includes(ext) ? 'image/jpeg' : `image/${ext || 'png'}`);
+    snapshot = await uploadBytes(storageRef, fileBlob, { contentType });
     url = await getDownloadURL(storageRef);
   } catch (error) {
     throw toUploadError(error);

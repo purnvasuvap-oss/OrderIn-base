@@ -85,7 +85,7 @@ export default function Menu() {
             <tbody>
               {filtered.map((p) => (
                 <tr key={p.id}>
-                  <td data-label="Product"><strong>{p.veg ? "🟢" : "🔴"} {p.name}</strong><br /><span style={{ fontSize: 11, color: "var(--text-muted)" }}>{p.sku}</span></td>
+                  <td data-label="Product"><strong>{p.veg ? "🟢" : "🔴"} {p.name}</strong><br /><span style={{ fontSize: 12, color: "var(--text-muted)" }}>{p.sku}</span></td>
                   <td data-label="Category">{catName(p.categoryId)}</td>
                   <td data-label="Price">₹{p.price?.toFixed(2)}</td>
                   <td data-label="Tax">{p.tax}%</td>

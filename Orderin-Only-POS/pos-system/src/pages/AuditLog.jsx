@@ -79,9 +79,9 @@ export default function AuditLog() {
 function DiffPane({ title, value }) {
   return (
     <div>
-      <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 4 }}>{title}</div>
+      <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 4 }}>{title}</div>
       <pre style={{
-        margin: 0, fontSize: 11.5, background: "var(--surface)", border: "1px solid var(--border)",
+        margin: 0, fontSize: 12, background: "var(--surface)", border: "1px solid var(--border)",
         borderRadius: 8, padding: 10, maxHeight: 220, overflow: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word",
       }}>
         {value ? JSON.stringify(value, null, 2) : "—"}

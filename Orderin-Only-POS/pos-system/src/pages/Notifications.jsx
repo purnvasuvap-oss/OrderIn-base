@@ -89,7 +89,7 @@ export default function Notifications() {
                     {n.body && <span style={{ display: "block", fontSize: 12.5, color: "var(--text-muted)", marginTop: 2 }}>{n.body}</span>}
                   </span>
                 </button>
-                <span style={{ fontSize: 11.5, color: "var(--text-muted)", whiteSpace: "nowrap", marginTop: 2 }}>{relativeTime(n.at)}</span>
+                <span style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap", marginTop: 2 }}>{relativeTime(n.at)}</span>
                 <button
                   className="btn btn-ghost btn-sm"
                   title="Delete"
