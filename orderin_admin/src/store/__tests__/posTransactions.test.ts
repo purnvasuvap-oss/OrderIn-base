@@ -1,3 +1,4 @@
+// cspell:ignore jlap
 import { buildTransactionsFromPosOrders } from '../index';
 
 const doc = (id: string, data: Record<string, unknown>) => ({ id, data: () => data });

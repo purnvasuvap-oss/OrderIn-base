@@ -1,3 +1,4 @@
+// cspell:ignore addd taked
 // Plain-English line for an inventory add/take, used by the Inventory page's
 // activity list and the notifications. Source: shared/staff/inventoryActivity.js.
 // It used to append "d" to the action type, giving "addd" and "taked".

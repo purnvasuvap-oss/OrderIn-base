@@ -1,3 +1,4 @@
+// cspell:ignore declin
 // Today's numbers on the staff dashboard. Shared by every staff app (source:
 // shared/staff/dashboardSales.js; run scripts/sync-shared.js).
 //

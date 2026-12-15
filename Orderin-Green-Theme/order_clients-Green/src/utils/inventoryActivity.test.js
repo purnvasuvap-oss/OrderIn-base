@@ -1,5 +1,6 @@
 // GENERATED from shared/staff/inventoryActivity.test.js by scripts/sync-shared.js. Do not edit this copy.
 
+// cspell:ignore addd taked
 import { describe, it, expect } from 'vitest';
 import { inventoryActionMessage, ACTION_LABELS } from './inventoryActivity';
 
