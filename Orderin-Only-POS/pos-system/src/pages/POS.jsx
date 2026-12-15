@@ -129,7 +129,7 @@ export default function POS() {
       </div>
 
       {cart.length > 0 && (
-        <button type="button" className="pos-mobile-cartbar" onClick={() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+        <button type="button" className="pos-mobile-cart-bar" onClick={() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
           <span>View cart · {cart.reduce((n, l) => n + l.qty, 0)} item{cart.reduce((n, l) => n + l.qty, 0) === 1 ? "" : "s"}</span>
           <span>₹{totals.total.toFixed(2)}</span>
         </button>
