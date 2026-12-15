@@ -1,6 +1,5 @@
 // GENERATED from shared/staff/dashboardSales.js by scripts/sync-shared.js. Do not edit this copy.
 
-// cspell:ignore declin
 // Today's numbers on the staff dashboard. Shared by every staff app (source:
 // shared/staff/dashboardSales.js; run scripts/sync-shared.js).
 //
@@ -11,7 +10,7 @@
 // subtotal + tax).
 
 const SALE_PAYMENT = new Set(["paid", "manual", "on_tab", "tab"]);
-const VOID_STATUS = /reject|cancel|declin|void|refund/;
+const VOID_STATUS = /reject|cancel|decline|void|refund/;
 const FINISHED_STATUS = /deliver|served|complete/;
 
 const toDate = (ts) => {
