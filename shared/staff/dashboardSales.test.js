@@ -1,4 +1,4 @@
-import { summarizeTodaysSales, countsAsDashboardSale, shouldSuggestFreeing } from "./dashboardSales";
+import { summarizeTodaysSales, countsAsDashboardSale, shouldSuggestFreeing, isVoidOrder } from "./dashboardSales";
 
 const NOW = new Date(2026, 11, 10, 15, 0, 0);
 const today = (h) => new Date(2026, 11, 10, h, 0, 0);
@@ -42,5 +42,18 @@ describe("shouldSuggestFreeing", () => {
     expect(shouldSuggestFreeing({ status: "Served", timestamp: today(13) }, NOW)).toBe(false);
     expect(shouldSuggestFreeing({ status: "Preparing", timestamp: today(8) }, NOW)).toBe(false);
     expect(shouldSuggestFreeing(null, NOW)).toBe(false);
+  });
+});
+
+describe("isVoidOrder", () => {
+  it("treats declined, rejected, cancelled, void and refunded orders as void", () => {
+    for (const status of ["Declined", "decline", "Rejected", "cancelled", "Canceled", "void", "Refunded"]) {
+      expect(isVoidOrder({ status })).toBe(true);
+    }
+  });
+  it("does not treat live or finished orders as void", () => {
+    for (const status of ["Pending", "Preparing", "Ready", "Delivered", undefined]) {
+      expect(isVoidOrder({ status })).toBe(false);
+    }
   });
 });

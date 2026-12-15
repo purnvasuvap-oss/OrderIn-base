@@ -1,3 +1,4 @@
+// cspell:ignore addd taked
 import { describe, it, expect } from 'vitest';
 import { inventoryActionMessage, ACTION_LABELS } from './inventoryActivity';
 

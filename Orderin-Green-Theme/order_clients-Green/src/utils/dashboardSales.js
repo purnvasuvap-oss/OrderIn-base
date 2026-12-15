@@ -10,7 +10,7 @@
 // subtotal + tax).
 
 const SALE_PAYMENT = new Set(["paid", "manual", "on_tab", "tab"]);
-const VOID_STATUS = /reject|cancel|declin|void|refund/;
+const VOID_STATUS = /reject|cancel|decline|void|refund/;
 const FINISHED_STATUS = /deliver|served|complete/;
 
 const toDate = (ts) => {
