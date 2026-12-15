@@ -229,12 +229,13 @@ exports[`LoginPage > matches the snapshot 1`] = `
               <input
                 placeholder="Enter your password"
                 required=""
-                style="width: 100%; padding: 0.75rem 3rem; font-size: 1rem; background: transparent; color: rgb(241, 245, 249); border: medium; outline: none; transition: all 0.2s ease;"
+                style="width: 100%; padding: 0.75rem 3.5rem 0.75rem 3rem; font-size: 1rem; background: transparent; color: rgb(241, 245, 249); border: medium; outline: none; transition: all 0.2s ease;"
                 type="password"
                 value=""
               />
               <button
-                style="position: absolute; right: 1rem; background: transparent; border: medium; color: rgb(168, 85, 247); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; padding: 0.5rem;"
+                aria-label="Show password"
+                style="position: absolute; right: 0.25rem; min-width: 44px; min-height: 44px; background: transparent; border: medium; color: rgb(168, 85, 247); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; padding: 0px;"
                 type="button"
               >
                 <svg
@@ -304,7 +305,7 @@ exports[`LoginPage > matches the snapshot 1`] = `
               💰
             </div>
             <p
-              style="font-size: 0.7rem; color: rgb(203, 213, 225); font-weight: 500;"
+              style="font-size: 0.75rem; color: rgb(203, 213, 225); font-weight: 500;"
             >
               Payments
             </p>
@@ -318,7 +319,7 @@ exports[`LoginPage > matches the snapshot 1`] = `
               📊
             </div>
             <p
-              style="font-size: 0.7rem; color: rgb(203, 213, 225); font-weight: 500;"
+              style="font-size: 0.75rem; color: rgb(203, 213, 225); font-weight: 500;"
             >
               Analytics
             </p>
@@ -332,7 +333,7 @@ exports[`LoginPage > matches the snapshot 1`] = `
               🔒
             </div>
             <p
-              style="font-size: 0.7rem; color: rgb(203, 213, 225); font-weight: 500;"
+              style="font-size: 0.75rem; color: rgb(203, 213, 225); font-weight: 500;"
             >
               Secure
             </p>
