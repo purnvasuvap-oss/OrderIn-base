@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Plus, Minus, Trash2, StickyNote, Percent } from "lucide-react";
 import { useLiveQuery } from "../hooks/useLiveQuery";
 import { listCategories, listProducts, createOrder, computeOrderTotals, getSettings } from "../lib/repo";
@@ -61,6 +61,16 @@ export default function POS() {
   const removeLine = (idx) => setCart((c) => c.filter((_, i) => i !== idx));
 
   const cartRef = useRef(null);
+  // Phone: hide the "View cart" bar while the cart itself is on screen,
+  // so it never covers the Charge button.
+  const [cartInView, setCartInView] = useState(false);
+  useEffect(() => {
+    const el = cartRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver(([e]) => setCartInView(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const totals = useMemo(() => computeOrderTotals(cart, Number(orderDiscount) || 0), [cart, orderDiscount]);
 
   const resetOrder = () => {
@@ -128,7 +138,7 @@ export default function POS() {
         </div>
       </div>
 
-      {cart.length > 0 && (
+      {cart.length > 0 && !cartInView && (
         <button type="button" className="pos-mobile-cart-bar" onClick={() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
           <span>View cart · {cart.reduce((n, l) => n + l.qty, 0)} item{cart.reduce((n, l) => n + l.qty, 0) === 1 ? "" : "s"}</span>
           <span>₹{totals.total.toFixed(2)}</span>
