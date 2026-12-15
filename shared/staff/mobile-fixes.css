@@ -180,3 +180,11 @@ label.switch::after {
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
 }
+/* Labels that act as a toggle, and narrow text buttons (Menu "Edit",
+   Finance "Print bill"), are at least 44px each way too. */
+label.veg-toggle-ui { min-height: 44px !important; box-sizing: border-box; }
+.menu-table button, .print-btn { min-width: 44px !important; }
+/* Table tiles: the 44px delete button reaches into the tile's own padding,
+   so "Table 10" and the status pill keep their room on one line. */
+.tm-tile-num { white-space: nowrap; }
+.tm-tile-delete-btn { margin: -8px -10px -8px -6px; }
