@@ -94,7 +94,7 @@ body,html,#root{height:100%;margin:0}
 .orders-page .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .orders-page .viewtoggle{display:inline-flex;background:var(--op-surface);border:1px solid var(--op-line);border-radius:11px;padding:3px}
 .orders-page .viewtoggle button{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:7px}
-.orders-page .viewtoggle button.on{background:var(--maroon);color:#261013}
+.orders-page .viewtoggle button.on{background:var(--maroon);color:#fff}
 .orders-page .search{position:relative;flex:1;min-width:190px;max-width:320px}
 .orders-page .search input{width:100%;height:40px;border:1px solid var(--op-line-2);border-radius:12px;padding:0 14px 0 40px;font-size:13.5px;background:var(--op-surface);color:var(--ink)}
 .orders-page .search input::placeholder{color:var(--ink-3)}

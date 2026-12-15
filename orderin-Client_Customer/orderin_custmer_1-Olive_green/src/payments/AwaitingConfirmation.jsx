@@ -174,7 +174,7 @@ function AwaitingConfirmation() {
             {orderData && (
               <div className="awaiting-order-details">
                 <p><strong>Order:</strong> #{pendingOrderId}</p>
-                <p><strong>Items:</strong> {orderData.items?.length || 0} items</p>
+                <p><strong>Items:</strong> {orderData.items?.length || 0} item{(orderData.items?.length || 0) === 1 ? "" : "s"}</p>
                 <p><strong>Total:</strong> ₹{Number(orderData.total || orderData.totalCost || 0).toFixed(2)}</p>
               </div>
             )}

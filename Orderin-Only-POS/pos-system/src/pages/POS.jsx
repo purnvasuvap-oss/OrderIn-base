@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Search, Plus, Minus, Trash2, StickyNote, Percent } from "lucide-react";
 import { useLiveQuery } from "../hooks/useLiveQuery";
 import { listCategories, listProducts, createOrder, computeOrderTotals, getSettings } from "../lib/repo";
@@ -60,6 +60,7 @@ export default function POS() {
   };
   const removeLine = (idx) => setCart((c) => c.filter((_, i) => i !== idx));
 
+  const cartRef = useRef(null);
   const totals = useMemo(() => computeOrderTotals(cart, Number(orderDiscount) || 0), [cart, orderDiscount]);
 
   const resetOrder = () => {
@@ -127,7 +128,14 @@ export default function POS() {
         </div>
       </div>
 
-      <div className="pos-cart">
+      {cart.length > 0 && (
+        <button type="button" className="pos-mobile-cartbar" onClick={() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+          <span>View cart · {cart.reduce((n, l) => n + l.qty, 0)} item{cart.reduce((n, l) => n + l.qty, 0) === 1 ? "" : "s"}</span>
+          <span>₹{totals.total.toFixed(2)}</span>
+        </button>
+      )}
+
+      <div className="pos-cart" ref={cartRef}>
         <div className="pos-cart-header">
           <div className="pos-type-tabs">
             {ORDER_TYPES.map((t) => (

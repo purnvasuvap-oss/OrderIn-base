@@ -229,3 +229,17 @@
     border-top: 1px solid var(--border);
   }
 }
+
+/* Phone: the cart sits below the menu, so show a floating bar that jumps to it. */
+.pos-mobile-cartbar { display: none; }
+@media (max-width: 960px) {
+  .pos-mobile-cartbar {
+    display: flex; justify-content: space-between; align-items: center;
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40;
+    min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px;
+    background: var(--primary); color: #11100f; font-size: 15px; font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0,0,0,.22); cursor: pointer;
+  }
+  .pos-cart { scroll-margin-top: 70px; }
+  .pos-grid { padding-bottom: 72px; }
+}

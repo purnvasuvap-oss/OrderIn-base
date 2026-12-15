@@ -33,3 +33,17 @@
      42px. Same 44px floor as phones; phones keep the rule above unchanged. */
   .name-input, .phone-input, .country-code-selector, .login-btn { min-height: 44px; box-sizing: border-box; }
 }
+
+/* Bill page: on phones the WhatsApp card sat beside the receipt and pushed
+   the page sideways. Stack them. "Done" and "Print" took the theme's white
+   button text on the white receipt; make them readable. */
+.bill-container { flex-direction: column; }
+.receipt .btn:not(.btn-primary) { color: #111; }
+
+/* Login: the language picker and Privacy/Terms/Refunds links sit on the
+   background photo; give them a light backing so they stay readable. */
+.login-container > .language-picker,
+.login-container > nav[aria-label="Legal pages"] {
+  background: rgba(255, 255, 255, 0.92); color: #111; opacity: 1 !important;
+  padding: 4px 14px; border-radius: 999px; align-self: center; width: fit-content; margin-left: auto; margin-right: auto;
+}
