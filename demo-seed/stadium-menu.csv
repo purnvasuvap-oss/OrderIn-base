@@ -1,0 +1,16 @@
+name,category,price,type,description,availability
+Classic Veg Burger,Burgers,149,Veg,Crispy veg patty with lettuce and mayo,Yes
+Chicken Burger,Burgers,199,Non-Veg,Fried chicken fillet with slaw,Yes
+Paneer Burger,Burgers,179,Veg,Spiced paneer patty with onion,Yes
+Veg Hot Dog,Hot dogs,129,Veg,Veg sausage with mustard and ketchup,Yes
+Chicken Hot Dog,Hot dogs,159,Non-Veg,Chicken sausage with onions,Yes
+Salted Fries,Snacks,99,Veg,Classic salted fries,Yes
+Peri Peri Fries,Snacks,119,Veg,Fries with peri peri seasoning,Yes
+Nachos with Cheese,Snacks,179,Veg,Corn chips with cheese sauce and salsa,Yes
+Samosa (2 pcs),Snacks,59,Veg,Potato and pea samosas with chutney,Yes
+Chicken Popcorn,Snacks,189,Non-Veg,Bite-size crispy chicken,Yes
+Butter Popcorn,Popcorn,129,Veg,Large tub,Yes
+Caramel Popcorn,Popcorn,149,Veg,Large tub,Yes
+Coke,Drinks,79,Veg,Chilled 300 ml can,Yes
+Packaged Water,Drinks,30,Veg,500 ml bottle,Yes
+Masala Chai,Drinks,40,Veg,Hot spiced tea,Yes

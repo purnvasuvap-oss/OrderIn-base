@@ -1,0 +1,158 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Login > matches the snapshot 1`] = `
+<DocumentFragment>
+  <div
+    class="login-container"
+  >
+    <div
+      class="login-box"
+    >
+      <img
+        alt="OrderIn"
+        class="orderin-logo"
+        src="/OrderIn.png"
+      />
+      <div
+        class="input-wrapper"
+      >
+        <div
+          class="name-icon-wrapper"
+        >
+          <svg
+            fill="none"
+            height="1em"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            width="1em"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
+            />
+            <circle
+              cx="12"
+              cy="7"
+              r="4"
+            />
+          </svg>
+        </div>
+        <input
+          class="name-input"
+          placeholder="Enter your name"
+          type="text"
+          value=""
+        />
+      </div>
+      <div
+        class="phone-input-container"
+      >
+        <div
+          class="country-code-wrapper"
+        >
+          <input
+            class="country-code-selector"
+            placeholder="+91"
+            type="text"
+            value="+91"
+          />
+        </div>
+        <input
+          class="phone-input"
+          placeholder="Enter phone number"
+          type="tel"
+          value=""
+        />
+      </div>
+      <button
+        class="login-btn"
+      >
+        Login
+      </button>
+    </div>
+    <div
+      class="language-picker"
+      style="display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0px; font-size: 14px;"
+    >
+      <label
+        for="_r_0_"
+      >
+        Language
+      </label>
+      <select
+        id="_r_0_"
+        style="min-height: 44px; padding: 4px 8px; border-radius: 8px;"
+      >
+        <option
+          lang="en"
+          value="en"
+        >
+          English
+        </option>
+        <option
+          lang="te"
+          value="te"
+        >
+          తెలుగు
+        </option>
+        <option
+          lang="hi"
+          value="hi"
+        >
+          हिन्दी
+        </option>
+        <option
+          lang="ta"
+          value="ta"
+        >
+          தமிழ்
+        </option>
+        <option
+          lang="ml"
+          value="ml"
+        >
+          മലയാളം
+        </option>
+        <option
+          lang="de"
+          value="de"
+        >
+          Deutsch
+        </option>
+        <option
+          lang="ar"
+          value="ar"
+        >
+          العربية
+        </option>
+      </select>
+    </div>
+    <nav
+      aria-label="Legal pages"
+      style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 12px; opacity: 0.8; margin: 16px 0px;"
+    >
+      <a
+        href="/privacy"
+        style="color: inherit;"
+      >
+        Privacy policy
+      </a>
+      <a
+        href="/terms"
+        style="color: inherit;"
+      >
+        Terms of use
+      </a>
+      <a
+        href="/refunds"
+        style="color: inherit;"
+      >
+        Cancellations and refunds
+      </a>
+    </nav>
+  </div>
+</DocumentFragment>
+`;

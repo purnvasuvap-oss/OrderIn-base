@@ -1,7 +1,47 @@
-node_modules/ 
-.firebase/ 
-.env 
-build/ 
-dist/ 
-.next/ 
-*.log 
+node_modules/
+.firebase/
+.env
+.env.local
+.env.*.local
+build/
+# Shared source files synced into every app (scripts/sync-shared.js); not build output.
+!shared/build/
+dist/
+.next/
+*.log
+.DS_Store
+.vite/
+rzp-key.csv
+
+# test coverage
+coverage/
+
+# ---- Secrets: never commit (see razorpay-config/README.md) ----
+# Razorpay keys live only in razorpay-config/razorpay.env (+ Secret Manager)
+razorpay-config/*.env
+!razorpay-config/*.env.example
+# Written by razorpay-config/sync.js
+**/functions/.env
+**/functions/.env.*
+**/functions/.secret.local
+.secret.local
+.env.*
+!.env.example
+!**/.env.example
+rzp-key*.csv
+*.pem
+*service-account*.json
+
+# Vite cache that ended up inside the repo (POS cacheDir resolved as a relative path)
+C__/
+
+# Old code kept locally during refactors; never ship it (brief M2)
+**/removed_backups/
+
+# Migration backups hold live data: never commit them.
+scripts/migrations/*backup*.json
+scripts/migrations/rename-*.json
+
+# Internal reviews stay on the owner's machine, never in this public repo (TODO E6).
+Docs/*Review*.pdf
+Docs/private/

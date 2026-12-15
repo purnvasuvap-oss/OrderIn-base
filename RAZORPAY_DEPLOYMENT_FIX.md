@@ -1,5 +1,7 @@
 # Razorpay Integration - Deployment Fix Report
 
+> Update (TODO E3): every Cloud Functions codebase now runs on Node.js 22 (`"runtime": "nodejs22"`, `"engines": { "node": "22" }`). `firebase-functions` is now ^6.6.0, imported as `firebase-functions/v1` (TODO E4). The Node 20 and v4 details below are kept as history.
+
 **Date**: March 21, 2026  
 **Status**: ✅ FIXED AND DEPLOYED  
 **Issue**: Payment gateway returning HTML instead of JSON
@@ -247,7 +249,7 @@ See these files for more information:
 
 ### Payment Modal Not Opening?
 1. Check browser console for Razorpay script loading errors
-2. Verify Razorpay Key ID is correct: `rzp_live_Sj1ZPsCyB5iu3t`
+2. Verify Razorpay Key ID is correct: `<Razorpay key ID — see DEFAULT_RAZORPAY_KEY_ID in functions/index.js>`
 3. Check Cloud Function logs for order creation errors
 4. Ensure internet connectivity
 

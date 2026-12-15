@@ -1,0 +1,60 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PaymentHubPage > a bare /pay explains where payments are and offers a way back 1`] = `
+<DocumentFragment>
+  <main
+    style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; background: rgb(255, 255, 255);"
+  >
+    <section
+      aria-labelledby="pay-hub-bare"
+      style="max-width: 28rem; text-align: center; color: rgb(30, 41, 59);"
+    >
+      <svg
+        aria-hidden="true"
+        class="lucide lucide-credit-card"
+        fill="none"
+        height="40"
+        stroke="#06b6d4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        style="margin: 0px auto 0.75rem;"
+        viewBox="0 0 24 24"
+        width="40"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <rect
+          height="14"
+          rx="2"
+          width="20"
+          x="2"
+          y="5"
+        />
+        <line
+          x1="2"
+          x2="22"
+          y1="10"
+          y2="10"
+        />
+      </svg>
+      <h1
+        id="pay-hub-bare"
+        style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;"
+      >
+        Payment Hub
+      </h1>
+      <p
+        style="color: rgb(71, 85, 105); margin-bottom: 1.25rem;"
+      >
+        The Payment Hub opens from a customer's payment link. To see payments, open Ledger or a restaurant's Transactions tab.
+      </p>
+      <button
+        style="padding: 0.65rem 1.25rem; min-height: 44px; border-radius: 0.5rem; border: medium; background: rgb(6, 182, 212); color: rgb(255, 255, 255); font-weight: 600; cursor: pointer;"
+        type="button"
+      >
+        Back to dashboard
+      </button>
+    </section>
+  </main>
+</DocumentFragment>
+`;

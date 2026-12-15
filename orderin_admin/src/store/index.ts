@@ -1,7 +1,11 @@
 import { create } from 'zustand';
-import type { Restaurant, Transaction, Settlement, RestaurantStatus, PaymentEntry, PaymentMethod, TransactionStatus, SettlementPeriod, SettlementStatus } from '../types';
-import { db } from '../config/firebase';
-import { collection, getDocs, query, limit as fbLimit, doc, setDoc, updateDoc, getDoc, onSnapshot } from 'firebase/firestore';
+import type { Restaurant, Transaction, Settlement, RestaurantStatus, PaymentEntry, PaymentMethod, TransactionStatus, SettlementPeriod, SettlementStatus, AccessRole, RestaurantAccessCredential } from '../types';
+import { db, app } from '../config/firebase';
+import { platformEarnings } from '../lib/platformEarnings';
+import { adminFirebaseAuthEnabled, listCredentials, setCredential, deleteCredential } from '../lib/adminAuth';
+import { selectOnlineTransactions } from './selectors';
+import { settlementMonthKey } from '../lib/monthKey';
+import { collection, getDocs, query, limit as fbLimit, doc, setDoc, updateDoc, getDoc, onSnapshot, deleteDoc } from 'firebase/firestore';
 import type { Unsubscribe } from 'firebase/firestore';
 
 // Firebase data interfaces
@@ -54,7 +58,12 @@ interface FirebaseOrderData {
   OnlinePayMethod?: string;
   subtotal?: string | number;
   taxes?: string | number;
+  platformFee?: string | number;
+  platformFeeTax?: string | number;
+  bill?: { platformFeeTax?: unknown };
+  restaurantAmount?: string | number;
   paymentStatus?: string;
+  status?: string;
   createdAt?: string | number;
   paidAt?: string | number;
   paymentTimestamp?: string | number;
@@ -92,6 +101,24 @@ interface FirebaseOrderData {
   [key: string]: unknown;
 }
 
+const ACCESS_ROLES: AccessRole[] = [
+  'mainLogin',
+  'managerLogin',
+  'cashierLogin',
+  'kitchenLogin',
+  'menuAccess',
+  'FinanceAccess',
+  'InventoryAccess',
+  'StaffAccess',
+];
+
+// mainLogin/managerLogin/cashierLogin/kitchenLogin are the Orderin-Only-POS
+// staff logins (see pos-system/src/lib/accessControl.js's ROLE_COLLECTIONS) —
+// each doc there is {username, password}, matched by username on login. The
+// other four roles gate the client-theme apps' staff dashboards with a bare
+// passcode, so they keep the passcodeHash-only shape below.
+const USERNAME_PASSWORD_ROLES: AccessRole[] = ['mainLogin', 'managerLogin', 'cashierLogin', 'kitchenLogin'];
+
 interface AppState {
   restaurants: Restaurant[];
   transactions: Transaction[];
@@ -100,6 +127,12 @@ interface AppState {
   searchQuery: string;
   showStaticRestaurantInfo: boolean;
   isLoadingTransactions: boolean;
+  // First load done (or failed): until then pages show "Loading…", not 0 or
+  // "No data available"; later refreshes keep the last good numbers.
+  hasLoadedRestaurants: boolean;
+  hasLoadedTransactions: boolean;
+  /** Per restaurant: its diner orders AND its POS orders have both loaded once. */
+  txReadyByRestaurant: Record<string, boolean>;
   defaultSettlementAmounts: Record<string, number>; // per-restaurant default amount due
   defaultSettlementStartDates: Record<string, number>; // when default amount was set (timestamp in ms)
   setDateRange: (from: Date, to: Date) => void;
@@ -113,7 +146,12 @@ interface AppState {
   setDefaultSettlementAmount: (restaurantId: string, amount: number) => void;
   getDefaultSettlementAmount: (restaurantId: string) => number;
   setSettlementAmountDue: (restaurantId: string, amount: number) => void;
-  addPaymentToSettlementById: (settlementId: string, amount: number) => void;
+  /** Adds a payment to one month (default: this month). Saved first; the screen changes only once it is saved. */
+  addPaymentToSettlementById: (settlementId: string, amount: number, monthKey?: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Settlements page: listen to every restaurant's settlement document. */
+  watchAllSettlements: () => void;
+  /** Restaurants whose settlement document has been read at least once. */
+  settlementsLoadedFor: Record<string, boolean>;
   ensureMonthlySettlement: (restaurantId: string) => void;
   setRestaurantStatus: (restaurantId: string, status: 'Active' | 'Inactive' | 'Suspended' | 'Off', source?: 'manual' | 'system', reason?: string | null) => void;
   createNextSettlementIfNeeded: (restaurantId: string) => void;
@@ -133,6 +171,15 @@ interface AppState {
     razorpayTaxAmount?: number;
     settlementStatus?: string;
   }) => Promise<void>;
+  loadRestaurantAccessCredentials: (restaurantId: string) => Promise<RestaurantAccessCredential[]>;
+  saveRestaurantAccessCredential: (payload: {
+    restaurantId: string;
+    role: AccessRole;
+    credentialId?: string;
+    username?: string;
+    secret: string;
+  }) => Promise<void>;
+  deleteRestaurantAccessCredential: (restaurantId: string, role: AccessRole, credentialId: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -230,7 +277,52 @@ const toOptionalIsoString = (value: unknown): string | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 };
 
-const getCurrentMonthKey = (): string => new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
+export { settlementMonthKey };
+const getCurrentMonthKey = (): string => settlementMonthKey();
+
+/**
+ * One manual payment on one settlement month: the new month record and the
+ * Firestore update for it. Never contains undefined (Firestore refuses it).
+ */
+export const buildSettlementPayment = (
+  settlement: Pick<Settlement, 'settlementId' | 'settlements' | 'currentOverpayment'>,
+  monthKey: string,
+  amount: number,
+  now: number = Date.now(),
+): { error: string } | { period: SettlementPeriod; currentOverpayment: number; update: Record<string, unknown>; paidInFull: boolean } => {
+  const month = settlement.settlements?.[monthKey];
+  if (!month) return { error: `There is no settlement for ${monthKey}.` };
+  if (!(amount > 0)) return { error: 'Enter an amount above ₹0.' };
+  const dueAmount = Number(month.totalAmountDue) || 0;
+  const currentPaid = Number(month.totalPaid) || 0;
+  if (dueAmount > 0 && currentPaid >= dueAmount) return { error: `${monthKey} is already paid in full.` };
+
+  const payment: PaymentEntry = { id: `pay_${settlement.settlementId}_${now}`, amount, date: now, timestamp: now, isAutoPayment: false };
+  const history = Array.from(new Map([...(month.paymentHistory || []), payment]
+    .filter((p) => p && p.amount && p.amount > 0)
+    .map((p) => [p.id, p])).values());
+  const totalPaid = currentPaid + amount;
+  const status: SettlementStatus = dueAmount > 0 && totalPaid >= dueAmount ? 'Paid' : 'Processing';
+  const overpaymentAmount = dueAmount > 0 && totalPaid > dueAmount ? totalPaid - dueAmount : 0;
+  const currentOverpayment = (settlement.currentOverpayment || 0) + overpaymentAmount;
+  const settledDate = status === 'Paid' ? (typeof month.settledDate === 'number' ? month.settledDate : now) : null;
+  const installments = (month.installments || 0) + 1;
+
+  const period: SettlementPeriod = { ...month, paymentHistory: history, totalPaid, status, installments, overpaymentAmount };
+  if (settledDate != null) period.settledDate = settledDate;
+  const key = `settlements.${monthKey}`;
+  const update: Record<string, unknown> = {
+    currentOverpayment,
+    [`${key}.paymentHistory`]: history,
+    [`${key}.totalPaid`]: totalPaid,
+    [`${key}.status`]: status,
+    [`${key}.overpaymentAmount`]: overpaymentAmount,
+    [`${key}.installments`]: installments,
+    lastUpdated: now,
+  };
+  if (settledDate != null) update[`${key}.settledDate`] = settledDate;
+  return { period, currentOverpayment, update, paidInFull: status === 'Paid' };
+};
 
 const getTimestampFromUnknown = (date: unknown, timestamp: unknown): number => {
   if (typeof timestamp === 'number') return timestamp;
@@ -348,6 +440,81 @@ const canSystemManageSettlementStatus = (restaurant?: Pick<Restaurant, 'statusMa
   return restaurant?.statusManagedBy !== 'manual';
 };
 
+/**
+ * A sale: paid, or an old counter order saved before orders had a payment
+ * status. An unpaid, cancelled or rejected server order is not a sale.
+ */
+const countsAsSaleOrder = (order: FirebaseOrderData, status: TransactionStatus): boolean => {
+  if (status === 'Paid') return true;
+  if (status === 'Failed' || status === 'Refunded') return false;
+  const orderStatus = String(order.status || '').toLowerCase();
+  if (['cancelled', 'canceled', 'rejected', 'declined'].includes(orderStatus)) return false;
+  return !order.paymentStatus && !order.razorpayStatus;
+};
+
+/** POS order (Restaurant/{rid}/orders) as the POS app saves it. */
+interface FirebasePosOrder {
+  id?: string;
+  source?: string;
+  placedBy?: string;
+  invoiceNo?: string;
+  /** The number printed on the till receipt, e.g. "ORD-1026". */
+  orderNo?: string;
+  cashierId?: string;
+  paymentStatus?: string;
+  status?: string;
+  total?: unknown;
+  subtotal?: unknown;
+  discount?: unknown;
+  platformFee?: unknown;
+  platformFeeTax?: unknown;
+  createdAt?: unknown;
+  customerPhone?: string;
+  payments?: Array<{ method?: string }>;
+}
+
+/** Till orders: source 'pos', or an older POS build's order (invoice + cashier, not placed by the server). */
+export const isPosOrder = (o: FirebasePosOrder): boolean =>
+  o.source === 'pos' || (!o.placedBy && Boolean(o.invoiceNo) && Boolean(o.cashierId));
+
+const POS_METHODS: Record<string, PaymentMethod> = { cash: 'Cash', card: 'Card', upi: 'UPI', wallet: 'Wallet' };
+
+export const buildTransactionsFromPosOrders = (
+  restaurant: Pick<Restaurant, 'id'>,
+  orderDocs: Array<{ id: string; data: () => FirebasePosOrder }>,
+): Transaction[] => orderDocs
+  .map((d) => ({ id: d.id, o: d.data() }))
+  .filter(({ o }) => isPosOrder(o))
+  .map(({ id, o }) => {
+    const total = toFiniteNumber(o.total) ?? 0;
+    const platformFee = toFiniteNumber(o.platformFee) ?? 0;
+    const method = POS_METHODS[String(o.payments?.[0]?.method || '').toLowerCase()] || 'Cash';
+    const paid = String(o.paymentStatus || '').toLowerCase() === 'paid';
+    const cancelled = ['cancelled', 'canceled', 'void', 'voided', 'refunded'].includes(String(o.status || '').toLowerCase());
+    return {
+      id: `${restaurant.id}_pos_${id}`,
+      // The receipt's order number (ORD-1026), so an admin can match a till
+      // receipt; the internal id (ord_...) only when an old order has none.
+      orderId: o.orderNo || o.id || id,
+      restaurantId: restaurant.id,
+      customerId: o.customerPhone || 'pos',
+      paymentMethod: method,
+      grossAmount: total,
+      restaurantReceivable: Math.max(0, total - platformFee),
+      platformFee,
+      razorpayFee: 0,
+      gst: toFiniteNumber(o.platformFeeTax) ?? 0,
+      // The restaurant takes the money at the till: the charge is owed, not earned.
+      netPlatformEarnings: 0,
+      platformFeeOwed: platformFee,
+      status: paid ? 'Paid' : 'Pending',
+      countsAsSale: paid && !cancelled,
+      source: 'pos' as const,
+      createdAt: toDateFromUnknown(o.createdAt ?? Date.now()),
+      referenceId: o.invoiceNo || id,
+    };
+  });
+
 const buildTransactionsFromCustomers = (
   restaurant: Restaurant,
   customerDocs: Array<{ id: string; data: () => FirebaseCustomerData }>
@@ -373,9 +540,14 @@ const buildTransactionsFromCustomers = (
         const normalizedStatus = normalizeTransactionStatus(orderData);
         const createdAtSource = orderData.paymentTimestamp || orderData.createdAt || orderData.paidAt || Date.now();
         const grossAmount = razorpayAmount ?? subtotal + taxes;
-        const razorpayFee = subtotal * (0.02 + 0.18 * 0.02);
-        const gst = 0.18 * (taxes - razorpayFee);
-        const earnings = taxes - gst;
+        // Orders from the billing engine store the split explicitly; older
+        // orders put the restaurant share in `subtotal` and OrderIn's cut in `taxes`.
+        const platformFee = toFiniteNumber(orderData.platformFee) ?? taxes;
+        const restaurantReceivable = toFiniteNumber(orderData.restaurantAmount) ?? subtotal;
+        // GST-inclusive platform charge, minus Razorpay on online payments (lib/platformEarnings).
+        const paidTotal = razorpayAmount ?? toFiniteNumber(orderData.total) ?? restaurantReceivable + platformFee;
+        const recordedFeeTax = toFiniteNumber(orderData.platformFeeTax) ?? toFiniteNumber(orderData.bill?.platformFeeTax);
+        const { razorpayFee, gst, earnings } = platformEarnings({ paymentMethod, paidTotal, platformFee, recordedFeeTax });
         const sourceOrderId = orderData.id || `order_${index}`;
 
         transactions.push({
@@ -386,12 +558,17 @@ const buildTransactionsFromCustomers = (
           paymentMethod,
           OnlinePayMethod: onlinePayMethod,
           grossAmount,
-          restaurantReceivable: subtotal,
-          platformFee: taxes,
+          restaurantReceivable,
+          platformFee,
           razorpayFee,
           gst,
-          netPlatformEarnings: earnings,
+          // Only online payments reach OrderIn (through Route). On cash and
+          // card the restaurant has the money: the charge is owed, not earned
+          // (TODO B4; settled on the Platform charges page).
+          netPlatformEarnings: paymentMethod === 'Online' ? earnings : 0,
+          platformFeeOwed: paymentMethod === 'Online' ? 0 : platformFee,
           status: normalizedStatus,
+          countsAsSale: countsAsSaleOrder(orderData, normalizedStatus),
           createdAt: toDateFromUnknown(createdAtSource),
           referenceId: sourceOrderId,
           paymentTimestamp: toOptionalIsoString(orderData.paymentTimestamp),
@@ -445,6 +622,7 @@ export const useAppStore = create<AppState>((set, get) => {
   // Keep snapshot listeners per restaurant to provide realtime updates and avoid duplicate listeners
   const snapshotListeners: Record<string, Unsubscribe> = {};
   const customerOrderListeners: Record<string, Unsubscribe> = {};
+  const posOrderListeners: Record<string, Unsubscribe> = {};
   let restaurantCollectionListener: Unsubscribe | null = null;
 
   const syncRestaurantStatusForCurrentSettlement = (
@@ -473,6 +651,9 @@ export const useAppStore = create<AppState>((set, get) => {
     try {
       const settRef = doc(db, 'Restaurant', restaurantId, 'Settlement', 'settlement');
       const unsub = onSnapshot(settRef, async (snap) => {
+        if (!get().settlementsLoadedFor[restaurantId]) {
+          set((st) => ({ settlementsLoadedFor: { ...st.settlementsLoadedFor, [restaurantId]: true } }));
+        }
         if (!snap.exists()) return;
         const data = snap.data() as FirebaseSettlementData;
         // reuse existing normalization logic by calling internal handler
@@ -555,10 +736,14 @@ export const useAppStore = create<AppState>((set, get) => {
   restaurants: [],
   transactions: [],
   settlements: [],
+  settlementsLoadedFor: {},
   selectedDateRange: null,
   searchQuery: '',
   showStaticRestaurantInfo: false,
   isLoadingTransactions: false,
+  hasLoadedRestaurants: false,
+  hasLoadedTransactions: false,
+  txReadyByRestaurant: {},
   defaultSettlementAmounts: {}, // empty initially, populated as user sets defaults
   defaultSettlementStartDates: {}, // tracks when default was set
 
@@ -586,7 +771,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const startDate = isFirstTime ? Date.now() : settlement.defaultSettlementStartDate; // Never change after first set
       
       // Get current month key in "Feb 2026" format
-      const currentMonthKey = new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
+      const currentMonthKey = settlementMonthKey();
       
       const now = Date.now();
 
@@ -744,9 +929,7 @@ export const useAppStore = create<AppState>((set, get) => {
     
     // Show ONLY transactions explicitly marked as 'online' payment method
     // This excludes Card, UPI, Cash, and other payment methods
-    let filtered = state.transactions.filter(t => 
-      ['online', 'Online'].includes(t.paymentMethod)
-    );
+    let filtered = selectOnlineTransactions(state.transactions);
 
     if (state.selectedDateRange) {
       filtered = filtered.filter(
@@ -776,136 +959,48 @@ export const useAppStore = create<AppState>((set, get) => {
     }));
   },
 
-  addPaymentToSettlementById: (settlementId: string, amount: number) => {
-    set((state) => {
-      // Find settlement by restaurantId (settlementId is actually restaurantId in this new model)
-      const settlementIndex = state.settlements.findIndex((s) => s.restaurantId === settlementId);
-      if (settlementIndex === -1) return { settlements: state.settlements };
+  addPaymentToSettlementById: async (settlementId: string, amount: number, monthKey?: string) => {
+    const settlement = get().settlements.find((x) => x.restaurantId === settlementId);
+    if (!settlement) return { ok: false as const, error: 'Settlement not loaded yet. Please try again.' };
+    const key = monthKey || getCurrentMonthKey();
+    const built = buildSettlementPayment(settlement, key, amount);
+    if ('error' in built) return { ok: false as const, error: built.error };
 
-      const settlement = state.settlements[settlementIndex];
-      
-      // Get current month key
-      const currentMonthKey = new Date().toLocaleString('default', { month: 'short', year: 'numeric' });
-      const currentMonthData = settlement.settlements?.[currentMonthKey];
-      
-      if (!currentMonthData) {
-        console.warn('[Store] addPaymentToSettlementById: no settlement for current month', { restaurantId: settlement.restaurantId, month: currentMonthKey });
-        return { settlements: state.settlements };
-      }
+    // Save first. The screen only shows the payment once Firestore has it,
+    // so a refused write can't leave a payment that vanishes on reload.
+    try {
+      const settRef = doc(db, 'Restaurant', settlement.restaurantId, 'Settlement', 'settlement');
+      await updateDoc(settRef, built.update);
+    } catch (err) {
+      console.error('Failed to save payment to Firebase:', err);
+      return { ok: false as const, error: 'The payment was not saved. Please check the connection and try again.' };
+    }
 
-      const dueAmount = currentMonthData.totalAmountDue ?? 0;
-      const currentPaid = currentMonthData.totalPaid ?? 0;
-
-      // If period already fully paid, reject additional payments
-      if (currentPaid >= dueAmount) {
-        console.warn('[Store] addPaymentToSettlementById: current period already fully paid, rejecting additional payment', { restaurantId: settlement.restaurantId, month: currentMonthKey, dueAmount, currentPaid });
-        return { settlements: state.settlements };
-      }
-
-      // Guard against zero/negative payments at store level
-      if (!amount || amount <= 0) {
-        console.warn('[Store] addPaymentToSettlementById: ignoring zero or negative payment', { restaurantId: settlement.restaurantId, amount });
-        return { settlements: state.settlements };
-      }
-
-      // Create new payment entry
-      const newPayment: PaymentEntry = {
-        id: `pay_${settlement.settlementId}_${Date.now()}`,
-        amount: amount,
-        date: Date.now(),
-        timestamp: Date.now(),
-        isAutoPayment: false,
-      };
-
-      // Ensure paymentHistory is an array
-      const currentPaymentHistory = currentMonthData.paymentHistory || [];
-
-      // Calculate new totals
-      const updatedPaymentHistory = [...currentPaymentHistory, newPayment].filter((p) => p.amount && p.amount > 0);
-      // Deduplicate payment history by id to avoid accidental duplicates
-      const dedupeById = (arr: PaymentEntry[]) => Array.from(new Map(arr.map((p) => [p.id, p])).values());
-      const dedupedPaymentHistory = dedupeById(updatedPaymentHistory);
-      const newTotalPaid = currentPaid + amount;
-      
-      // Status: Paid if totalPaid >= due, else Processing or Pending
-      const newStatus = newTotalPaid >= dueAmount ? 'Paid' : newTotalPaid > 0 ? 'Processing' : 'Pending';
-      
-      // Calculate overpayment if total paid exceeds amount due
-      const overpaymentAmount = newTotalPaid > dueAmount ? newTotalPaid - dueAmount : 0;
-      // Update global overpayment: add new overpayment to existing global overpayment
-      const newGlobalOverpayment = (settlement.currentOverpayment || 0) + overpaymentAmount;
-      
-      // Record settlementDate when period becomes fully paid
-      const settledDate = newStatus === 'Paid' && currentPaid < dueAmount ? Date.now() : currentMonthData.settledDate;
-
-      const updatedSettlement: Settlement = {
-        ...settlement,
-        currentOverpayment: newGlobalOverpayment, // Update global overpayment
-        settlements: {
-          ...settlement.settlements,
-          [currentMonthKey]: {
-            ...currentMonthData,
-            paymentHistory: dedupedPaymentHistory,
-            totalPaid: newTotalPaid,
-            status: newStatus,
-            installments: (currentMonthData.installments || 0) + 1,
-            settledDate: settledDate,
-            overpaymentAmount: overpaymentAmount, // Store overpayment for historical tracking in this month
-          },
-        },
+    set((state) => ({
+      settlements: state.settlements.map((x) => (x.restaurantId !== settlementId ? x : {
+        ...x,
+        currentOverpayment: built.currentOverpayment,
+        settlements: { ...x.settlements, [key]: built.period },
         lastUpdated: Date.now(),
-      };
+      })),
+    }));
 
-      console.log('[Store] addPaymentToSettlementById: payment processed', {
-        restaurantId: settlement.restaurantId,
-        month: currentMonthKey,
-        incomingAmount: amount,
-        previousPaid: currentPaid,
-        newTotalPaid,
-        dueAmount,
-        newStatus,
-        overpaymentAmount,
-        newGlobalOverpayment,
-      });
-
-      // Save to Firebase
-      (async () => {
-          try {
-          const settRef = doc(db, 'Restaurant', settlement.restaurantId, 'Settlement', 'settlement');
-          console.log('[Firebase] addPaymentToSettlementById: writing payment', { restaurantId: settlement.restaurantId, month: currentMonthKey, newPayment, path: settRef.path });
-          // Update the entire paymentHistory array to ensure all payments are preserved
-          await updateDoc(settRef, {
-            currentOverpayment: newGlobalOverpayment, // Update global overpayment
-            [`settlements.${currentMonthKey}.paymentHistory`]: dedupedPaymentHistory,
-            [`settlements.${currentMonthKey}.totalPaid`]: newTotalPaid,
-            [`settlements.${currentMonthKey}.status`]: newStatus,
-            [`settlements.${currentMonthKey}.overpaymentAmount`]: overpaymentAmount,
-            [`settlements.${currentMonthKey}.installments`]: (currentMonthData.installments || 0) + 1,
-            [`settlements.${currentMonthKey}.settledDate`]: settledDate,
-            lastUpdated: Date.now(),
-          });
-
-          console.log('[Firebase] addPaymentToSettlementById: write complete', { restaurantId: settlement.restaurantId, month: currentMonthKey, newTotalPaid });
-          if (newStatus === 'Paid') {
-            const restaurantRef = doc(db, 'Restaurant', settlement.restaurantId);
-            const restaurantSnap = await getDoc(restaurantRef);
-            const restaurantData = restaurantSnap.exists() ? restaurantSnap.data() as FirebaseRestaurantData : null;
-            if (
-              (restaurantData?.status === 'Inactive' || restaurantData?.status === 'Off') &&
-              canSystemManageSettlementStatus(restaurantData)
-            ) {
-              get().setRestaurantStatus(settlement.restaurantId, 'Active', 'system', 'settlement_paid');
-            }
-          }
-        } catch (err) {
-          console.error('Failed to save payment to Firebase:', err);
+    if (built.paidInFull) {
+      try {
+        const restaurantSnap = await getDoc(doc(db, 'Restaurant', settlement.restaurantId));
+        const restaurantData = restaurantSnap.exists() ? restaurantSnap.data() as FirebaseRestaurantData : null;
+        if ((restaurantData?.status === 'Inactive' || restaurantData?.status === 'Off') && canSystemManageSettlementStatus(restaurantData)) {
+          get().setRestaurantStatus(settlement.restaurantId, 'Active', 'system', 'settlement_paid');
         }
-      })();
+      } catch (err) {
+        console.error('[Store] addPaymentToSettlementById: restaurant status check failed', err);
+      }
+    }
+    return { ok: true as const };
+  },
 
-      return {
-        settlements: state.settlements.map((s, i) => (i === settlementIndex ? updatedSettlement : s)),
-      };
-    });
+  watchAllSettlements: () => {
+    get().restaurants.forEach((r) => ensureSnapshotFor(r.id));
   },
 
   ensureMonthlySettlement: (restaurantId: string) => {
@@ -1339,6 +1434,8 @@ export const useAppStore = create<AppState>((set, get) => {
     } catch (err) {
       console.error('❌ [Store] loadPrimaryRestaurants FAILED:', err);
       console.error('[Store] Error details:', { message: (err as Error)?.message, code: (err as Record<string, unknown>)?.code });
+    } finally {
+      set({ hasLoadedRestaurants: true });
     }
   },
 
@@ -1502,22 +1599,37 @@ export const useAppStore = create<AppState>((set, get) => {
       );
 
       if (restaurantsNeedingListeners.length === 0) {
-        set({ isLoadingTransactions: false });
+        // Called before the restaurant list is in: nothing is loaded yet, so
+        // don't claim it is (the Restaurants page flashed 0 orders / ₹0.00).
+        set({ isLoadingTransactions: false, hasLoadedTransactions: state.hasLoadedRestaurants });
         return;
       }
 
       set({ isLoadingTransactions: true });
 
-      let pendingInitialSnapshots = restaurantsNeedingListeners.length;
-      const markInitialSnapshotDone = () => {
-        pendingInitialSnapshots -= 1;
-        if (pendingInitialSnapshots <= 0) {
-          set({ isLoadingTransactions: false });
-        }
+      // A restaurant is ready once its diner orders and its POS orders have
+      // each arrived once (or failed); the whole load once every one is ready.
+      let pendingRestaurants = restaurantsNeedingListeners.length;
+      const makeReadyTracker = (rid: string, parts: number) => {
+        let left = parts;
+        return () => {
+          left -= 1;
+          if (left !== 0) return;
+          set((s) => ({ txReadyByRestaurant: { ...s.txReadyByRestaurant, [rid]: true } }));
+          pendingRestaurants -= 1;
+          if (pendingRestaurants <= 0) set({ isLoadingTransactions: false, hasLoadedTransactions: true });
+        };
       };
 
       for (const restaurant of restaurantsNeedingListeners) {
         let hasReceivedInitialSnapshot = false;
+        let hasReceivedInitialPosSnapshot = false;
+        const markInitialSnapshotDone = makeReadyTracker(restaurant.id, posOrderListeners[restaurant.id] ? 1 : 2);
+        const markInitialPosSnapshotDone = () => {
+          if (hasReceivedInitialPosSnapshot) return;
+          hasReceivedInitialPosSnapshot = true;
+          markInitialSnapshotDone();
+        };
 
         try {
           console.log('[Store] loadCustomerTransactions: listening to customers for restaurant', {
@@ -1539,7 +1651,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
               set((s) => ({
                 transactions: [
-                  ...s.transactions.filter((transaction) => transaction.restaurantId !== restaurant.id),
+                  ...s.transactions.filter((transaction) => transaction.restaurantId !== restaurant.id || transaction.source === 'pos'),
                   ...restaurantTransactions,
                 ],
               }));
@@ -1570,10 +1682,39 @@ export const useAppStore = create<AppState>((set, get) => {
             markInitialSnapshotDone();
           }
         }
+
+        // POS orders live only in Restaurant/{rid}/orders (no customer copy).
+        if (!posOrderListeners[restaurant.id]) {
+          try {
+            posOrderListeners[restaurant.id] = onSnapshot(
+              collection(db, 'Restaurant', restaurant.id, 'orders'),
+              (ordersSnap) => {
+                const posTransactions = buildTransactionsFromPosOrders(
+                  restaurant,
+                  ordersSnap.docs.map((d) => ({ id: d.id, data: () => d.data() as FirebasePosOrder })),
+                );
+                set((s) => ({
+                  transactions: [
+                    ...s.transactions.filter((t) => t.restaurantId !== restaurant.id || t.source !== 'pos'),
+                    ...posTransactions,
+                  ],
+                }));
+                markInitialPosSnapshotDone();
+              },
+              (err) => {
+                console.error('[Store] POS orders listener error', restaurant.id, err);
+                markInitialPosSnapshotDone();
+              },
+            );
+          } catch (e) {
+            console.error('[Store] failed to listen to POS orders', restaurant.id, e);
+            markInitialPosSnapshotDone();
+          }
+        }
       }
     } catch (err) {
       console.error('Failed to load customer transactions from Firebase', err);
-      set({ isLoadingTransactions: false });
+      set({ isLoadingTransactions: false, hasLoadedTransactions: true });
     }
   },
 
@@ -1630,6 +1771,78 @@ export const useAppStore = create<AppState>((set, get) => {
     });
   },
 
+  loadRestaurantAccessCredentials: async (restaurantId) => {
+    // Firebase sign-in mode: hashed on the server, never sent here.
+    if (adminFirebaseAuthEnabled()) return listCredentials(app, restaurantId, ACCESS_ROLES);
+    const credentials: RestaurantAccessCredential[] = [];
+
+    for (const role of ACCESS_ROLES) {
+      const roleCollection = collection(db, 'Restaurant', restaurantId, 'accessControl', 'roles', role);
+      const snapshot = await getDocs(roleCollection);
+
+      const isLoginRole = USERNAME_PASSWORD_ROLES.includes(role);
+      snapshot.docs.forEach((roleDoc) => {
+        const data = roleDoc.data() as Record<string, unknown>;
+        credentials.push({
+          id: roleDoc.id,
+          role,
+          username: isLoginRole ? String(data.username || roleDoc.id) : undefined,
+          secret: String(isLoginRole ? data.password || '' : data.passcodeHash || ''),
+          configured: isLoginRole ? Boolean(data.password) : Boolean(data.passcodeHash),
+        });
+      });
+    }
+
+    return credentials;
+  },
+
+  saveRestaurantAccessCredential: async ({ restaurantId, role, credentialId, username, secret }) => {
+    const trimmedSecret = secret.trim();
+    if (!trimmedSecret) {
+      throw new Error('A passcode or password is required.');
+    }
+    if (adminFirebaseAuthEnabled()) {
+      await setCredential(app, { restaurantId, role, credentialId, username: username?.trim(), secret: trimmedSecret });
+      return;
+    }
+
+    if (USERNAME_PASSWORD_ROLES.includes(role)) {
+      const trimmedUsername = (username || '').trim();
+      if (!trimmedUsername || trimmedUsername.includes('/')) {
+        throw new Error('A valid username is required.');
+      }
+
+      const documentId = credentialId || encodeURIComponent(trimmedUsername);
+      const credentialRef = doc(db, 'Restaurant', restaurantId, 'accessControl', 'roles', role, documentId);
+      await setDoc(credentialRef, {
+        username: trimmedUsername,
+        password: trimmedSecret,
+        updatedAt: Date.now(),
+      }, { merge: true });
+      return;
+    }
+
+    const credentialRef = doc(
+      db,
+      'Restaurant',
+      restaurantId,
+      'accessControl',
+      'roles',
+      role,
+      credentialId || 'passcode',
+    );
+    await setDoc(credentialRef, { passcodeHash: trimmedSecret, updatedAt: Date.now() }, { merge: true });
+  },
+
+  deleteRestaurantAccessCredential: async (restaurantId, role, credentialId) => {
+    if (adminFirebaseAuthEnabled()) {
+      await deleteCredential(app, restaurantId, credentialId);
+      return;
+    }
+    const credentialRef = doc(db, 'Restaurant', restaurantId, 'accessControl', 'roles', role, credentialId);
+    await deleteDoc(credentialRef);
+  },
+
   logout: () => {
     Object.values(snapshotListeners).forEach((unsubscribe) => unsubscribe());
     Object.keys(snapshotListeners).forEach((restaurantId) => {
@@ -1638,6 +1851,10 @@ export const useAppStore = create<AppState>((set, get) => {
     Object.values(customerOrderListeners).forEach((unsubscribe) => unsubscribe());
     Object.keys(customerOrderListeners).forEach((restaurantId) => {
       delete customerOrderListeners[restaurantId];
+    });
+    Object.values(posOrderListeners).forEach((unsubscribe) => unsubscribe());
+    Object.keys(posOrderListeners).forEach((restaurantId) => {
+      delete posOrderListeners[restaurantId];
     });
     if (restaurantCollectionListener) {
       restaurantCollectionListener();
@@ -1649,6 +1866,7 @@ export const useAppStore = create<AppState>((set, get) => {
       restaurants: [],
       transactions: [],
       settlements: [],
+      settlementsLoadedFor: {},
       selectedDateRange: null,
       searchQuery: '',
       showStaticRestaurantInfo: false,

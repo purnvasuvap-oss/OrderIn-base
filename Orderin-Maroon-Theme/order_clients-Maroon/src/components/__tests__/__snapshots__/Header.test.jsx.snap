@@ -1,0 +1,87 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Header > matches the snapshot 1`] = `
+<DocumentFragment>
+  <header
+    class="header header--no-nav"
+  >
+    <div
+      class="header-left"
+    >
+      <img
+        alt="OrderIn logo"
+        class="orderin-logo"
+        src="/images/OrderIn.png"
+      />
+    </div>
+    <div
+      class="header-center"
+    >
+      <span
+        class="header-eyebrow"
+      >
+        Restaurant console
+      </span>
+    </div>
+    <div
+      class="header-right"
+    >
+      <button
+        aria-label="Notifications"
+        class="icon-btn"
+        title="Notifications"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-bell"
+          fill="none"
+          height="20"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="20"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M10.268 21a2 2 0 0 0 3.464 0"
+          />
+          <path
+            d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+          />
+        </svg>
+      </button>
+      <button
+        aria-label="Log out"
+        class="icon-btn logout-btn"
+        title="Log out"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-log-out"
+          fill="none"
+          height="20"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="20"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="m16 17 5-5-5-5"
+          />
+          <path
+            d="M21 12H9"
+          />
+          <path
+            d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
+          />
+        </svg>
+      </button>
+    </div>
+  </header>
+</DocumentFragment>
+`;

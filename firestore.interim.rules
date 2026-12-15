@@ -1,0 +1,188 @@
+rules_version = '2';
+// INTERIM rules (status doc Fixes 6 and 7), for the time BEFORE the strict
+// firestore.rules can go live. The staff apps and POS that are live today
+// sign in anonymously, so the strict rules would lock them out. These keep
+// everything exactly as open as before, except:
+//   - serviceRequests: a diner cannot take over another diner's open
+//     request (Fix 6). Diners create them; the staff apps (signed in
+//     anonymously, or through staffSignIn) read them and mark them done.
+//   - orders/{id} placed by the server: no browser can change the money and
+//     payment fields, or forge a server-placed order (Fix 7). Only the
+//     Cloud Functions write these, and they bypass rules.
+//   - server-only data (FINAL_CHECK N1): payout accounts, payment and dues
+//     records, counters, sign-in limits, webhook events, deletion requests,
+//     cash counter codes, invoice counters and hashed credentials. Only the
+//     Cloud Functions (which bypass rules) and admins use these.
+//   - settings: only an admin may change the platform charge.
+//   - combos: public to read; only admins and Menu-unlocked staff write.
+//   - tableSessions, tableKeys (post-paid tabs): server writes only; staff
+//     and the tab's own diners read. settings/dining.postpaidAllowed: admins.
+// Still open until the strict rules (the live staff apps need them):
+// customers (incl. pastOrders), accessControl, users and the rest.
+// Replace with firestore.rules once staff sign-in works (AUTH_ROLLOUT.md).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function dinerPhone() { return signedIn() ? request.auth.token.get('phone_number', null) : null; }
+    function isAnyDiner() { return dinerPhone() != null; }
+    // Staff signed in through auth-functions staffSignIn (same as firestore.rules).
+    function isStaffOf(rid) {
+      return signedIn() && (
+        (request.auth.token.get('staff', false) == true && request.auth.token.get('rid', '') == rid)
+        || (request.auth.token.get('payrollAccess', false) == true && request.auth.token.get('restaurantId', '') == rid));
+    }
+    function canManage(rid) { return isAdmin() || isStaffOf(rid); }
+    // The live staff apps' anonymous sign-in: signed in, not a diner, and no
+    // staff claim (staff with a claim are checked against their restaurant).
+    function isAnonStaff() {
+      return signedIn() && !isAnyDiner()
+        && request.auth.token.get('staff', false) != true
+        && request.auth.token.get('payrollAccess', false) != true;
+    }
+    function serverMoneyFields() {
+      return ['placedBy', 'source', 'paymentStatus', 'paidAt', 'paidVia', 'paymentMethod', 'total', 'subtotal',
+        'taxes', 'bill', 'platformFee', 'platformFeeCollected', 'platformFeeMonth', 'restaurantAmount',
+        'razorpayOrderId', 'razorpayPaymentId', 'razorpayAmountMinor', 'razorpayAmount', 'needsRefund',
+        'duplicatePayment', 'duesDeducted', 'duesDeductedIds', 'restaurantTransfer', 'phone', 'invoice',
+        // Also read by the admin ledger and settlements (Fix 7).
+        'platformFeeTax', 'PaymentMethod', 'paymentTimestamp', 'razorpayStatus', 'razorpayMethod',
+        'razorpayCurrency', 'OnlinePayMethod', 'refundReason', 'platformFeeCollectedAt', 'paymentReceivedAt',
+        'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy',
+        'previousRazorpayOrders', 'mismatchedPayments', 'comboSavings',
+        // Post-paid table tabs (order-functions/src/tabs.js): server only.
+        'sessionId', 'round', 'payTiming', 'billId', 'settledBillId', 'voided', 'orderedByName', 'tabHold', 'walkout'];
+    }
+    // A round on a tab is billed from its saved lines (combos included), so
+    // its items are the server's too; voids go through cancelTabRound.
+    function lockedOrderFields(d) {
+      return d.get('sessionId', null) != null ? serverMoneyFields().concat(['items']) : serverMoneyFields();
+    }
+
+    // Everything outside Restaurant/ except server-only collections: open, as before.
+    function serverOnlyTop() {
+      return ['paymentsUsed', 'platformDues', 'platformSettlements', 'rateLimits', 'authAttempts',
+        'webhookEvents', 'dataDeletionRequests', 'razorpaySettlementQueue', 'restaurantAliases'];
+    }
+    match /{coll}/{rest=**} {
+      allow read, write: if coll != 'Restaurant' && !(coll in serverOnlyTop());
+    }
+    match /Restaurant/{rid} {
+      allow read, write: if true;
+    }
+    // Every Restaurant subcollection except the two below: open, as before.
+    match /Restaurant/{rid}/{coll}/{rest=**} {
+      allow read, write: if !(coll in ['serviceRequests', 'orders', 'settings', 'private', 'counterCodes',
+        'invoiceCounters', 'secureCredentials', 'razorpayPayments', 'combos', 'tableSessions', 'tableKeys']);
+    }
+
+    // A combo's shape, checked again on the server when it is ordered.
+    function validCombo(d) {
+      return d.discount is map
+        && d.discount.type in ['flat', 'percent']
+        && d.discount.value is number
+        && (d.discount.type == 'flat'
+          ? d.discount.value > 0
+          : d.discount.value >= 1 && d.discount.value <= 90)
+        && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= 10;
+    }
+    // Combos: public to read. The staff apps here sign in anonymously, so only
+    // an admin (or staff signed in through staffSignIn with the Menu passcode
+    // open) may write them.
+    match /Restaurant/{rid}/combos/{comboId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || (isStaffOf(rid)
+          && request.auth.token.get('sections', {}).get('menuAccess', 0) > request.time.toMillis() / 1000))
+        && validCombo(request.resource.data);
+      allow delete: if isAdmin() || (isStaffOf(rid)
+        && request.auth.token.get('sections', {}).get('menuAccess', 0) > request.time.toMillis() / 1000);
+    }
+
+    // Server-only (order-functions / auth-functions). The restaurant's signed-in
+    // staff and admins may read the counters; private/payments (Razorpay payout account) is set only
+    // through order-functions setRouteAccount.
+    match /Restaurant/{rid}/counterCodes/{orderId} {
+      allow read: if canManage(rid);
+      allow write: if false;
+    }
+    match /Restaurant/{rid}/invoiceCounters/{fy} {
+      allow read: if canManage(rid);
+      allow write: if false;
+    }
+    match /Restaurant/{rid}/private/{docId} {
+      allow read, write: if isAdmin() && docId != 'payments';
+      match /{rest=**} {
+        allow read, write: if isAdmin() && docId != 'payments';
+      }
+    }
+
+    // Post-paid table tabs: locked. Only the Cloud Functions write them; no
+    // public read. Staff signed in through staffSignIn (and admins) read
+    // them; a diner reads a tab they are a member of, and its bills.
+    function isTabMember(rid, sid) {
+      return isAnyDiner()
+        && dinerPhone() in get(/databases/$(database)/documents/Restaurant/$(rid)/tableSessions/$(sid)).data.get('members', []);
+    }
+    match /Restaurant/{rid}/tableSessions/{sid} {
+      allow read: if canManage(rid) || (isAnyDiner() && resource != null && dinerPhone() in resource.data.get('members', []));
+      allow write: if false;
+      match /bills/{billId} {
+        allow read: if canManage(rid) || isTabMember(rid, sid);
+        allow write: if false;
+      }
+      match /events/{eventId} {
+        allow read: if canManage(rid);
+        allow write: if false;
+      }
+    }
+    match /Restaurant/{rid}/tableKeys/{tableNo} {
+      allow read: if canManage(rid);
+      allow write: if false;
+    }
+
+    // Settings stay open as before, except the platform charge and allowing
+    // post-paid tables (admins only).
+    function adminOnlySettings(docId) {
+      return docId == 'dining' ? ['platformFee', 'postpaidAllowed'] : ['platformFee'];
+    }
+    match /Restaurant/{rid}/settings/{docId} {
+      allow read: if true;
+      allow create: if isAdmin() || !request.resource.data.keys().hasAny(adminOnlySettings(docId));
+      allow update: if isAdmin() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminOnlySettings(docId));
+      allow delete: if isAdmin();
+    }
+    match /Restaurant/{rid}/settings/{docId}/{sub}/{rest=**} {
+      allow read, write: if true;
+    }
+
+    match /Restaurant/{rid}/orders/{orderId} {
+      allow read: if true;
+      allow create: if isAdmin() || request.resource.data.get('placedBy', null) != 'server';
+      allow update: if isAdmin() || (resource.data.get('placedBy', null) == 'server'
+        ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(lockedOrderFields(resource.data))
+        : request.resource.data.get('placedBy', null) != 'server');
+      allow delete: if isAdmin() || resource.data.get('placedBy', null) != 'server';
+    }
+    // Subcollections under an order (not the order itself: ** also matches nothing).
+    match /Restaurant/{rid}/orders/{orderId}/{sub}/{rest=**} {
+      allow read, write: if true;
+    }
+
+    match /Restaurant/{rid}/serviceRequests/{id} {
+      allow read: if canManage(rid) || isAnonStaff()
+        || (isAnyDiner() && (resource == null || resource.data.get('phone', null) == dinerPhone()));
+      allow create: if canManage(rid) || (isAnyDiner()
+        && request.resource.data.status == 'open'
+        && request.resource.data.phone == dinerPhone());
+      // Anonymous staff may only mark a request done.
+      allow update: if canManage(rid) || (isAnonStaff()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt'])
+          && request.resource.data.status == 'done')
+        || (isAnyDiner()
+        && request.resource.data.status == 'open'
+        && request.resource.data.phone == dinerPhone()
+        && (resource.data.get('phone', null) == dinerPhone() || resource.data.get('status', '') != 'open'));
+      allow delete: if canManage(rid);
+    }
+  }
+}

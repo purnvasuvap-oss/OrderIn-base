@@ -1,0 +1,18 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "authAttempts", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "rateLimits", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "counterCodes", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "attendanceKioskCodes", "fieldPath": "deleteAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "attendanceKioskSessions", "fieldPath": "deleteAt", "ttl": true, "indexes": [] },
+    {
+      "collectionGroup": "tableSessions",
+      "fieldPath": "status",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    }
+  ]
+}

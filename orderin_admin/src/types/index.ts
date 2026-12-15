@@ -2,6 +2,23 @@ export type PaymentMethod = 'UPI' | 'Card' | 'Cash' | 'Net Banking' | 'Wallet' |
 export type TransactionStatus = 'Paid' | 'Failed' | 'Refunded' | 'Pending';
 export type RestaurantStatus = 'Active' | 'Inactive' | 'Suspended' | 'Off';
 export type SettlementStatus = 'Pending' | 'Paid' | 'Processing';
+export type AccessRole =
+  | 'mainLogin'
+  | 'managerLogin'
+  | 'cashierLogin'
+  | 'kitchenLogin'
+  | 'menuAccess'
+  | 'FinanceAccess'
+  | 'InventoryAccess'
+  | 'StaffAccess';
+
+export interface RestaurantAccessCredential {
+  id: string;
+  role: AccessRole;
+  username?: string;
+  secret: string;
+  configured: boolean;
+}
 
 export interface Restaurant {
   id: string;
@@ -37,6 +54,12 @@ export interface Transaction {
   razorpayFee: number;
   gst: number;
   netPlatformEarnings: number;
+  /** Cash/card: the platform charge the restaurant owes OrderIn (not received yet). */
+  platformFeeOwed?: number;
+  /** 'pos' for orders made on the OrderIn POS (Restaurant/{rid}/orders); diner orders leave it unset. */
+  source?: 'pos';
+  /** Counts as a sale (paid, or an old counter order with no payment status). See selectors.countsAsSale. */
+  countsAsSale?: boolean;
   status: TransactionStatus;
   createdAt: Date;
   referenceId: string;

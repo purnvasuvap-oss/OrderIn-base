@@ -1,0 +1,54 @@
+/* GENERATED from shared/staff/features/pages/StaffFeatures.css by scripts/sync-shared.js. Do not edit this copy. */
+
+/* Settings, Reports, "page not found" and the More tools cards on the
+   dashboard. Colours come from each app's src/theme/staffFeatures.css.
+   Source: shared/staff/features/pages/StaffFeatures.css. */
+.sf-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  color: var(--sf-ink, #132019);
+}
+.sf-page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.sf-page-head h1 { margin: 0; font-size: clamp(22px, 3vw, 30px); color: var(--sf-primary, #043927); }
+.sf-page-head p { margin: 4px 0 0; opacity: 0.8; }
+.sf-back {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(var(--sf-primary-rgb, 4, 57, 39), 0.25);
+  background: #fff; color: var(--sf-primary, #043927); cursor: pointer;
+}
+.sf-back:hover, .sf-back:focus-visible { background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.16); }
+.sf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.sf-card {
+  display: flex; flex-direction: column; gap: 6px; text-align: left;
+  padding: 18px; border-radius: 16px; background: #fff; color: inherit; font: inherit;
+  border: 1px solid rgba(var(--sf-primary-rgb, 4, 57, 39), 0.14);
+  box-shadow: 0 6px 18px rgba(var(--sf-ink-rgb, 19, 32, 25), 0.08);
+}
+button.sf-card { cursor: pointer; }
+button.sf-card:hover, button.sf-card:focus-visible { border-color: var(--sf-accent, #d4af37); transform: translateY(-1px); }
+.sf-card h2, .sf-card h3 { margin: 0; font-size: 17px; color: var(--sf-primary, #043927); display: flex; align-items: center; gap: 8px; }
+.sf-card p { margin: 0; font-size: 14px; line-height: 1.45; opacity: 0.85; }
+.sf-card .sf-go { margin-top: auto; padding-top: 6px; font-weight: 700; font-size: 13px; color: var(--sf-accent-strong, #bb9a30); }
+.sf-tag { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.18); color: var(--sf-primary, #043927); }
+.sf-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 14px 0 18px; }
+.sf-stat { padding: 16px; border-radius: 14px; background: var(--sf-primary, #043927); color: #fff; }
+.sf-stat span { display: block; font-size: 12px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.04em; }
+.sf-stat strong { display: block; margin-top: 4px; font-size: 24px; }
+.sf-tabs { display: inline-flex; gap: 6px; padding: 4px; border-radius: 12px; background: rgba(var(--sf-primary-rgb, 4, 57, 39), 0.08); }
+.sf-tabs button { border: 0; padding: 8px 14px; border-radius: 9px; background: transparent; font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
+.sf-tabs button[aria-pressed="true"] { background: var(--sf-primary, #043927); color: #fff; }
+.sf-list { list-style: none; margin: 0; padding: 0; }
+.sf-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(var(--sf-primary-rgb, 4, 57, 39), 0.1); font-size: 14px; }
+.sf-list li:last-child { border-bottom: 0; }
+.sf-muted { opacity: 0.75; font-size: 14px; }
+.sf-primary-btn { align-self: flex-start; border: 0; padding: 10px 16px; border-radius: 10px; background: var(--sf-primary, #043927); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.sf-primary-btn:hover, .sf-primary-btn:focus-visible { background: var(--sf-accent-strong, #bb9a30); }
+.sf-center { min-height: 60vh; display: flex; align-items: center; justify-content: center; }
+.sf-center .sf-card { max-width: 440px; width: 100%; }
+.sf-more { margin-top: 22px; }
+.sf-more h3.sf-more-title { margin: 0 0 10px; font-size: 16px; }
+@media (max-width: 480px) {
+  .sf-page { padding: 16px 12px 96px; }
+  .sf-stat strong { font-size: 20px; }
+}

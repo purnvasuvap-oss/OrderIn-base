@@ -1,15 +1,24 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useAppStore } from '../store';
+import { rupees } from '../lib/rupees';
+import { selectSales } from '../store/selectors';
 import { AppLayout } from '../layouts/AppLayout';
 import { DataTable } from '../components/DataTable';
 import { Badge } from '../components/Badge';
 import { useNavigate } from 'react-router-dom';
-import { Search, ChevronRight } from 'lucide-react';
+import { Search, ChevronRight, Plus } from 'lucide-react';
+import { AddRestaurantModal } from '../components/AddRestaurantModal';
 
 export const RestaurantsPage = () => {
   const navigate = useNavigate();
-  const { restaurants, searchQuery, getRestaurantTransactions, loadCustomerTransactions } = useAppStore();
+  const { restaurants, searchQuery, getRestaurantTransactions, loadCustomerTransactions, isLoadingTransactions, hasLoadedRestaurants, hasLoadedTransactions, txReadyByRestaurant } = useAppStore();
+  // Counts only once the first load is in (they used to flash 0 for seconds).
+  const txLoading = isLoadingTransactions || !hasLoadedTransactions;
+  // Hold the whole list on "Loading restaurants…" until every restaurant's
+  // order counts and revenue are in, so no row shows 0 orders / ₹0.00 first.
+  const listReady = hasLoadedRestaurants && restaurants.every((r) => txReadyByRestaurant[r.id]);
   const [localSearch, setLocalSearch] = useState('');
+  const [adding, setAdding] = useState(false);
 
   // Debug: Log restaurants
   useEffect(() => {
@@ -51,11 +60,6 @@ export const RestaurantsPage = () => {
     });
   }, [restaurants, searchQuery, localSearch]);
 
-  // Format value to max 4 decimals, removing trailing zeros
-  const formatValue = (value: number): string => {
-    return parseFloat(value.toFixed(4)).toString();
-  };
-
   const columns = [
     { 
       header: 'Code', 
@@ -89,11 +93,12 @@ export const RestaurantsPage = () => {
       header: 'Orders',
       accessor: 'id',
       render: (value: unknown) => {
+        if (txLoading) return 'Loading…';
         try {
           const restaurantId = value as string;
           const transactions = getRestaurantTransactions(restaurantId);
-          const onlineTransactions = transactions.filter(t => ['online', 'Online'].includes(t.paymentMethod));
-          return onlineTransactions.length.toLocaleString();
+          const sales = selectSales(transactions);
+          return sales.length.toLocaleString();
         } catch (e) {
           console.error('[RestaurantsPage] Orders render error:', e);
           return '0';
@@ -104,15 +109,16 @@ export const RestaurantsPage = () => {
       header: 'Volume',
       accessor: 'id',
       render: (value: unknown) => {
+        if (txLoading) return 'Loading…';
         try {
           const restaurantId = value as string;
           const transactions = getRestaurantTransactions(restaurantId);
-          const onlineTransactions = transactions.filter(t => ['online', 'Online'].includes(t.paymentMethod));
-          const totalRevenue = onlineTransactions.reduce((sum, t) => sum + t.grossAmount, 0);
-          return `₹${formatValue(totalRevenue)}`;
+          const sales = selectSales(transactions);
+          const totalRevenue = sales.reduce((sum, t) => sum + t.grossAmount, 0);
+          return `₹${rupees(totalRevenue)}`;
         } catch (e) {
           console.error('[RestaurantsPage] Volume render error:', e);
-          return '₹0';
+          return '₹0.00';
         }
       },
     },
@@ -120,15 +126,16 @@ export const RestaurantsPage = () => {
       header: 'Your Earnings',
       accessor: 'id',
       render: (value: unknown) => {
+        if (txLoading) return 'Loading…';
         try {
           const restaurantId = value as string;
           const transactions = getRestaurantTransactions(restaurantId);
-          const onlineTransactions = transactions.filter(t => ['online', 'Online'].includes(t.paymentMethod));
-          const platformEarnings = onlineTransactions.reduce((sum, t) => sum + t.netPlatformEarnings, 0);
-          return `₹${formatValue(platformEarnings)}`;
+          const sales = selectSales(transactions);
+          const platformEarnings = sales.reduce((sum, t) => sum + t.netPlatformEarnings, 0);
+          return `₹${rupees(platformEarnings)}`;
         } catch (e) {
           console.error('[RestaurantsPage] Earnings render error:', e);
-          return '₹0';
+          return '₹0.00';
         }
       },
     },
@@ -152,7 +159,20 @@ export const RestaurantsPage = () => {
         }}>
           <h1 style={{ fontSize: '2.25rem', fontWeight: '900' }}>Restaurants</h1>
           <p style={{ color: 'rgba(255, 255, 255, 0.9)', marginTop: '0.5rem', fontSize: '1.125rem' }}>Manage and monitor all partner restaurants</p>
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            style={{ marginTop: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.6rem 1rem', borderRadius: '0.75rem', border: '1px solid rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.15)', color: 'white', fontWeight: 700, cursor: 'pointer' }}
+          >
+            <Plus size={18} /> Add restaurant
+          </button>
         </div>
+        <AddRestaurantModal
+          isOpen={adding}
+          onClose={() => setAdding(false)}
+          existingIds={restaurants.map((r) => r.id)}
+          onCreated={(id) => navigate(`/restaurants/${id}`)}
+        />
 
         <div style={{ position: 'relative', animation: 'slideInUp 0.7s ease' }}>
           <Search size={20} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#a855f7' }} />
@@ -189,7 +209,8 @@ export const RestaurantsPage = () => {
         <div className="card" style={{ animation: 'slideInUp 0.8s ease' }}>
           <DataTable
             columns={columns}
-            data={filteredRestaurants as unknown as Record<string, unknown>[]}
+            data={(listReady ? filteredRestaurants : []) as unknown as Record<string, unknown>[]}
+            loadingMessage={listReady ? undefined : 'Loading restaurants…'}
             onRowClick={(row) => {
               const r = row as unknown as { code?: string; id?: string };
               const key = r.code || r.id;

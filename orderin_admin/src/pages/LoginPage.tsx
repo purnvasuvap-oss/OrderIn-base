@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import { app, auth } from '../config/firebase';
+import {
+  adminFirebaseAuthEnabled, adminSignIn, NotAdminError,
+  adminPasscodeOnServer, adminScreenLockEnabled, checkAdminPasscode, passcodeErrorMessage,
+} from '../lib/adminAuth';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -9,21 +14,74 @@ export const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  // 'passcode': signed in with Firebase, now the extra screen lock (TODO C7).
+  const [step, setStep] = useState<'credentials' | 'passcode'>('credentials');
 
-  const handleLogin = (e: React.FormEvent) => {
+  // Old mode: a build-time passcode (VITE_ADMIN_PASSCODE). With
+  // VITE_ADMIN_AUTH=firebase the panel signs in with a Firebase Auth account
+  // that has the admin claim instead (see lib/adminAuth.ts).
+  // The values come from .env.local (VITE_ADMIN_USERNAME / VITE_ADMIN_PASSCODE);
+  // the defaults below are the demo login for a fresh checkout.
+  const ADMIN_PASSCODE = (import.meta.env.VITE_ADMIN_PASSCODE as string) || '123456789';
+  const ADMIN_USERNAME = String((import.meta.env.VITE_ADMIN_USERNAME as string) || 'admin').trim().toLowerCase();
+  const firebaseMode = adminFirebaseAuthEnabled();
+
+  const enter = () => {
+    sessionStorage.setItem('orderin_admin_auth', 'true');
+    navigate('/dashboard', { replace: true });
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    
-    // Validate password
-    if (password !== '123456789') {
-      setError('Invalid password. Please enter the correct password.');
+
+    if (adminFirebaseAuthEnabled()) {
+      setIsLoading(true);
+      try {
+        if (step === 'passcode') {
+          if (await checkAdminPasscode(app, { passcode: password })) enter();
+          else setError('Wrong passcode. Please try again.');
+          return;
+        }
+        await adminSignIn(auth, email, password);
+        if (adminScreenLockEnabled()) {
+          setStep('passcode');
+          setPassword('');
+          return;
+        }
+        enter();
+      } catch (err) {
+        if (step === 'passcode') setError(passcodeErrorMessage(err));
+        else setError(err instanceof NotAdminError ? err.message : 'Invalid email or password.');
+      } finally {
+        setIsLoading(false);
+      }
       return;
     }
-    
+
+    // Passcode mode, checked by the server with a lockout (TODO C7).
+    if (adminPasscodeOnServer()) {
+      setIsLoading(true);
+      try {
+        if (await checkAdminPasscode(app, { username: email, passcode: password })) enter();
+        else setError('Invalid username or password. Please try again.');
+      } catch (err) {
+        setError(passcodeErrorMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    if (email.trim().toLowerCase() !== ADMIN_USERNAME || password !== ADMIN_PASSCODE) {
+      setError('Invalid username or password. Please try again.');
+      return;
+    }
+
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      navigate('/dashboard', { replace: true });
+      enter();
     }, 600);
   };
 
@@ -251,6 +309,7 @@ export const LoginPage = () => {
             animation: 'slideInUp 0.9s ease',
           }}>
             {/* Email Field */}
+            {step === 'credentials' && (
             <div style={{
               display: 'flex',
               flexDirection: 'column',
@@ -267,7 +326,7 @@ export const LoginPage = () => {
                 alignItems: 'center',
                 gap: '0.5rem',
               }}>
-                <Mail size={16} /> Email Address
+                <Mail size={16} /> {firebaseMode ? 'Email or username' : 'Username'}
               </label>
               <div style={{
                 position: 'relative',
@@ -295,10 +354,11 @@ export const LoginPage = () => {
                   flexShrink: 0,
                 }} />
                 <input
-                  type="email"
+                  type="text"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your user mail id"
+                  placeholder={firebaseMode ? 'Enter your email or username' : 'Enter your username'}
                   style={{
                     width: '100%',
                     paddingLeft: '3rem',
@@ -316,6 +376,7 @@ export const LoginPage = () => {
                 />
               </div>
             </div>
+            )}
 
             {/* Password Field */}
             <div style={{
@@ -334,7 +395,7 @@ export const LoginPage = () => {
                 alignItems: 'center',
                 gap: '0.5rem',
               }}>
-                <Lock size={16} /> Password
+                <Lock size={16} /> {step === 'passcode' ? 'Admin passcode' : 'Password'}
               </label>
               <div style={{
                 position: 'relative',
@@ -368,11 +429,11 @@ export const LoginPage = () => {
                     setPassword(e.target.value);
                     setError('');
                   }}
-                  placeholder="Enter your password"
+                  placeholder={step === 'passcode' ? 'Enter the admin passcode' : 'Enter your password'}
                   style={{
                     width: '100%',
                     paddingLeft: '3rem',
-                    paddingRight: '3rem',
+                    paddingRight: '3.5rem',
                     paddingTop: '0.75rem',
                     paddingBottom: '0.75rem',
                     fontSize: '1rem',
@@ -387,9 +448,12 @@ export const LoginPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   style={{
                     position: 'absolute',
-                    right: '1rem',
+                    right: '0.25rem',
+                    minWidth: '44px',
+                    minHeight: '44px',
                     background: 'transparent',
                     border: 'none',
                     color: '#a855f7',
@@ -398,7 +462,7 @@ export const LoginPage = () => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     transition: 'all 0.2s ease',
-                    padding: '0.5rem',
+                    padding: 0,
                   }}
                   onMouseEnter={(e) => {
                     (e.currentTarget as HTMLElement).style.color = '#ec4899';
@@ -464,90 +528,6 @@ export const LoginPage = () => {
             </button>
           </form>
 
-          {/* Divider */}
-          <div style={{
-            height: '1px',
-            background: 'linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.3), transparent)',
-          }}></div>
-
-          {/* Demo Credentials Section */}
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-            animation: 'slideInUp 1s ease',
-          }}>
-            <p style={{
-              textAlign: 'center',
-              fontSize: '0.8rem',
-              color: '#cbd5e1',
-              fontWeight: '600',
-              letterSpacing: '0.05em',
-            }}>
-              ✨ Demo Credentials - Use Any Values
-            </p>
-
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '0.75rem',
-            }}>
-              {/* Email Card */}
-              <div style={{
-                position: 'relative',
-                background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(6, 182, 212, 0.05) 100%)',
-                border: '1.5px solid rgba(6, 182, 212, 0.4)',
-                borderRadius: '12px',
-                padding: '1rem',
-                transition: 'all 0.3s ease',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.5rem',
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(6, 182, 212, 0.7)';
-                (e.currentTarget as HTMLElement).style.background = 'linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(6, 182, 212, 0.08) 100%)';
-                (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 20px rgba(6, 182, 212, 0.15)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(6, 182, 212, 0.4)';
-                (e.currentTarget as HTMLElement).style.background = 'linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(6, 182, 212, 0.05) 100%)';
-                (e.currentTarget as HTMLElement).style.boxShadow = 'none';
-              }}>
-                <p style={{ fontSize: '0.8rem', fontWeight: '700', color: '#06b6d4' }}>📧 Email</p>
-                <p style={{ fontSize: '0.85rem', color: '#cffafe', fontFamily: 'monospace', fontWeight: '500' }}>admin@orderin.com</p>
-              </div>
-
-              {/* Password Card */}
-              <div style={{
-                position: 'relative',
-                background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%)',
-                border: '1.5px solid rgba(168, 85, 247, 0.4)',
-                borderRadius: '12px',
-                padding: '1rem',
-                transition: 'all 0.3s ease',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.5rem',
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(168, 85, 247, 0.7)';
-                (e.currentTarget as HTMLElement).style.background = 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(168, 85, 247, 0.08) 100%)';
-                (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 20px rgba(168, 85, 247, 0.15)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(168, 85, 247, 0.4)';
-                (e.currentTarget as HTMLElement).style.background = 'linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%)';
-                (e.currentTarget as HTMLElement).style.boxShadow = 'none';
-              }}>
-                <p style={{ fontSize: '0.8rem', fontWeight: '700', color: '#a855f7' }}>🔐 Password</p>
-                <p style={{ fontSize: '0.85rem', color: '#e9d5ff', fontWeight: '500', fontFamily: 'monospace' }}>123456789</p>
-              </div>
-            </div>
-          </div>
-
           {/* Features Highlight */}
           <div style={{
             display: 'grid',
@@ -569,7 +549,7 @@ export const LoginPage = () => {
               }}>
                 💰
               </div>
-              <p style={{ fontSize: '0.7rem', color: '#cbd5e1', fontWeight: '500' }}>Payments</p>
+              <p style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '500' }}>Payments</p>
             </div>
 
             <div style={{
@@ -585,7 +565,7 @@ export const LoginPage = () => {
               }}>
                 📊
               </div>
-              <p style={{ fontSize: '0.7rem', color: '#cbd5e1', fontWeight: '500' }}>Analytics</p>
+              <p style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '500' }}>Analytics</p>
             </div>
 
             <div style={{
@@ -601,7 +581,7 @@ export const LoginPage = () => {
               }}>
                 🔒
               </div>
-              <p style={{ fontSize: '0.7rem', color: '#cbd5e1', fontWeight: '500' }}>Secure</p>
+              <p style={{ fontSize: '0.75rem', color: '#cbd5e1', fontWeight: '500' }}>Secure</p>
             </div>
           </div>
         </div>

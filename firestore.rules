@@ -1,0 +1,663 @@
+rules_version = '2';
+// ONE rules file for the whole Firebase project (orderin-7f8bc). Every app's
+// firestore.rules is a generated copy of this file (scripts/sync-shared.js),
+// so deploying from any app ships the same rules. Edit this file only.
+//
+// Who is who (Firebase Auth):
+//   admin  — OrderIn admin panel: custom claim admin == true
+//            (scripts/migrations/set-admin-claim.js).
+//   staff  — staff apps / POS after the server login (auth-functions
+//            staffSignIn): claims { staff: true, rid, role }. Green's payroll
+//            login (payrollSignIn) gives { payrollAccess: true, restaurantId }.
+//   diner  — customer apps after phone OTP: token.phone_number (E.164), which
+//            is also their customers/{phone} document ID.
+// Each restaurant's data is only reachable by its own staff and by admins.
+//
+// ⚠️ Deploy these LAST, after auth-functions is deployed and every app is
+// built with VITE_STAFF_AUTH=server / VITE_DINER_AUTH=otp /
+// VITE_ADMIN_AUTH=firebase. Older builds have no sign-in and will be locked
+// out. See AUTH_ROLLOUT.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    function isStaffOf(rid) {
+      return signedIn() && (
+        (request.auth.token.get('staff', false) == true && request.auth.token.get('rid', '') == rid)
+        || (request.auth.token.get('payrollAccess', false) == true && request.auth.token.get('restaurantId', '') == rid));
+    }
+
+    function canManage(rid) {
+      return isAdmin() || isStaffOf(rid);
+    }
+
+    function dinerPhone() {
+      return signedIn() ? request.auth.token.get('phone_number', null) : null;
+    }
+
+    function isDiner(phone) {
+      return dinerPhone() != null && dinerPhone() == phone;
+    }
+
+    // A section passcode unlocked within its 30 minutes (auth-functions unlockSection).
+    function sectionOpen(name) {
+      return signedIn() && request.auth.token.get('sections', {}).get(name, 0) > request.time.toMillis() / 1000;
+    }
+
+    function isAnyDiner() {
+      return dinerPhone() != null;
+    }
+
+    // Server-only paths: hashed credentials, old plain-text credentials
+    // (Green's PayrollAccess is still read there by the server).
+    function isServerOnly(coll) {
+      return coll in ['secureCredentials', 'accessControl', 'razorpayPayments'];
+    }
+
+    // Collections with their own rules below.
+    function hasOwnRules(coll) {
+      return coll in ['menu', 'promotions', 'settings', 'customers', 'orders',
+        'dailyOrderCounters', 'serviceRequests', 'private', 'counterCodes', 'invoiceCounters', 'combos',
+        'tableSessions', 'tableKeys'];
+    }
+
+    // A combo's shape, checked again on the server when it is ordered.
+    function validCombo(d) {
+      return d.discount is map
+        && d.discount.type in ['flat', 'percent']
+        && d.discount.value is number
+        && (d.discount.type == 'flat'
+          ? d.discount.value > 0
+          : d.discount.value >= 1 && d.discount.value <= 90)
+        && d.slots is list && d.slots.size() >= 1 && d.slots.size() <= 10;
+    }
+
+    // Green runs on orderin_restaurant_6 after the ID rename and on the
+    // misspelled orderin_restuarant_6 until then (live data today).
+    function isGreen(rid) {
+      return rid in ['orderin_restaurant_6', 'orderin_restuarant_6'];
+    }
+
+    function isLockedAttendance(rid, coll) {
+      return isGreen(rid)
+        && coll in ['attendance', 'attendanceConfig', 'attendanceKioskSessions', 'attendanceKioskCodes',
+          'staffDevices', 'staffFaces', 'attendanceRequests',
+          // Retired manager-scans-staff flow: locked shut.
+          'attendanceQrTokens', 'attendanceQrSessions'];
+    }
+
+    function isPrivatePayrollCollection(rid, coll) {
+      return isGreen(rid)
+        && coll in ['payrollRuns', 'payrollConfig', 'staffPayrollProfiles'];
+    }
+
+    // ------------------------------------------------------------ top level --
+    // Login rate-limit counters: written by auth-functions only.
+    match /authAttempts/{id} {
+      allow read, write: if false;
+    }
+
+    // Abuse-limit counters (phone sign-ins, orders): written by the functions only.
+    match /rateLimits/{id} {
+      allow read, write: if false;
+    }
+
+    // Each Razorpay payment pays one order only: written by order-functions.
+    match /paymentsUsed/{paymentId} {
+      allow read, write: if false;
+    }
+
+    // Platform charge the restaurant owes on cash/card/staff/POS orders, and
+    // its settlements (TODO B4). Written by order-functions only; admins read
+    // them through its callables (platformLedger, platformDuesStatement).
+    match /platformDues/{lineId} {
+      allow read, write: if false;
+    }
+    match /platformSettlements/{settlementId} {
+      allow read, write: if false;
+    }
+
+    // Diners' "Delete my data" requests (TODO F3): auth-functions only.
+    match /dataDeletionRequests/{id} {
+      allow read, write: if false;
+    }
+
+    // Razorpay webhook events handled (TODO F4): order-functions only.
+    match /webhookEvents/{id} {
+      allow read, write: if false;
+    }
+
+    // Old restaurant IDs after the rename (scripts/migrations/rename-restaurant-ids.js).
+    match /restaurantAliases/{rid} {
+      allow read, write: if false;
+    }
+
+    // Swiggy / Zomato outlet links: written by the aggregator function or admins.
+    match /aggregatorOutlets/{id} {
+      allow read: if isAdmin() || isStaffOf(resource.data.restaurantId);
+      allow write: if isAdmin();
+    }
+
+    // ----------------------------------------------------------- restaurant --
+    // The restaurant document is public: diners read the name, hours and
+    // status before signing in.
+    match /Restaurant/{rid} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if canManage(rid);
+    }
+
+    // Everything else a restaurant owns: its staff and admins only.
+    match /Restaurant/{rid}/{coll}/{rest=**} {
+      allow read, write: if canManage(rid)
+        && !isServerOnly(coll)
+        && !hasOwnRules(coll)
+        && !isLockedAttendance(rid, coll)
+        && !isPrivatePayrollCollection(rid, coll);
+    }
+
+    // Menu and offers: public to read.
+    // Adding or removing dishes needs the Menu section passcode (TODO D4):
+    // unlockSection gives a 30-minute `sections.menuAccess` claim. Edits
+    // (price, stock, availability) stay open to the restaurant's staff, as
+    // orders and offers update them from other pages. Green's payroll login
+    // is unchanged (payroll is out of scope).
+    match /Restaurant/{rid}/menu/{rest=**} {
+      allow read: if true;
+      allow update: if canManage(rid);
+      allow create, delete: if isAdmin()
+        || (isStaffOf(rid) && (sectionOpen('menuAccess') || request.auth.token.get('payrollAccess', false) == true));
+    }
+    // Combos (Maroon first): public to read; adding, changing or removing one
+    // needs the Menu section passcode, like adding a dish.
+    match /Restaurant/{rid}/combos/{comboId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || (isStaffOf(rid) && sectionOpen('menuAccess')))
+        && validCombo(request.resource.data);
+      allow delete: if isAdmin() || (isStaffOf(rid) && sectionOpen('menuAccess'));
+    }
+    match /Restaurant/{rid}/promotions/{rest=**} {
+      allow read: if true;
+      allow write: if canManage(rid);
+    }
+
+    // Charges and taxes are public (diners see them on the bill). Staff set
+    // their own charges; only an admin sets the OrderIn platform fee, and
+    // only an admin allows post-paid tables (settings/dining.postpaidAllowed).
+    function adminOnlySettings(docId) {
+      return docId == 'dining' ? ['platformFee', 'postpaidAllowed'] : ['platformFee'];
+    }
+    match /Restaurant/{rid}/settings/{docId} {
+      allow read: if true;
+      allow create: if isAdmin() || (isStaffOf(rid) && !request.resource.data.keys().hasAny(adminOnlySettings(docId)));
+      allow update: if isAdmin()
+        || (isStaffOf(rid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminOnlySettings(docId)));
+      allow delete: if isAdmin();
+    }
+
+    // Post-paid table tabs (order-functions/src/tabs.js). Only the server
+    // writes them. Staff read every tab; a diner reads a tab they are a
+    // member of, and its bills. The event log and the table QR keys are
+    // staff only.
+    function isTabMember(rid, sid) {
+      return isAnyDiner()
+        && dinerPhone() in get(/databases/$(database)/documents/Restaurant/$(rid)/tableSessions/$(sid)).data.get('members', []);
+    }
+    match /Restaurant/{rid}/tableSessions/{sid} {
+      allow read: if canManage(rid) || (isAnyDiner() && resource != null && dinerPhone() in resource.data.get('members', []));
+      allow write: if false;
+      match /bills/{billId} {
+        allow read: if canManage(rid) || isTabMember(rid, sid);
+        allow write: if false;
+      }
+      match /events/{eventId} {
+        allow read: if canManage(rid);
+        allow write: if false;
+      }
+    }
+    match /Restaurant/{rid}/tableKeys/{tableNo} {
+      allow read: if canManage(rid);
+      allow write: if false;
+    }
+
+    // Cash/Card counter codes: staff read them out to the diner. Only the
+    // server (order-functions) writes them; diners can never read them.
+    match /Restaurant/{rid}/counterCodes/{orderId} {
+      allow read: if canManage(rid);
+      allow write: if false;
+    }
+
+    // Tax invoice counters (TODO F1): one per financial year. Only the server
+    // takes numbers, in the transaction that marks an order paid, so there
+    // are no gaps. Staff may read them.
+    match /Restaurant/{rid}/invoiceCounters/{fy} {
+      allow read: if canManage(rid);
+      allow write: if false;
+    }
+
+    // Bank details and anything else only OrderIn admins may see.
+    // private/payments (the restaurant's Razorpay Route account) is
+    // server-only: set through order-functions setRouteAccount.
+    match /Restaurant/{rid}/private/{docId} {
+      allow read, write: if isAdmin() && docId != 'payments';
+      match /{rest=**} {
+        allow read, write: if isAdmin() && docId != 'payments';
+      }
+    }
+
+    // A diner's own record. Diners may change their profile only; past
+    // orders, totals and "paid" are written by the server (order-functions).
+    function dinerProfileKeys() {
+      return ['phone', 'names', 'loginHistory', 'likedItems', 'review', 'feedback', 'createdAt', 'updatedAt'];
+    }
+    match /Restaurant/{rid}/customers/{phone} {
+      allow read: if canManage(rid) || isDiner(phone);
+      allow delete: if canManage(rid);
+      allow create: if canManage(rid) || (isDiner(phone)
+        && request.resource.data.keys().hasOnly(dinerProfileKeys().concat(['pastOrders']))
+        && request.resource.data.get('pastOrders', []) == []);
+      allow update: if canManage(rid) || (isDiner(phone)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(dinerProfileKeys()));
+    }
+
+    // Orders as documents: the server's record of every order. Diners read
+    // their own; only the server, staff and admins write.
+    // On orders the server placed (placedBy 'server'), the money and payment
+    // fields are the server's: staff change them only through order-functions
+    // (markOrderPaid), so "paid" and the platform charge cannot be set from a
+    // browser (TODO B4). Staff still move the order along (status etc.).
+    // Orders staff write themselves (the POS) are theirs as before.
+    function serverMoneyFields() {
+      return ['placedBy', 'source', 'paymentStatus', 'paidAt', 'paidVia', 'paymentMethod', 'total', 'subtotal',
+        'taxes', 'bill', 'platformFee', 'platformFeeCollected', 'platformFeeMonth', 'restaurantAmount',
+        'razorpayOrderId', 'razorpayPaymentId', 'razorpayAmountMinor', 'razorpayAmount', 'needsRefund',
+        'duplicatePayment', 'duesDeducted', 'duesDeductedIds', 'restaurantTransfer', 'phone', 'invoice',
+        // Also read by the admin ledger and settlements (Fix 7).
+        'platformFeeTax', 'PaymentMethod', 'paymentTimestamp', 'razorpayStatus', 'razorpayMethod',
+        'razorpayCurrency', 'OnlinePayMethod', 'refundReason', 'platformFeeCollectedAt', 'paymentReceivedAt',
+        'refunds', 'refundedAmount', 'lastPaymentFailure', 'markedPaidBy',
+        'previousRazorpayOrders', 'mismatchedPayments', 'comboSavings',
+        // Post-paid table tabs (order-functions/src/tabs.js): server only.
+        'sessionId', 'round', 'payTiming', 'billId', 'settledBillId', 'voided', 'orderedByName', 'tabHold', 'walkout'];
+    }
+    // A round on a tab is billed from its saved lines (combos included), so
+    // its items are the server's too; voids go through cancelTabRound.
+    function lockedOrderFields(d) {
+      return d.get('sessionId', null) != null ? serverMoneyFields().concat(['items']) : serverMoneyFields();
+    }
+    match /Restaurant/{rid}/orders/{orderId} {
+      // A diner reads their own orders, and every round on a tab they are on.
+      allow read: if canManage(rid) || (resource != null && (isDiner(resource.data.get('phone', null))
+        || (resource.data.get('sessionId', null) is string && isTabMember(rid, resource.data.sessionId))));
+      allow create: if isAdmin() || (isStaffOf(rid) && request.resource.data.get('placedBy', null) != 'server');
+      allow update: if isAdmin() || (isStaffOf(rid) && (
+        resource.data.get('placedBy', null) == 'server'
+          ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(lockedOrderFields(resource.data))
+          : request.resource.data.get('placedBy', null) != 'server'));
+      allow delete: if isAdmin() || (isStaffOf(rid) && resource.data.get('placedBy', null) != 'server');
+    }
+
+    // Daily order-number counter: any signed-in diner may take the next number.
+    match /Restaurant/{rid}/dailyOrderCounters/{dateKey} {
+      allow read: if canManage(rid) || isAnyDiner();
+      allow create, update: if canManage(rid) || (isAnyDiner()
+        && request.resource.data.keys().hasOnly(['count', 'date', 'lastUpdated'])
+        && request.resource.data.count is int
+        && request.resource.data.count == (resource == null ? 0 : resource.data.get('count', 0)) + 1);
+      allow delete: if canManage(rid);
+    }
+
+    // Call waiter / ask for the bill: diners open requests, staff close them.
+    match /Restaurant/{rid}/serviceRequests/{id} {
+      // A diner reads only their own requests (TODO D6). A request that does
+      // not exist yet can be read too, so `set` on a new one works.
+      allow read: if canManage(rid)
+        || (isAnyDiner() && (resource == null || resource.data.get('phone', null) == dinerPhone()));
+      allow create: if canManage(rid) || (isAnyDiner()
+        && request.resource.data.status == 'open'
+        && request.resource.data.phone == dinerPhone());
+      // A diner may not take over another diner's open request (one per
+      // table and type); a closed one can be opened again by anyone at it.
+      allow update: if canManage(rid) || (isAnyDiner()
+        && request.resource.data.status == 'open'
+        && request.resource.data.phone == dinerPhone()
+        && (resource.data.get('phone', null) == dinerPhone() || resource.data.get('status', '') != 'open'));
+      allow delete: if canManage(rid);
+    }
+
+    // ===================== Green (orderin_restaurant_6) ======================
+    // Green's staff portal, attendance phones and payroll screens work
+    // without Firebase sign-in today (browser PIN sessions), so the workforce
+    // collections they use stay open exactly as before. Closing them needs
+    // those flows moved to a server sign-in first (payroll: owner's OK).
+    function isGreenWorkforce(rid, coll) {
+      return isGreen(rid)
+        && coll in ['staff', 'staffRoster', 'staffRosterMeta', 'timeOffRequests', 'shiftSwapRequests',
+          'staffAuditLog', 'staffNotifications', 'staffPinAttempts', 'shiftTemplates'];
+    }
+    match /Restaurant/{rid}/{coll}/{rest=**} {
+      allow read, write: if isGreenWorkforce(rid, coll);
+    }
+
+    // Kept exactly as they were in Green's own rules: payroll and attendance
+    // are not to be changed here. Their open payroll paths are intentional
+    // (see the note below) until payroll gets its own review.
+
+    // Browser-only PIN sessions cannot be verified by Firestore rules, so
+    // these paths are client-accessible. Do not store sensitive payroll data
+    // here if server-enforced staff/admin identity is required.
+    match /Restaurant/{rid}/payrollRuns/{runId} {
+      allow read, write: if isGreen(rid);
+
+      match /rows/{staffId} {
+        allow read, write: if isGreen(rid);
+      }
+    }
+
+    match /Restaurant/{rid}/payrollConfig/{docId} {
+      allow read, write: if isGreen(rid);
+    }
+
+    match /Restaurant/{rid}/staffPayrollProfiles/{staffId} {
+      allow read, write: if isGreen(rid);
+
+      match /runs/{runId} {
+        allow read, write: if isGreen(rid);
+      }
+
+      match /salaryHistory/{historyId} {
+        allow read, write: if isGreen(rid);
+      }
+    }
+
+    // ------------------------ Staff attendance (Green) ------------------------
+    // Flow: entrance display QR → staff scan on their registered phone →
+    // location + face check → attendance. Fallback: manager-approved manual
+    // attendance. There is no per-user Firebase Auth / Cloud Function yet, so
+    // these rules can't prove WHO wrote something; they keep the evidence
+    // consistent and tamper-evident:
+    //   * display codes: unlistable, immutable, short-lived (server time),
+    //     only while a display session is open;
+    //   * phones: registered as "pending", activated only by a manager stamp
+    //     that follows the approval chain, with the face written alongside;
+    //   * a "qr" punch must cite a live code + this staff member's active
+    //     phone, face scores at/above the configured bar and a distance inside
+    //     the radius, stamped at server time;
+    //   * a "manual" punch must be written in the same transaction that
+    //     approves a matching pending request (approver ≠ requester; manager
+    //     requests need an Admin);
+    //   * no deletes; time edits need a correction reason.
+
+    // Green's attendance rules, for either spelling of its ID (isGreen).
+    match /Restaurant/{greenRid} {
+      function greenDoc(coll, id) {
+        return /databases/$(database)/documents/Restaurant/$(greenRid)/$(coll)/$(id);
+      }
+
+      function staffIsActive(staffId) {
+        let p = greenDoc('staff', staffId);
+        return staffId is string && exists(p)
+          && !(get(p).data.get('status', 'active') in ['inactive', 'archived', 'paused', 'on-leave', 'terminated']);
+      }
+
+      function kioskIsLive(sessionId) {
+        let p = greenDoc('attendanceKioskSessions', sessionId);
+        return sessionId is string && exists(p)
+          && get(p).data.active == true
+          && get(p).data.expiresAt > request.time;
+      }
+
+      function settings() {
+        return get(greenDoc('attendanceConfig', 'settings')).data;
+      }
+
+      function isManagerRole(role) {
+        return role is string && role.lower() in ['admin', 'general manager'];
+      }
+
+      // decidedBy = { id, role } of the approving manager (client-claimed).
+      function approverAllowed(approver, subject) {
+        return approver is map
+          && isManagerRole(approver.get('role', null))
+          && approver.get('id', null) != subject.staffId
+          && (!isManagerRole(subject.get('staffRole', null)) || approver.role.lower() == 'admin');
+      }
+
+      // ------------------------------- settings --------------------------------
+      match /attendanceConfig/{docId} {
+        function validSettings(d) {
+          return d.keys().hasOnly(['lat', 'lng', 'radiusMeters', 'maxAccuracyMeters', 'faceMatchThreshold', 'updatedAt'])
+            && ((d.get('lat', null) == null && d.get('lng', null) == null)
+              || (d.lat is number && d.lng is number && math.abs(d.lat) <= 90 && math.abs(d.lng) <= 180))
+            && (!('radiusMeters' in d) || (d.radiusMeters is int && d.radiusMeters >= 20 && d.radiusMeters <= 5000))
+            && (!('maxAccuracyMeters' in d) || (d.maxAccuracyMeters is number && d.maxAccuracyMeters > 0 && d.maxAccuracyMeters <= 1000))
+            && (!('faceMatchThreshold' in d) || (d.faceMatchThreshold is number && d.faceMatchThreshold >= 0.4 && d.faceMatchThreshold <= 0.95))
+            && d.updatedAt == request.time;
+        }
+        allow read: if isGreen(greenRid) && (true);
+        allow create, update: if isGreen(greenRid) && (docId == 'settings' && validSettings(request.resource.data));
+        allow delete: if isGreen(greenRid) && (false);
+      }
+
+      // --------------------------- entrance display ----------------------------
+      match /attendanceKioskSessions/{sessionId} {
+        allow read: if isGreen(greenRid) && (true);
+        allow create: if isGreen(greenRid) && (request.resource.data.keys().hasOnly(['active', 'startedBy', 'createdAt', 'expiresAt', 'deleteAt'])
+          && request.resource.data.active == true
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.expiresAt is timestamp
+          && request.resource.data.expiresAt > request.time
+          && request.resource.data.expiresAt <= request.time + duration.value(961, 'm')
+          && request.resource.data.deleteAt is timestamp);
+        allow update: if isGreen(greenRid) && (resource.data.active == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'endedAt'])
+          && request.resource.data.active == false
+          && request.resource.data.endedAt == request.time);
+        allow delete: if isGreen(greenRid) && (false);
+      }
+
+      match /attendanceKioskCodes/{codeId} {
+        // get only: codes are fetched by the id in the scanned QR, never listed.
+        allow get: if isGreen(greenRid) && (true);
+        allow list: if isGreen(greenRid) && (false);
+        allow create: if isGreen(greenRid) && (request.resource.data.keys().hasOnly(['sessionId', 'nonce', 'createdAt', 'expiresAt', 'deleteAt'])
+          && kioskIsLive(request.resource.data.sessionId)
+          && request.resource.data.nonce is string
+          && request.resource.data.nonce.matches('^[0-9a-f]{32}$')
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.expiresAt is timestamp
+          && request.resource.data.expiresAt > request.time
+          && request.resource.data.expiresAt <= request.time + duration.value(150, 's')
+          && request.resource.data.deleteAt is timestamp);
+        allow update, delete: if isGreen(greenRid) && (false);
+      }
+
+      // ------------------------------ phones & faces ---------------------------
+      match /staffDevices/{deviceId} {
+        function validRequest(d) {
+          return d.keys().hasOnly(['staffId', 'staffName', 'staffRole', 'label', 'platform', 'publicKeyJwk', 'reason',
+              'faceEmbedding', 'faceThumbnail', 'faceScores', 'consentAt', 'status', 'requestedAt', 'decidedBy', 'decidedAt'])
+            && d.status == 'pending'
+            && staffIsActive(d.staffId)
+            && d.get('staffRole', null) == get(greenDoc('staff', d.staffId)).data.get('role', null)
+            && d.label is string && d.label.size() > 0 && d.label.size() <= 60
+            && d.publicKeyJwk is map
+            && d.faceEmbedding is list && d.faceEmbedding.size() >= 128 && d.faceEmbedding.size() <= 2048
+            && d.faceThumbnail is string && d.faceThumbnail.size() < 60000
+            && d.faceThumbnail.matches('^data:image/jpeg;base64,.*')
+            && d.consentAt == request.time
+            && d.requestedAt == request.time
+            && d.decidedBy == null && d.decidedAt == null;
+        }
+        allow read: if isGreen(greenRid) && (true);
+        allow create: if isGreen(greenRid) && (validRequest(request.resource.data));
+        allow update: if
+          // Re-request from a rejected/revoked phone, or redo a pending request.
+          (validRequest(request.resource.data)
+            && (resource.data.status in ['rejected', 'revoked']
+              || (resource.data.status == 'pending' && resource.data.staffId == request.resource.data.staffId)))
+          // Manager decision on a pending phone.
+          || (resource.data.status == 'pending'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
+            && request.resource.data.status in ['active', 'rejected']
+            && request.resource.data.decidedAt == request.time
+            && approverAllowed(request.resource.data.decidedBy, resource.data)
+            && (request.resource.data.status == 'rejected'
+              || getAfter(greenDoc('staffFaces', resource.data.staffId)).data.deviceId == deviceId))
+          // Removing a phone (also how an approval retires the previous one).
+          || (resource.data.status == 'active'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedAt', 'revokedBy'])
+            && request.resource.data.status == 'revoked'
+            && request.resource.data.revokedAt == request.time
+            && approverAllowed(request.resource.data.revokedBy, resource.data));
+        allow delete: if isGreen(greenRid) && (false);
+      }
+
+      match /staffFaces/{staffId} {
+        // Only written alongside the approval of a pending phone for this staff
+        // member, copying that phone's enrolled face.
+        function faceFromApproval(d) {
+          let dev = greenDoc('staffDevices', d.deviceId);
+          return d.keys().hasOnly(['staffId', 'deviceId', 'embedding', 'thumbnail', 'approvedBy', 'approvedAt'])
+            && d.staffId == staffId
+            && d.deviceId is string
+            && get(dev).data.status == 'pending'
+            && getAfter(dev).data.status == 'active'
+            && getAfter(dev).data.staffId == staffId
+            && d.embedding == get(dev).data.faceEmbedding
+            && d.thumbnail == get(dev).data.faceThumbnail
+            && d.approvedAt == request.time;
+        }
+        allow read: if isGreen(greenRid) && (true);
+        allow create, update: if isGreen(greenRid) && (faceFromApproval(request.resource.data));
+        allow delete: if isGreen(greenRid) && (false);
+      }
+
+      // --------------------------- manual attendance ---------------------------
+      match /attendanceRequests/{requestId} {
+        allow read: if isGreen(greenRid) && (true);
+        allow create: if isGreen(greenRid) && (request.resource.data.keys().hasOnly(['type', 'staffId', 'staffName', 'staffRole', 'dateKey', 'inAt', 'outAt',
+              'reason', 'status', 'createdAt', 'decidedBy', 'decidedAt', 'decisionNote'])
+          && request.resource.data.type == 'manual'
+          && request.resource.data.status == 'pending'
+          && staffIsActive(request.resource.data.staffId)
+          // The role on the request must be the staff record's real role, so a
+          // manager can't route their own request to another manager.
+          && request.resource.data.get('staffRole', null) == get(greenDoc('staff', request.resource.data.staffId)).data.get('role', null)
+          && request.resource.data.dateKey is string
+          && request.resource.data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && (request.resource.data.inAt == null || request.resource.data.inAt is timestamp)
+          && (request.resource.data.outAt == null || request.resource.data.outAt is timestamp)
+          && !(request.resource.data.inAt == null && request.resource.data.outAt == null)
+          && request.resource.data.reason is string
+          && request.resource.data.reason.size() >= 5 && request.resource.data.reason.size() <= 500
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.decidedBy == null);
+        allow update: if isGreen(greenRid) && (resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'decidedAt', 'decisionNote', 'attendanceId'])
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.decidedAt == request.time
+          && approverAllowed(request.resource.data.decidedBy, resource.data)
+          && (request.resource.data.status == 'rejected'
+            || (request.resource.data.attendanceId == resource.data.dateKey + '_' + resource.data.staffId
+              && (getAfter(greenDoc('attendance', request.resource.data.attendanceId)).data.get('clockInRequestId', null) == requestId
+                || getAfter(greenDoc('attendance', request.resource.data.attendanceId)).data.get('clockOutRequestId', null) == requestId))));
+        allow delete: if isGreen(greenRid) && (false);
+      }
+
+      // ------------------------------- attendance ------------------------------
+      match /attendance/{recordId} {
+        function validAttendance(d) {
+          return d.staffId is string && d.dateKey is string
+            && recordId == d.dateKey + '_' + d.staffId
+            && d.get('clockInMethod', null) in [null, 'qr', 'manual', 'pin']
+            && d.get('clockOutMethod', null) in [null, 'qr', 'manual', 'manager', 'pin'];
+        }
+
+        function stampKeys(side) {
+          return ['clock' + side + 'Method', 'clock' + side + 'Geo', 'clock' + side + 'DeviceId',
+            'clock' + side + 'KioskCode', 'clock' + side + 'DeviceSig', 'clock' + side + 'Face',
+            'clock' + side + 'Selfie', 'clock' + side + 'VerifiedBy', 'clock' + side + 'RequestId',
+            'clock' + side + 'TokenId'];
+        }
+
+        // Entrance-QR evidence: live display code, this staff member's active
+        // phone, face scores at/above the bar, distance inside the radius.
+        function qrEvidenceOk(d, side) {
+          let codeId = d.get('clock' + side + 'KioskCode', null);
+          let deviceId = d.get('clock' + side + 'DeviceId', null);
+          let face = d.get('clock' + side + 'Face', null);
+          let geo = d.get('clock' + side + 'Geo', null);
+          let selfie = d.get('clock' + side + 'Selfie', null);
+          let cfg = settings();
+          return codeId is string && deviceId is string
+            && get(greenDoc('attendanceKioskCodes', codeId)).data.expiresAt > request.time
+            && kioskIsLive(get(greenDoc('attendanceKioskCodes', codeId)).data.sessionId)
+            && get(greenDoc('staffDevices', deviceId)).data.status == 'active'
+            && get(greenDoc('staffDevices', deviceId)).data.staffId == d.staffId
+            && d.get('clock' + side + 'DeviceSig', null) is string
+            && face is map && face.similarity is number
+            && face.similarity >= cfg.get('faceMatchThreshold', 0.6)
+            && (face.get('real', null) == null || face.real >= 0.5)
+            && (face.get('live', null) == null || face.live >= 0.5)
+            && geo is map && geo.lat is number && geo.lng is number
+            && geo.distanceM is number && geo.distanceM <= cfg.get('radiusMeters', 100)
+            && (selfie == null || (selfie is string && selfie.size() < 40000));
+        }
+
+        // Manual evidence: approved in this same write, for this staff/day,
+        // with the request's own times.
+        function manualEvidenceOk(d, side) {
+          let reqId = d.get('clock' + side + 'RequestId', null);
+          let p = greenDoc('attendanceRequests', reqId);
+          return reqId is string
+            && get(p).data.status == 'pending'
+            && getAfter(p).data.status == 'approved'
+            && get(p).data.staffId == d.staffId
+            && get(p).data.dateKey == d.dateKey
+            && d.get('clock' + side + 'At', null) == get(p).data.get(side == 'In' ? 'inAt' : 'outAt', null);
+        }
+
+        // A newly written clock-in/out stamp must be backed by its evidence.
+        function stampOk(d, side) {
+          let m = d.get('clock' + side + 'Method', null);
+          let at = d.get('clock' + side + 'At', null);
+          return m == null
+            || (m == 'qr' && at == request.time && qrEvidenceOk(d, side))
+            || (m == 'manual' && manualEvidenceOk(d, side))
+            || (m == 'manager' && side == 'Out' && at == request.time);
+        }
+
+        function updateOk(d, changed) {
+          let inStamp = changed.hasAny(stampKeys('In'));
+          let outStamp = changed.hasAny(stampKeys('Out'));
+          let isCorrection = d.get('correctedAt', null) == request.time
+            && d.get('correctionReason', '') is string
+            && d.get('correctionReason', '').size() > 0;
+          return (!inStamp || (d.get('clockInMethod', null) != null && stampOk(d, 'In')))
+            && (!outStamp || stampOk(d, 'Out'))
+            && (!changed.hasAny(['clockInAt']) || inStamp || isCorrection)
+            && (!changed.hasAny(['clockOutAt']) || inStamp || outStamp || isCorrection);
+        }
+
+        allow read: if isGreen(greenRid) && (true);
+        allow delete: if isGreen(greenRid) && (false);
+        allow create: if isGreen(greenRid) && (validAttendance(request.resource.data)
+          && request.resource.data.get('clockInMethod', null) != null
+          && stampOk(request.resource.data, 'In')
+          && stampOk(request.resource.data, 'Out'));
+        allow update: if isGreen(greenRid) && (validAttendance(request.resource.data)
+          && request.resource.data.staffId == resource.data.staffId
+          && request.resource.data.dateKey == resource.data.dateKey
+          && updateOk(request.resource.data, request.resource.data.diff(resource.data).affectedKeys()));
+      }
+    }
+  }
+}

@@ -6,9 +6,11 @@ interface DataTableProps {
   }>;
   data: Record<string, unknown>[];
   onRowClick?: (row: Record<string, unknown>) => void;
+  /** While set, an empty table says this instead of "No data available". */
+  loadingMessage?: string;
 }
 
-export const DataTable = ({ columns, data, onRowClick }: DataTableProps) => {
+export const DataTable = ({ columns, data, onRowClick, loadingMessage }: DataTableProps) => {
   return (
     <div style={{
       overflowX: 'auto',
@@ -57,8 +59,14 @@ export const DataTable = ({ columns, data, onRowClick }: DataTableProps) => {
                 fontWeight: '500',
               }}>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{ fontSize: '2rem', opacity: 0.2 }}>📭</div>
-                  No data available
+                  {loadingMessage ? (
+                    <span role="status">{loadingMessage}</span>
+                  ) : (
+                    <>
+                      <div style={{ fontSize: '2rem', opacity: 0.2 }}>📭</div>
+                      No data available
+                    </>
+                  )}
                 </div>
               </td>
             </tr>

@@ -1,0 +1,527 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SettingsPage > matches the snapshot 1`] = `
+<DocumentFragment>
+  <div
+    data-testid="app-layout"
+  >
+    <div
+      style="display: flex; flex-direction: column; gap: 2rem; max-width: 1000px;"
+    >
+      <div
+        style="background: linear-gradient(135deg, rgb(168, 85, 247) 0%, rgb(236, 72, 153) 50%, rgb(249, 115, 22) 100%); border-radius: 1.5rem; padding: 2rem; color: white; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); animation: slideInUp 0.6s ease;"
+      >
+        <h1
+          style="font-size: 2.25rem; font-weight: 900;"
+        >
+          Settings
+        </h1>
+        <p
+          style="color: rgba(255, 255, 255, 0.9); margin-top: 0.5rem; font-size: 1.125rem;"
+        >
+          Platform charges, support contact, settlements and your account
+        </p>
+      </div>
+      <div
+        style="display: flex; flex-direction: column; gap: 2rem;"
+      >
+        <div
+          class="card"
+        >
+          <h2
+            style="font-size: 1.125rem; font-weight: 700; color: rgb(241, 245, 249); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-percent"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <line
+                x1="19"
+                x2="5"
+                y1="5"
+                y2="19"
+              />
+              <circle
+                cx="6.5"
+                cy="6.5"
+                r="2.5"
+              />
+              <circle
+                cx="17.5"
+                cy="17.5"
+                r="2.5"
+              />
+            </svg>
+            Platform charge and GST
+          </h2>
+          <p
+            style="color: rgb(148, 163, 184); font-size: 0.875rem; margin-bottom: 1rem;"
+          >
+            OrderIn's charge on each restaurant's orders, and the GST on that charge. Change one restaurant from its page, or set the same rate for all of them below.
+          </p>
+          <div
+            style="overflow-x: auto;"
+          >
+            <table
+              data-testid="platform-fees"
+              style="width: 100%; border-collapse: collapse;"
+            >
+              <thead>
+                <tr>
+                  <th
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  >
+                    Restaurant
+                  </th>
+                  <th
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  >
+                    Platform charge
+                  </th>
+                  <th
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  >
+                    GST on the charge
+                  </th>
+                  <th
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  >
+                    Staff & POS orders
+                  </th>
+                  <th
+                    aria-label="Edit"
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  />
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    Crimson Kitchen
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    5% of items
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    GST 18% added
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    Yes
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    <a
+                      data-discover="true"
+                      href="/restaurants/r1"
+                      style="color: rgb(56, 189, 248);"
+                    >
+                      Edit
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    Olive Cafe
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    5% of items
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    None
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    Yes
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    <a
+                      data-discover="true"
+                      href="/restaurants/r2"
+                      style="color: rgb(56, 189, 248);"
+                    >
+                      Edit
+                    </a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div
+            style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin-top: 1.25rem;"
+          >
+            <label
+              style="display: flex; flex-direction: column; font-size: 0.8rem; color: rgb(148, 163, 184);"
+            >
+              Platform charge %
+              <input
+                inputmode="decimal"
+                style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid rgba(148, 163, 184, 0.4); background: rgba(15, 23, 42, 0.8); color: rgb(226, 232, 240); width: 6rem;"
+                value="5"
+              />
+            </label>
+            <label
+              style="display: flex; flex-direction: column; font-size: 0.8rem; color: rgb(148, 163, 184);"
+            >
+              GST % on the charge (0 = none)
+              <input
+                inputmode="decimal"
+                style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid rgba(148, 163, 184, 0.4); background: rgba(15, 23, 42, 0.8); color: rgb(226, 232, 240); width: 6rem;"
+                value="18"
+              />
+            </label>
+            <label
+              style="display: flex; flex-direction: column; font-size: 0.8rem; color: rgb(148, 163, 184);"
+            >
+              The GST is
+              <select
+                style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid rgba(148, 163, 184, 0.4); background: rgba(15, 23, 42, 0.8); color: rgb(226, 232, 240);"
+              >
+                <option
+                  value="added"
+                >
+                  added on top
+                </option>
+                <option
+                  value="included"
+                >
+                  inside the charge
+                </option>
+              </select>
+            </label>
+            <button
+              class="btn-primary"
+              type="button"
+            >
+              Apply to all restaurants
+            </button>
+          </div>
+        </div>
+        <div
+          class="card"
+        >
+          <h2
+            style="font-size: 1.125rem; font-weight: 700; color: rgb(241, 245, 249); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-mail"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"
+              />
+              <rect
+                height="16"
+                rx="2"
+                width="20"
+                x="2"
+                y="4"
+              />
+            </svg>
+            Support contact
+          </h2>
+          <p
+            style="color: rgb(148, 163, 184); font-size: 0.875rem; margin-bottom: 1rem;"
+          >
+            Where restaurants reach OrderIn for help. Current: 
+            <a
+              data-testid="support-email"
+              href="mailto:purnvasu.vap@gmail.com"
+              style="color: rgb(56, 189, 248);"
+            >
+              purnvasu.vap@gmail.com
+            </a>
+          </p>
+          <div
+            style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end;"
+          >
+            <label
+              style="display: flex; flex-direction: column; font-size: 0.8rem; color: rgb(148, 163, 184); flex: 1 1 16rem;"
+            >
+              Support email
+              <input
+                style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid rgba(148, 163, 184, 0.4); background: rgba(15, 23, 42, 0.8); color: rgb(226, 232, 240);"
+                type="email"
+                value="purnvasu.vap@gmail.com"
+              />
+            </label>
+            <button
+              class="btn-primary"
+              disabled=""
+              type="button"
+            >
+              Save email
+            </button>
+          </div>
+        </div>
+        <div
+          class="card"
+        >
+          <h2
+            style="font-size: 1.125rem; font-weight: 700; color: rgb(241, 245, 249); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-banknote"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                height="12"
+                rx="2"
+                width="20"
+                x="2"
+                y="6"
+              />
+              <circle
+                cx="12"
+                cy="12"
+                r="2"
+              />
+              <path
+                d="M6 12h.01M18 12h.01"
+              />
+            </svg>
+            Settlement details
+          </h2>
+          <p
+            style="color: rgb(148, 163, 184); font-size: 0.875rem; margin-bottom: 1rem;"
+          >
+            The bank account each restaurant is paid into. Add or correct one from the restaurant's page; payouts are on the 
+            <a
+              data-discover="true"
+              href="/settlements"
+              style="color: rgb(56, 189, 248);"
+            >
+              Settlements
+            </a>
+             page.
+          </p>
+          <div
+            style="overflow-x: auto;"
+          >
+            <table
+              data-testid="settlement-details"
+              style="width: 100%; border-collapse: collapse;"
+            >
+              <thead>
+                <tr>
+                  <th
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  >
+                    Restaurant
+                  </th>
+                  <th
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  >
+                    Account
+                  </th>
+                  <th
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  >
+                    IFSC
+                  </th>
+                  <th
+                    style="text-align: left; padding: 0.5rem 0.75rem; color: rgb(148, 163, 184); font-weight: 600; font-size: 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2);"
+                  >
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    <a
+                      data-discover="true"
+                      href="/restaurants/r1"
+                      style="color: rgb(226, 232, 240);"
+                    >
+                      Crimson Kitchen
+                    </a>
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    •••• 9012
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    HDFC0001234
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(52, 211, 153); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    Ready
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    <a
+                      data-discover="true"
+                      href="/restaurants/r2"
+                      style="color: rgb(226, 232, 240);"
+                    >
+                      Olive Cafe
+                    </a>
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    —
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(226, 232, 240); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    —
+                  </td>
+                  <td
+                    style="padding: 0.6rem 0.75rem; color: rgb(251, 191, 36); font-size: 0.875rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1);"
+                  >
+                    Bank details missing
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div
+          class="card"
+          style="animation: slideInUp 0.7s ease;"
+        >
+          <h2
+            style="font-size: 1.125rem; font-weight: 700; color: rgb(241, 245, 249); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-user"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"
+              />
+              <circle
+                cx="12"
+                cy="7"
+                r="4"
+              />
+            </svg>
+            Account
+          </h2>
+          <div
+            style="font-size: 0.875rem; font-weight: 500; color: rgb(203, 213, 225); margin-bottom: 0.5rem;"
+          >
+            Signed in as
+          </div>
+          <div
+            data-testid="admin-email"
+            style="padding: 0.75rem 1rem; border: 1px solid rgba(6, 182, 212, 0.3); border-radius: 0.75rem; background: rgba(30, 27, 75, 0.5); color: rgb(241, 245, 249); font-size: 1rem; word-break: break-all;"
+          >
+            owner@example.com
+          </div>
+        </div>
+        <div
+          class="card"
+          style="animation: slideInUp 0.8s ease;"
+        >
+          <h2
+            style="font-size: 1.125rem; font-weight: 700; color: rgb(241, 245, 249); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-lock"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                height="11"
+                rx="2"
+                ry="2"
+                width="18"
+                x="3"
+                y="11"
+              />
+              <path
+                d="M7 11V7a5 5 0 0 1 10 0v4"
+              />
+            </svg>
+            Security
+          </h2>
+          <p
+            style="color: rgb(203, 213, 225); margin-bottom: 1rem;"
+          >
+            To change your password, we will email you a secure link.
+          </p>
+          <button
+            style="padding: 0.75rem 1.5rem; background: linear-gradient(135deg, rgb(6, 182, 212) 0%, rgb(168, 85, 247) 100%); color: white; border-radius: 0.75rem; border: medium; cursor: pointer; opacity: 1; font-weight: 600;"
+            type="button"
+          >
+            Change password
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</DocumentFragment>
+`;

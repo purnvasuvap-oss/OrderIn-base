@@ -1,6 +1,8 @@
-import { LayoutDashboard, Building2, FileText, DollarSign, CreditCard, Settings, LogOut, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, DollarSign, Settings, LogOut, ChevronRight, Percent, UserX } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
+import { auth } from '../config/firebase';
+import { adminFirebaseAuthEnabled, adminSignOut } from '../lib/adminAuth';
 
 export const Sidebar = () => {
   const location = useLocation();
@@ -12,7 +14,10 @@ export const Sidebar = () => {
     { icon: Building2, label: 'Restaurants', href: '/restaurants' },
     { icon: FileText, label: 'Ledger', href: '/ledger' },
     { icon: DollarSign, label: 'Settlements', href: '/settlements' },
-    { icon: CreditCard, label: 'Payment Hub', href: '/pay' },
+    { icon: Percent, label: 'Platform charges', href: '/platform-charges' },
+    { icon: UserX, label: 'Data requests', href: '/data-requests' },
+    // No Payment Hub entry: /pay is the customer's payment page and only
+    // works from a payment link.
     { icon: Settings, label: 'Settings', href: '/settings' },
   ];
 
@@ -72,6 +77,8 @@ export const Sidebar = () => {
       <div style={{ borderTop: '1px solid rgba(6, 182, 212, 0.1)', padding: '1rem', background: 'linear-gradient(180deg, transparent 0%, rgba(6, 182, 212, 0.05) 100%)' }}>
         <button 
           onClick={() => {
+            sessionStorage.removeItem('orderin_admin_auth');
+            if (adminFirebaseAuthEnabled()) void adminSignOut(auth);
             logout();
             navigate('/login', { replace: true });
           }}

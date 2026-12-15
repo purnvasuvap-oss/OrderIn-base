@@ -1,0 +1,131 @@
+# Builds and tests every app on Linux (case-sensitive, like the Firebase build
+# images). Runs on pull requests and on pushes to NEWG and main. It never
+# deploys anything and needs no secrets.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [NEWG, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: No secrets in tracked files
+        run: node scripts/check-secrets.js --all
+      - name: Import paths match file names exactly
+        run: node scripts/check-import-case.js
+      - name: Shared code copies are up to date
+        run: node scripts/sync-shared.js --check
+      - name: Billing engine tests
+        # Node 22 no longer takes a folder here; list the test files (TODO E3).
+        run: node --test shared/billing/*.test.mjs
+      - name: Spelling (words list in cspell.json)
+        run: npx --yes cspell@8 --no-progress
+
+  web-app:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - orderin_admin
+          - Orderin-Only-POS/pos-system
+          - Orderin-Black-Theme/order_client_11
+          - Orderin-Black-Theme/orderin_custmer_1
+          - Orderin-RED-Theme/order_clients
+          - Orderin-RED-Theme/orderin_custmer
+          - orderin-Client_Customer/order_clients-Olive_green-updated
+          - orderin-Client_Customer/orderin_custmer_1-Olive_green
+          - Orderin-Maroon-Theme/order_clients-Maroon
+          - Orderin-Maroon-Theme/orderin_custmer-Maroon
+          - Orderin-Dessert-Theme/order_clients-Dessert
+          - Orderin-Dessert-Theme/orderin_custmer-Dessert
+          - Orderin-Green-Theme/order_clients-Green
+          - Orderin-Green-Theme/orderin_custmer-Green
+          - Orderin-Stadium-Theme/order_clients-Stadium
+          - Orderin-Stadium-Theme/orderin_custmer-Stadium
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Dummy values, only so the production build's settings check
+      # (shared/build/productionEnvCheck.mjs) passes. They point at no real
+      # project, and nothing built here is deployed. The check itself is
+      # unchanged, so a real build without these settings still stops.
+      - run: npm run build
+        env:
+          VITE_ORDER_API: server
+          VITE_FIREBASE_API_KEY: ci-dummy
+          VITE_FIREBASE_AUTH_DOMAIN: demo-orderin.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: demo-orderin
+          VITE_FIREBASE_STORAGE_BUCKET: demo-orderin.appspot.com
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "0"
+          VITE_FIREBASE_APP_ID: ci-dummy
+          VITE_RESTAURANT_ID: ci-dummy
+      - run: npx vitest run
+
+  functions:
+    name: ${{ matrix.dir }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [whatsapp-functions, aggregator-functions, auth-functions, order-functions]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  # Firestore rules and the auth functions against the local emulator.
+  firestore-emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+        working-directory: auth-functions
+      - run: npm ci --no-audit --no-fund
+        working-directory: order-functions
+      - run: npm ci --no-audit --no-fund
+        working-directory: rules-tests
+      - run: npm ci --no-audit --no-fund
+        working-directory: scripts/migrations
+      - name: Rules, function and migration tests
+        run: >-
+          npx --yes firebase-tools@14 emulators:exec --only firestore --project demo-orderin
+          "cd rules-tests && npm test && cd ../auth-functions && npm test && cd ../order-functions && npm test && cd ../scripts/migrations && npm test"
