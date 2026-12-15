@@ -55,7 +55,7 @@
 
   .bill-modal .btn {
     padding: 6px 10px;
-    font-size: 11px;
+    font-size: 12px;
     min-height: 32px;
     min-width: 40px;
   }
@@ -75,7 +75,7 @@
 
   .bill-modal .btn {
     padding: 5px 8px;
-    font-size: 10px;
+    font-size: 12px;
     flex: 1;
   }
 }

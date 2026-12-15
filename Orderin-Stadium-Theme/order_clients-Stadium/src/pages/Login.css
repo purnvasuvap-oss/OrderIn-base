@@ -75,14 +75,14 @@ html, body, #root {
 }
 
 .by-text {
-  font-size: clamp(10px, 1.6vw, 14px);
+  font-size: clamp(12px, 1.6vw, 14px);
   opacity: 0.95;
   white-space: nowrap;
   color: #F5DFBB;
 }
 
 .company-name-text {
-  font-size: clamp(10px, 1.6vw, 14px);
+  font-size: clamp(12px, 1.6vw, 14px);
   font-weight: 500;
   margin: 0;
   word-break: break-word;
@@ -141,7 +141,7 @@ html, body, #root {
 }
 
 .tagline {
-  font-size: clamp(11px, 1.6vw, 16px);
+  font-size: clamp(12px, 1.6vw, 16px);
   line-height: 1.4;
   margin-top: clamp(8px, 1vw, 14px);
   color: #F5DFBB;
@@ -278,7 +278,7 @@ html, body, #root {
   position: fixed;
   bottom: clamp(40px, 5vw, 80px);
   right: clamp(20px, 3vw, 60px);
-  font-size: clamp(11px, 1.1vw, 13px);
+  font-size: clamp(12px, 1.1vw, 13px);
   color: #F5DFBB !important;
   text-align: right;
   line-height: 1.6;
@@ -459,7 +459,7 @@ html, body, #root {
   .tagline-below-contact {
     display: block;
     margin-top: 8px;
-    font-size: clamp(11px, 1.5vw, 14px);
+    font-size: clamp(12px, 1.5vw, 14px);
     line-height: 16px;
     color: #F5DFBB;
     text-align: center;
@@ -476,7 +476,7 @@ html, body, #root {
     margin: 0 !important;
     padding: clamp(10px, 1.5vw, 14px) clamp(14px, 2.5vw, 20px) !important;
     text-align: center;
-    font-size: clamp(10px, 1.5vw, 12px);
+    font-size: clamp(12px, 1.5vw, 12px);
     color: #F5DFBB;
     background-color: #261013;
     z-index: 100;
@@ -556,19 +556,19 @@ html, body, #root {
 
   .login-form input {
     padding: clamp(9px, 1.2vw, 12px);
-    font-size: clamp(11px, 1.3vw, 14px);
+    font-size: clamp(12px, 1.3vw, 14px);
   }
 
   .primary-cta {
     padding: clamp(8px, 1.2vw, 11px) 0;
-    font-size: clamp(11px, 1.3vw, 14px);
+    font-size: clamp(12px, 1.3vw, 14px);
     min-height: clamp(36px, 3.5vw, 40px);
   }
 
   .tagline-below-contact {
     display: block;
     margin-top: clamp(8px, 1.2vw, 10px);
-    font-size: clamp(10px, 1.2vw, 12px);
+    font-size: clamp(12px, 1.2vw, 12px);
     line-height: 1.3;
     color: #F5DFBB;
     text-align: center;
@@ -584,7 +584,7 @@ html, body, #root {
     margin: 0;
     padding: clamp(10px, 1.3vw, 14px) clamp(12px, 2vw, 20px);
     text-align: center;
-    font-size: clamp(9px, 1.2vw, 11px);
+    font-size: clamp(12px, 1.2vw, 11px);
     color: #F5DFBB;
     background-color: #261013;
     z-index: 100;
@@ -699,7 +699,7 @@ html, body, #root {
 
   .login-card .sub {
     margin-bottom: clamp(8px, 1.2vw, 10px);
-    font-size: clamp(11px, 1.8vw, 13px);
+    font-size: clamp(12px, 1.8vw, 13px);
   }
 
   .login-form input {
@@ -723,7 +723,7 @@ html, body, #root {
     margin: 0;
     padding: clamp(8px, 1.2vw, 10px) clamp(10px, 2vw, 14px);
     text-align: center;
-    font-size: clamp(9px, 1.5vw, 11px);
+    font-size: clamp(12px, 1.5vw, 11px);
     color: #F5DFBB;
     background-color: #261013;
     z-index: 100;
@@ -732,15 +732,15 @@ html, body, #root {
   }
 
   .by-text {
-    font-size: clamp(9px, 1.6vw, 11px);
+    font-size: clamp(12px, 1.6vw, 11px);
   }
 
   .company-name-text {
-    font-size: clamp(9px, 1.6vw, 11px);
+    font-size: clamp(12px, 1.6vw, 11px);
   }
 
   .tagline {
-    font-size: clamp(9px, 1.5vw, 10px);
+    font-size: clamp(12px, 1.5vw, 10px);
     line-height: 1.2;
     margin-top: clamp(2px, 0.4vw, 4px);
   }
@@ -802,7 +802,7 @@ html, body, #root {
   }
 
   .tagline {
-    font-size: clamp(10px, 2vw, 12px);
+    font-size: clamp(12px, 2vw, 12px);
     line-height: 1.3;
     margin-top: clamp(4px, 0.8vw, 8px);
   }
@@ -813,11 +813,11 @@ html, body, #root {
   }
 
   .by-text {
-    font-size: clamp(10px, 1.8vw, 12px);
+    font-size: clamp(12px, 1.8vw, 12px);
   }
 
   .company-name-text {
-    font-size: clamp(10px, 1.8vw, 12px);
+    font-size: clamp(12px, 1.8vw, 12px);
   }
 
   .login-right {
@@ -864,7 +864,7 @@ html, body, #root {
   }
 
   .login-card .sub {
-    font-size: clamp(11px, 2vw, 13px);
+    font-size: clamp(12px, 2vw, 13px);
     margin-bottom: clamp(10px, 1.5vw, 14px);
     color: rgba(245, 223, 187, 0.6);
   }
@@ -913,7 +913,7 @@ html, body, #root {
     margin: 0;
     padding: clamp(10px, 1.5vw, 12px) clamp(12px, 2vw, 16px);
     text-align: center;
-    font-size: clamp(9px, 1.6vw, 10px);
+    font-size: clamp(12px, 1.6vw, 10px);
     color: #F5DFBB;
     background-color: #261013;
     z-index: 100;
@@ -968,17 +968,17 @@ html, body, #root {
   }
 
   .tagline {
-    font-size: clamp(9px, 1.8vw, 11px);
+    font-size: clamp(12px, 1.8vw, 11px);
     line-height: 1.2;
     margin-top: clamp(2px, 0.5vw, 4px);
   }
 
   .by-text {
-    font-size: clamp(9px, 1.6vw, 11px);
+    font-size: clamp(12px, 1.6vw, 11px);
   }
 
   .company-name-text {
-    font-size: clamp(9px, 1.6vw, 11px);
+    font-size: clamp(12px, 1.6vw, 11px);
   }
 
   .login-header {
@@ -992,7 +992,7 @@ html, body, #root {
   }
 
   .welcome-text {
-    font-size: clamp(11px, 2vw, 13px);
+    font-size: clamp(12px, 2vw, 13px);
     margin-top: clamp(2px, 0.5vw, 4px);
   }
 
@@ -1008,7 +1008,7 @@ html, body, #root {
   }
 
   .login-card .sub {
-    font-size: clamp(10px, 1.8vw, 12px);
+    font-size: clamp(12px, 1.8vw, 12px);
     margin-bottom: clamp(8px, 1.2vw, 10px);
   }
 
@@ -1020,7 +1020,7 @@ html, body, #root {
 
   .primary-cta {
     min-height: clamp(36px, 8vw, 40px);
-    font-size: clamp(11px, 1.8vw, 12px);
+    font-size: clamp(12px, 1.8vw, 12px);
     padding: clamp(6px, 1vw, 8px) 0;
   }
 
@@ -1033,7 +1033,7 @@ html, body, #root {
     margin: 0;
     padding: clamp(8px, 1.5vw, 10px) clamp(12px, 2vw, 16px);
     text-align: center;
-    font-size: clamp(9px, 1.6vw, 10px);
+    font-size: clamp(12px, 1.6vw, 10px);
     color: #F5DFBB;
     background-color: #261013;
     z-index: 100;
@@ -1082,7 +1082,7 @@ html, body, #root {
   }
 
   .welcome-text {
-    font-size: clamp(10px, 1.8vw, 12px);
+    font-size: clamp(12px, 1.8vw, 12px);
     margin-top: clamp(2px, 0.4vw, 3px);
   }
 
@@ -1104,19 +1104,19 @@ html, body, #root {
   }
 
   .login-card .sub {
-    font-size: clamp(9px, 1.6vw, 11px);
+    font-size: clamp(12px, 1.6vw, 11px);
     margin-bottom: clamp(8px, 1.2vw, 10px);
   }
 
   .login-form input {
     padding: clamp(7px, 1vw, 9px);
     margin-bottom: clamp(7px, 1vw, 9px);
-    font-size: clamp(11px, 1.6vw, 12px);
+    font-size: clamp(12px, 1.6vw, 12px);
   }
 
   .primary-cta {
     min-height: clamp(34px, 7vw, 38px);
-    font-size: clamp(10px, 1.6vw, 12px);
+    font-size: clamp(12px, 1.6vw, 12px);
     padding: clamp(5px, 0.8vw, 7px) 0;
   }
 
@@ -1129,7 +1129,7 @@ html, body, #root {
     margin: 0;
     padding: clamp(6px, 1.2vw, 8px) clamp(10px, 1.5vw, 12px);
     text-align: center;
-    font-size: clamp(8px, 1.4vw, 9px);
+    font-size: clamp(12px, 1.4vw, 9px);
     color: #F5DFBB;
     background-color: #261013;
     z-index: 100;
@@ -1138,17 +1138,17 @@ html, body, #root {
   }
 
   .tagline {
-    font-size: clamp(8px, 1.5vw, 10px);
+    font-size: clamp(12px, 1.5vw, 10px);
     line-height: 1.2;
     margin-top: clamp(2px, 0.4vw, 3px);
   }
 
   .by-text {
-    font-size: clamp(8px, 1.4vw, 9px);
+    font-size: clamp(12px, 1.4vw, 9px);
   }
 
   .company-name-text {
-    font-size: clamp(8px, 1.4vw, 9px);
+    font-size: clamp(12px, 1.4vw, 9px);
     white-space: normal;
   }
 }
@@ -1279,14 +1279,14 @@ html, body, #root {
 }
 
 .sub-by-text {
-  font-size: clamp(10px, 1.6vw, 14px);
+  font-size: clamp(12px, 1.6vw, 14px);
   opacity: 0.95;
   white-space: nowrap;
   color: #F5DFBB;
 }
 
 .sub-company-name-text {
-  font-size: clamp(10px, 1.6vw, 14px);
+  font-size: clamp(12px, 1.6vw, 14px);
   font-weight: 500;
   margin: 0;
   word-break: break-word;
@@ -1334,7 +1334,7 @@ html, body, #root {
 }
 
 .sub-tagline {
-  font-size: clamp(10px, 1.2vw, 14px);
+  font-size: clamp(12px, 1.2vw, 14px);
   color: #F5DFBB;
   text-align: center;
   line-height: 1.4;
@@ -1388,7 +1388,7 @@ html, body, #root {
 }
 
 .sub-login-card .sub {
-  font-size: clamp(11px, 1.4vw, 14px);
+  font-size: clamp(12px, 1.4vw, 14px);
   margin-bottom: clamp(12px, 1.5vw, 16px);
   color: rgba(245, 223, 187, 0.6);
 }
@@ -1443,7 +1443,7 @@ html, body, #root {
   position: absolute;
   bottom: clamp(14px, 1.8vw, 24px);
   right: clamp(16px, 2vw, 36px);
-  font-size: clamp(11px, 1.1vw, 13px);
+  font-size: clamp(12px, 1.1vw, 13px);
   color: #F5DFBB;
   text-align: right;
   line-height: 1.5;
@@ -1521,7 +1521,7 @@ html, body, #root {
   .sub-tagline-below-contact {
     display: block !important;
     margin-top: 8px;
-    font-size: clamp(11px, 1.5vw, 14px);
+    font-size: clamp(12px, 1.5vw, 14px);
     line-height: 16px;
     color: #F5DFBB;
     text-align: center;
@@ -1538,7 +1538,7 @@ html, body, #root {
     margin: 0 !important;
     padding: clamp(10px, 1.5vw, 14px) clamp(14px, 2.5vw, 20px) !important;
     text-align: center;
-    font-size: clamp(10px, 1.5vw, 12px);
+    font-size: clamp(12px, 1.5vw, 12px);
     color: #F5DFBB;
     background-color: #261013;
     z-index: 100;
@@ -1566,10 +1566,10 @@ html, body, #root {
 }
 
 /* Access screens share the control-room construction */
-.login-brand-panel::before{content:"";position:absolute;inset:16px;border:1px solid rgba(216,177,122,.22);pointer-events:none}.login-logo-card{filter:drop-shadow(0 7px 9px rgba(0,0,0,.5))}.login-auth-panel{width:min(100%,520px);padding:clamp(14px,3vw,30px);border:1px solid rgba(216,177,122,.18);background:rgba(16,16,18,.28);box-shadow:0 20px 42px rgba(0,0,0,.22)}.sub-field-label{color:var(--gold);letter-spacing:.06em;text-transform:uppercase;font-size:11px}.login-status-pill{background:#222;border:1px solid rgba(216,177,122,.5);color:var(--gold)}
+.login-brand-panel::before{content:"";position:absolute;inset:16px;border:1px solid rgba(216,177,122,.22);pointer-events:none}.login-logo-card{filter:drop-shadow(0 7px 9px rgba(0,0,0,.5))}.login-auth-panel{width:min(100%,520px);padding:clamp(14px,3vw,30px);border:1px solid rgba(216,177,122,.18);background:rgba(16,16,18,.28);box-shadow:0 20px 42px rgba(0,0,0,.22)}.sub-field-label{color:var(--gold);letter-spacing:.06em;text-transform:uppercase;font-size:12px}.login-status-pill{background:#222;border:1px solid rgba(216,177,122,.5);color:var(--gold)}
 
 /* Main, Menu, Finance and Inventory access panels */
-.login-redesign{display:grid!important;grid-template-columns:minmax(280px,37%) 1fr;min-height:100dvh;background:transparent!important;overflow:hidden}.login-redesign .sub-login-left{width:auto!important;min-height:100dvh;margin:0!important;padding:clamp(28px,4vw,64px)!important;justify-content:space-between;border-radius:0}.login-redesign .sub-login-right{width:auto!important;min-height:100dvh;padding:clamp(26px,5vw,80px)!important;display:grid;place-items:center;overflow:visible}.login-auth-panel{position:relative;z-index:1;width:min(100%,500px);border-radius:9px}.sub-login-header{text-align:left;margin:0 0 20px}.login-eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)!important}.sub-restaurant-name{font-size:clamp(25px,3vw,40px)!important;letter-spacing:.055em;text-shadow:0 2px 4px #000}.sub-welcome-text{font-size:15px!important;margin:8px 0 0}.sub-login-card{width:100%!important;max-width:none!important;padding:clamp(22px,3vw,32px)!important;border-radius:8px}.login-card-heading{align-items:flex-start!important;gap:14px}.sub-login-card h3{font-size:clamp(18px,2vw,24px)!important}.sub-login-form{display:grid;gap:16px}.sub-field{margin:0!important}.sub-login-form input{height:49px!important;padding:0 14px!important;background:rgba(10,10,12,.8)!important;border-color:rgba(216,177,122,.42)!important}.sub-login-form input::placeholder{color:rgba(241,214,181,.45)}.sub-primary-cta{height:48px;border-radius:5px!important;letter-spacing:.06em;text-transform:uppercase}.sub-dashboard-back{height:43px;background:transparent!important;border:1px solid rgba(216,177,122,.5)!important;border-radius:5px!important;color:var(--ivory)!important}.login-support-card{position:static!important;width:auto!important;max-width:none!important;margin:19px 0 0!important;padding:13px 15px!important;text-align:left!important;border-left:2px solid var(--copper);background:rgba(0,0,0,.22);line-height:1.45}.login-support-card span{color:var(--gold);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.login-brand-caption>span{font-family:Cinzel,Georgia,serif;color:var(--gold);letter-spacing:.1em}.sub-red-blob{right:-8vw!important;bottom:-12vh!important;opacity:.13!important}
+.login-redesign{display:grid!important;grid-template-columns:minmax(280px,37%) 1fr;min-height:100dvh;background:transparent!important;overflow:hidden}.login-redesign .sub-login-left{width:auto!important;min-height:100dvh;margin:0!important;padding:clamp(28px,4vw,64px)!important;justify-content:space-between;border-radius:0}.login-redesign .sub-login-right{width:auto!important;min-height:100dvh;padding:clamp(26px,5vw,80px)!important;display:grid;place-items:center;overflow:visible}.login-auth-panel{position:relative;z-index:1;width:min(100%,500px);border-radius:9px}.sub-login-header{text-align:left;margin:0 0 20px}.login-eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)!important}.sub-restaurant-name{font-size:clamp(25px,3vw,40px)!important;letter-spacing:.055em;text-shadow:0 2px 4px #000}.sub-welcome-text{font-size:15px!important;margin:8px 0 0}.sub-login-card{width:100%!important;max-width:none!important;padding:clamp(22px,3vw,32px)!important;border-radius:8px}.login-card-heading{align-items:flex-start!important;gap:14px}.sub-login-card h3{font-size:clamp(18px,2vw,24px)!important}.sub-login-form{display:grid;gap:16px}.sub-field{margin:0!important}.sub-login-form input{height:49px!important;padding:0 14px!important;background:rgba(10,10,12,.8)!important;border-color:rgba(216,177,122,.42)!important}.sub-login-form input::placeholder{color:rgba(241,214,181,.45)}.sub-primary-cta{height:48px;border-radius:5px!important;letter-spacing:.06em;text-transform:uppercase}.sub-dashboard-back{height:43px;background:transparent!important;border:1px solid rgba(216,177,122,.5)!important;border-radius:5px!important;color:var(--ivory)!important}.login-support-card{position:static!important;width:auto!important;max-width:none!important;margin:19px 0 0!important;padding:13px 15px!important;text-align:left!important;border-left:2px solid var(--copper);background:rgba(0,0,0,.22);line-height:1.45}.login-support-card span{color:var(--gold);font-size:12px;letter-spacing:.1em;text-transform:uppercase}.login-brand-caption>span{font-family:Cinzel,Georgia,serif;color:var(--gold);letter-spacing:.1em}.sub-red-blob{right:-8vw!important;bottom:-12vh!important;opacity:.13!important}
 
 @media (max-width:900px){.login-redesign{display:flex!important;min-height:100dvh;overflow:visible}.login-redesign .sub-login-left{width:100%!important;min-height:0;max-height:none;padding:22px 20px!important;gap:12px}.login-redesign .sub-brand-section{gap:4px}.login-redesign .sub-orderin-logo{width:145px}.login-redesign .login-visual,.login-redesign .login-brand-caption{display:none}.login-redesign .sub-login-right{min-height:0;padding:32px 18px 24px!important;display:block}.login-auth-panel{margin:auto}.login-support-card{position:static!important;width:auto!important;text-align:left!important}.sub-red-blob{display:none!important}}
 @media (max-width:480px){.login-redesign .sub-login-left{padding:16px!important}.login-redesign .sub-login-right{padding:24px 14px!important}.login-auth-panel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}.sub-login-header{margin-bottom:15px}.sub-login-card{padding:20px!important}.login-card-heading{flex-direction:column}.login-status-pill{align-self:flex-start}.sub-login-form input{font-size:16px!important}.login-support-card{font-size:12px!important;padding:12px!important}}

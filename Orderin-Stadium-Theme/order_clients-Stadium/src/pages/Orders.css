@@ -82,9 +82,9 @@ body,html,#root{height:100%;margin:0}
 .orders-page .statc-top{display:flex;align-items:center;gap:9px}
 .orders-page .statc-ic{width:26px;height:26px;border-radius:8px;background:var(--maroon-tint);display:grid;place-items:center;color:var(--sc,var(--maroon));flex:none}
 .orders-page .statc-ic img{width:20px;height:20px;object-fit:contain}
-.orders-page .statc-lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:700}
+.orders-page .statc-lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:700}
 .orders-page .statc-n{font-family:var(--disp);font-size:30px;font-weight:700;line-height:1.05;margin-top:8px;color:var(--sc,var(--maroon));letter-spacing:-.02em}
-.orders-page .statc-cap{font-size:11px;color:var(--ink-3);margin-top:2px}
+.orders-page .statc-cap{font-size:12px;color:var(--ink-3);margin-top:2px}
 .orders-page .statc.on{background:var(--sc);border-color:var(--sc)}
 .orders-page .statc.on::before{background:rgba(0,0,0,.25)}
 .orders-page .statc.on .statc-lbl,.orders-page .statc.on .statc-n,.orders-page .statc.on .statc-cap{color:#1a0c0e}
@@ -121,7 +121,7 @@ body,html,#root{height:100%;margin:0}
 .orders-page .tbl-head,
 .orders-page .orow{display:grid;grid-template-columns:132px 1.2fr 2fr 154px 84px;gap:20px;align-items:start}
 .orders-page .tbl-head{padding:12px 22px;background:var(--op-surface-2);border-bottom:1.5px solid var(--maroon);position:sticky;top:0;z-index:5;align-items:center}
-.orders-page .tbl-head span{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--ink-3)}
+.orders-page .tbl-head span{font-size:12px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--ink-3)}
 .orders-page .tbl-head .th-time{text-align:right}
 .orders-page .scrollzone{max-height:calc(100vh - 356px);overflow-y:auto}
 .orders-page .orow{padding:15px 22px;border-bottom:1px solid var(--op-line);transition:background .1s}
@@ -132,7 +132,7 @@ body,html,#root{height:100%;margin:0}
 .orders-page .cell-label{display:none}
 
 .orders-page .oid{font-family:var(--mono);font-size:12px;color:var(--ink-2);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.orders-page .oid-tag{display:inline-block;font-family:"Inter",sans-serif;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--maroon);background:var(--maroon-tint);border-radius:5px;padding:1px 5px;margin-top:5px}
+.orders-page .oid-tag{display:inline-block;font-family:"Inter",sans-serif;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--maroon);background:var(--maroon-tint);border-radius:5px;padding:1px 5px;margin-top:5px}
 
 .orders-page .cust-name{font-weight:600;font-size:14.5px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 .orders-page .cust-meta{font-size:12px;color:var(--ink-3);margin-top:2px}
@@ -151,16 +151,16 @@ body,html,#root{height:100%;margin:0}
 .orders-page .oitems-li .nm{font-weight:600;color:var(--ink)}
 .orders-page .oitems-li .ins{color:var(--ink-3);font-style:italic}
 .orders-page .orders-panel.dense .oitems-detail{display:none!important}
-.orders-page .items-list-btn{margin-top:8px;padding:5px 11px;font-size:11px;font-weight:700;border:1px solid var(--op-line-2);background:var(--op-surface);color:var(--ink-2);border-radius:8px}
+.orders-page .items-list-btn{margin-top:8px;padding:5px 11px;font-size:12px;font-weight:700;border:1px solid var(--op-line-2);background:var(--op-surface);color:var(--ink-2);border-radius:8px}
 .orders-page .items-list-btn:hover{border-color:var(--maroon);color:var(--maroon);background:var(--maroon-tint)}
 
 .orders-page .pay-cost{font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:-.02em;color:var(--ink)}
-.orders-page .pbadge{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;margin-top:5px}
+.orders-page .pbadge{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;margin-top:5px}
 .orders-page .pbadge.paid{color:var(--op-paid);background:var(--op-paid-t)}
 .orders-page .pbadge.unpaid{color:var(--op-unpaid);background:var(--op-unpaid-t)}
 .orders-page .pay-meta{margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.orders-page .pay-chip{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--maroon);background:var(--maroon-tint);border-radius:6px;padding:2px 6px}
-.orders-page .pay-code{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.orders-page .pay-chip{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--maroon);background:var(--maroon-tint);border-radius:6px;padding:2px 6px}
+.orders-page .pay-code{font-family:var(--mono);font-size:12px;color:var(--ink-3)}
 
 /* status pill + accept/reject */
 .orders-page .pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;border-radius:20px;padding:6px 13px;white-space:nowrap;border:1px solid rgba(0,0,0,.15)}
@@ -206,24 +206,24 @@ body,html,#root{height:100%;margin:0}
 .orders-page .ocard{border:1px solid var(--op-line);border-radius:12px;padding:12px;background:var(--op-surface-2);transition:box-shadow .12s,transform .12s}
 .orders-page .ocard:hover{box-shadow:var(--op-shadow-lift);transform:translateY(-1px)}
 .orders-page .ocard-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.orders-page .ocard-id{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.orders-page .ocard-time{font-family:var(--mono);font-size:11px;color:var(--ink-3);flex:none}
+.orders-page .ocard-id{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orders-page .ocard-time{font-family:var(--mono);font-size:12px;color:var(--ink-3);flex:none}
 .orders-page .ocard-name{font-weight:600;font-size:14.5px;margin-top:6px;color:var(--ink)}
-.orders-page .ocard-meta{font-size:11.5px;color:var(--ink-3);margin-top:1px}
+.orders-page .ocard-meta{font-size:12px;color:var(--ink-3);margin-top:1px}
 .orders-page .ocard-items{margin-top:9px;font-size:12.5px;color:var(--ink-2);background:var(--op-surface);border-radius:8px;padding:8px 10px;line-height:1.55}
 .orders-page .ocard-items .q{font-family:var(--mono);font-weight:700;color:var(--maroon-dark)}
 .orders-page .ocard-items .cins{color:var(--ink-3);font-style:italic}
 .orders-page .ocard-more{color:var(--maroon);font-weight:600;margin-top:3px}
 .orders-page .ocard-bot{display:flex;align-items:center;justify-content:space-between;margin-top:11px;gap:8px}
 .orders-page .ocard-price{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--ink)}
-.orders-page .ocard-listbtn{font-size:11px;font-weight:700;color:var(--maroon);background:var(--maroon-tint);border-radius:8px;padding:5px 10px}
+.orders-page .ocard-listbtn{font-size:12px;font-weight:700;color:var(--maroon);background:var(--maroon-tint);border-radius:8px;padding:5px 10px}
 .orders-page .ocard-listbtn:hover{background:var(--maroon);color:#261013}
 .orders-page .ocard-action{margin-top:10px}
 .orders-page .adv-btn{width:100%;background:var(--maroon);color:#261013;font-size:12px;font-weight:700;border-radius:8px;padding:8px 11px}
 .orders-page .adv-btn:hover{background:var(--maroon-dark);color:#F5DFBB}
 .orders-page .adv-btn:disabled{opacity:.6;cursor:not-allowed}
-.orders-page .served-mini{font-size:11px;font-weight:700;border-radius:12px;padding:4px 10px;color:var(--op-served);background:rgba(91,155,213,.15)}
-.orders-page .await-mini{font-size:11px;font-weight:700;border-radius:12px;padding:4px 10px;color:var(--op-blue);background:rgba(47,111,176,.15)}
+.orders-page .served-mini{font-size:12px;font-weight:700;border-radius:12px;padding:4px 10px;color:var(--op-served);background:rgba(91,155,213,.15)}
+.orders-page .await-mini{font-size:12px;font-weight:700;border-radius:12px;padding:4px 10px;color:var(--op-blue);background:rgba(47,111,176,.15)}
 
 /* =========================================================================
    MANUAL ORDER MODAL — carried over from the current Maroon stylesheet so
@@ -602,7 +602,7 @@ body,html,#root{height:100%;margin:0}
   .orders-page .orow{grid-template-columns:1fr;gap:12px;padding:14px 15px;background:var(--op-surface);border:1px solid var(--op-line);border-radius:14px;box-shadow:var(--op-shadow)}
   .orders-page .orow:hover{background:var(--op-surface)}
   .orders-page .otime{text-align:left}
-  .orders-page .cell-label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:700;margin-bottom:4px}
+  .orders-page .cell-label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:700;margin-bottom:4px}
   .orders-page .oitems-lead{max-width:100%}
   .orders-page .accept-box{flex-direction:row}
   .orders-page .listfoot{border:none;background:transparent;padding:6px 4px}

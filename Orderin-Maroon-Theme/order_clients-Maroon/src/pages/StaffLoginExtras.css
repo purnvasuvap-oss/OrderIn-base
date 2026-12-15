@@ -8,7 +8,7 @@
   background: rgba(229, 57, 53, 0.14);
   border: 1px solid rgba(229, 57, 53, 0.35);
   color: var(--sf-light, #f4f6f4);
-  font-size: clamp(11px, 1.2vw, 13px);
+  font-size: clamp(12px, 1.2vw, 13px);
   line-height: 1.5; }
 .sub-inline-link { background: none;
   border: none;

@@ -972,13 +972,13 @@ function App() {
                       <div style={{ fontSize: "18px", fontWeight: "700", color: "#2196f3", marginBottom: "8px" }}>
                         ₹{formatCurrency(data.earnings)}
                       </div>
-                      <div style={{ fontSize: "11px", color: "#999", marginBottom: "5px" }}>
+                      <div style={{ fontSize: "12px", color: "#999", marginBottom: "5px" }}>
                         Orders: {data.count}
                       </div>
-                      <div style={{ fontSize: "11px", color: "#666", background: "#f5f5f5", padding: "6px", borderRadius: "4px", marginBottom: "10px" }}>
+                      <div style={{ fontSize: "12px", color: "#666", background: "#f5f5f5", padding: "6px", borderRadius: "4px", marginBottom: "10px" }}>
                         Avg: ₹{data.count > 0 ? formatCurrency(data.earnings / data.count) : "0.00"}
                       </div>
-                      <div style={{ fontSize: "11px", color: "#999", paddingTop: "8px", borderTop: "1px solid #eee" }}>
+                      <div style={{ fontSize: "12px", color: "#999", paddingTop: "8px", borderTop: "1px solid #eee" }}>
                         Tax: <span style={{ fontWeight: "600", color: "#333" }}>₹{formatCurrency(data.tax)}</span>
                       </div>
                     </div>
@@ -998,10 +998,10 @@ function App() {
                       <div style={{ fontSize: "18px", fontWeight: "700", color: "#ff9800", marginBottom: "8px" }}>
                         ₹{formatCurrency(data.tax)}
                       </div>
-                      <div style={{ fontSize: "11px", color: "#999", marginBottom: "5px" }}>
+                      <div style={{ fontSize: "12px", color: "#999", marginBottom: "5px" }}>
                         From {data.count} orders
                       </div>
-                      <div style={{ fontSize: "11px", color: "#666", background: "#f5f5f5", padding: "6px", borderRadius: "4px" }}>
+                      <div style={{ fontSize: "12px", color: "#666", background: "#f5f5f5", padding: "6px", borderRadius: "4px" }}>
                         Avg Tax: ₹{data.count > 0 ? formatCurrency(data.tax / data.count) : "0.00"}
                       </div>
                     </div>

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { verifySectionPasscode } from "../firebase";
 import routes from "../routes";
+import { authenticateStaffPin, STAFF_MANAGER_ROLES } from "../services/staffService";
 import useRestaurantName from "../hooks/useRestaurantName";
 import "./StaffLoginExtras.css";
 
@@ -13,10 +14,13 @@ export default function StaffLogin() {
   // server checks the PIN.
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [wrongPortal, setWrongPortal] = useState(false);
   const navigate = useNavigate();
 
   React.useEffect(() => {
     sessionStorage.removeItem("staffAuth");
+    sessionStorage.removeItem("staffRole");
+    sessionStorage.removeItem("staffId");
     localStorage.removeItem("staffAuth");
   }, []);
 
@@ -24,15 +28,33 @@ export default function StaffLogin() {
     e.preventDefault();
     if (busy) return;
     setError("");
+    setWrongPortal(false);
     setBusy(true);
     try {
+      // A General Manager (or Admin) can sign in with their own staff PIN,
+      // the same as in the other staff apps.
+      const staff = await authenticateStaffPin(pin);
+      if (staff && STAFF_MANAGER_ROLES.includes(staff.role)) {
+        sessionStorage.setItem("staffAuth", "true");
+        sessionStorage.setItem("staffId", staff.id);
+        sessionStorage.setItem("staffRole", staff.role);
+        navigate(routes.staffManagement, { replace: true });
+        return;
+      }
+      // The restaurant's Staff Management section PIN still works. It is
+      // checked even when the digits match a non-manager's staff PIN.
       const isValid = await verifySectionPasscode("StaffAccess", pin);
       if (isValid) {
         sessionStorage.setItem("staffAuth", "true");
         navigate(routes.staffManagement, { replace: true });
         return;
       }
-      setError("Wrong PIN. Enter the manager PIN for this restaurant.");
+      if (staff) {
+        setWrongPortal(true);
+        setPin("");
+        return;
+      }
+      setError("Wrong PIN. Enter the manager PIN or your General Manager staff PIN.");
       setPin("");
     } catch (err) {
       console.error("Error during staff login:", err);
@@ -89,6 +111,11 @@ export default function StaffLogin() {
             </div>
 
             <form onSubmit={handleSubmit} className="sub-login-form">
+              {wrongPortal && (
+                <p className="sub-field-error" role="alert">
+                  That PIN belongs to a staff member who can't manage staff. Ask a General Manager to sign in.
+                </p>
+              )}
               {error && (
                 <p className="sub-field-error" role="alert" id="staff-pin-error">{error}</p>
               )}

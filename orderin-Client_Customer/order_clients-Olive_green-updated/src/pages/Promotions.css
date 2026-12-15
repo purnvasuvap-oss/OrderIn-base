@@ -580,7 +580,7 @@
     top: 108px;
     left: 10px;
     padding: 5px 10px;
-    font-size: 11px;
+    font-size: 12px;
     z-index: 50;
     min-height: 34px;
   }
@@ -696,18 +696,18 @@
   }
 
   .promotion-description {
-    font-size: 11px;
+    font-size: 12px;
     margin-bottom: 8px;
   }
 
   .promotion-meta {
-    font-size: 10px;
+    font-size: 12px;
     gap: 8px;
   }
 
   .status-active,
   .status-inactive {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   input[type="text"],
@@ -744,7 +744,7 @@
   }
 
   .promotion-description {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .promotions-submit-btn {
@@ -791,7 +791,7 @@
     left: 12px;
     z-index: 5;
     padding: 4px 8px;
-    font-size: 11px;
+    font-size: 12px;
     min-height: 30px;
   }
 
@@ -816,7 +816,7 @@
   }
 
   .promotions-upload-text {
-    font-size: 11px;
+    font-size: 12px;
     margin-top: 4px;
   }
 

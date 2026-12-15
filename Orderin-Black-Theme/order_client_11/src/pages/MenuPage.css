@@ -727,7 +727,7 @@ input:checked + .slider:before {
   .menu-table th,
   .menu-table td {
     padding: 9px 8px;
-    font-size: 11px;
+    font-size: 12px;
     word-break: break-word;
   }
 
@@ -793,7 +793,7 @@ input:checked + .slider:before {
 
   .menu-table tbody tr input[type="file"] {
     padding: 6px 8px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .table-scroll-container {
@@ -1271,7 +1271,7 @@ input:checked + .slider:before {
   }
 
   .menu-file-input {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .menu-image-edit .item-img {
@@ -1407,7 +1407,7 @@ input:checked + .slider:before {
   .menu-table td::before {
     content: attr(data-label);
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
   }
 

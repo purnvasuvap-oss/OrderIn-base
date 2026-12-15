@@ -10,6 +10,11 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 vi.mock('../../firebase', () => ({ verifySectionPasscode: vi.fn() }));
+vi.mock('../../services/staffService', () => ({
+  authenticateStaffPin: vi.fn(),
+  STAFF_MANAGER_ROLES: ['Admin', 'General Manager'],
+}));
+import { authenticateStaffPin } from '../../services/staffService';
 
 const renderPage = () =>
   render(
@@ -19,7 +24,37 @@ const renderPage = () =>
   );
 
 describe('StaffLogin', () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => {
+    sessionStorage.clear();
+    mockNavigate.mockReset();
+    verifySectionPasscode.mockReset();
+    authenticateStaffPin.mockReset();
+    authenticateStaffPin.mockResolvedValue(null);
+  });
+
+  it("opens Staff Management with a General Manager's staff PIN", async () => {
+    const user = userEvent.setup();
+    authenticateStaffPin.mockResolvedValue({ id: 'gm1', name: 'Manager', role: 'General Manager' });
+    renderPage();
+    await user.type(screen.getByPlaceholderText('Enter PIN'), '5678');
+    await user.click(screen.getByRole('button', { name: 'Enter' }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/staff-management', { replace: true }));
+    expect(sessionStorage.getItem('staffAuth')).toBe('true');
+    expect(sessionStorage.getItem('staffRole')).toBe('General Manager');
+    expect(verifySectionPasscode).not.toHaveBeenCalled();
+  });
+
+  it("does not open Staff Management with a floor staff PIN", async () => {
+    const user = userEvent.setup();
+    authenticateStaffPin.mockResolvedValue({ id: 'f1', name: 'Floor', role: 'Floor' });
+    verifySectionPasscode.mockResolvedValue(false);
+    renderPage();
+    await user.type(screen.getByPlaceholderText('Enter PIN'), '2222');
+    await user.click(screen.getByRole('button', { name: 'Enter' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("can't manage staff");
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('staffAuth')).toBeNull();
+  });
 
   it('matches the snapshot', () => {
     const { asFragment } = renderPage();
