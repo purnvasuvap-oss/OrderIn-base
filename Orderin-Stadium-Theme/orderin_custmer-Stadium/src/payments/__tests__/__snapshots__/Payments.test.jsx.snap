@@ -178,7 +178,7 @@ exports[`Payments > matches the snapshot 1`] = `
           <button
             aria-controls="_r_0_-panel"
             aria-expanded="false"
-            style="min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid; background: transparent; color: inherit; font-weight: 600; cursor: pointer;"
+            style="min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid; background: transparent; color: inherit; font-weight: 600; cursor: pointer;"
             type="button"
           >
             Split the bill

@@ -36,7 +36,7 @@ export default function SplitBill({ total, paymentMethod }) {
         aria-expanded={open}
         aria-controls={`${id}-panel`}
         onClick={() => setOpen((v) => !v)}
-        style={{ minHeight: 40, padding: '8px 14px', borderRadius: 8, border: '1px solid currentColor', background: 'transparent', color: 'inherit', fontWeight: 600, cursor: 'pointer' }}
+        style={{ minHeight: 44, padding: '8px 14px', borderRadius: 8, border: '1px solid currentColor', background: 'transparent', color: 'inherit', fontWeight: 600, cursor: 'pointer' }}
       >
         {open ? t('split.hide') : t('split.show')}
       </button>
