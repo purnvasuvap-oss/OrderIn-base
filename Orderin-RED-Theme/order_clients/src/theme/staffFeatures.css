@@ -5,7 +5,6 @@
   /* Accent is close to the panel colour here: accent text on the panel (table counts, Kitchen
      back button) and text on accent buttons need their own readable colours. */
   --sf-accent-text: #ffffff;
-  --sf-on-accent: #1a0606;
   --sf-primary: #b71c1c;
   --sf-primary-rgb: 183, 28, 28;
   --sf-accent: #e53935;
@@ -13,7 +12,7 @@
   /* Staff Management cards: a deeper red so text and badges read on them. */
   --sf-panel: #5a1616;
   --sf-accent-on-panel: #ff8a80;
-  --sf-on-accent: #261013;
+  --sf-on-accent: #120405; /* 4.8:1 on the red accent (#261013 was 4.3:1) */
   --sf-accent-strong: #c62828;
   --sf-ink: #261013;
   --sf-ink-rgb: 38, 16, 19;
