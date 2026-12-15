@@ -1328,3 +1328,9 @@ p { line-height: 1.6; color: var(--text-secondary); }
     justify-content: flex-start;
   }
 }
+
+/* Links get a 44 px tap area too. In a table cell the link itself is 44 px
+   tall; inside a sentence an invisible 44 px area keeps the line spacing. */
+td > a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+p > a { position: relative; }
+p > a::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
