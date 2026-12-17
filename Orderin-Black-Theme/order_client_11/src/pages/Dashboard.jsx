@@ -196,7 +196,7 @@ const STATS = [
         </section>
 
         {/* Kitchen Display, Tables, Staff, Settings, Reports (shared/staff/features) */}
-        <StaffMoreTools />
+        <StaffMoreTools variant="action" />
 
         <footer className="dash-footer">
           <span className="dash-footer-item">

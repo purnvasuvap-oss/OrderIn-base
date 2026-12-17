@@ -208,7 +208,7 @@ const Dashboard = () => {
       </div>
 
       {/* Kitchen Display, Tables, Staff, Settings, Reports (shared/staff/features) */}
-      <StaffMoreTools />
+      <StaffMoreTools variant="modules" tags={false} />
 
       {/* Footer */}
 

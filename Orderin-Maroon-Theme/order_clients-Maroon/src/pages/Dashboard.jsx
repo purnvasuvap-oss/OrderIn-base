@@ -417,7 +417,7 @@ const Dashboard = () => {
       </div>
 
       {/* Kitchen Display, Tables, Staff, Settings, Reports (shared/staff/features) */}
-      <StaffMoreTools only={["kitchen", "settings", "reports"]} />
+      <StaffMoreTools only={["kitchen", "settings"]} variant="modules" />
 
       {/* Footer */}
 

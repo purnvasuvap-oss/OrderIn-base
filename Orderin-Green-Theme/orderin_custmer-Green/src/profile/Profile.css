@@ -779,4 +779,170 @@ button {
   .order-instructions-zone {
     font-size: 11.5px;
   }
+}/* Order history alignment.
+   Payments.css (.order-item) and CounterCode.css (.order-details) are global
+   and end up in the same bundle, so they turned each history card into a
+   side-by-side flex row and squeezed the title, date and pills into one
+   centred line. Scoped here to the history list so those pages keep their
+   own look: picture | details | Reorder on top, paid summary underneath. */
+.section-body-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  overflow-x: hidden;
 }
+
+.section-body-list .order-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px;
+  flex: 0 0 auto;
+}
+
+.section-body-list .order-card-main {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.section-body-list .order-image {
+  width: 56px;
+  height: 56px;
+}
+
+.section-body-list .order-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.section-body-list .order-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.section-body-list .order-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.section-body-list .order-timestamp {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.section-body-list .order-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 2px 0 0;
+}
+
+.section-body-list .order-pill-row span,
+.section-body-list .order-count-chip,
+.section-body-list .order-category {
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.section-body-list .order-reorder-btn {
+  align-self: center;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.section-body-list .order-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px 12px;
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.section-body-list .order-paid-summary span,
+.section-body-list .order-menu-price {
+  font-size: 12px;
+}
+
+.section-body-list .order-desc-zone,
+.section-body-list .order-instructions-zone,
+.section-body-list .order-unavailable {
+  margin: 0;
+  font-size: 12px;
+  text-align: left;
+}
+
+/* Phones: Reorder moves under the details so the dish name gets the width. */
+@media (max-width: 480px) {
+  .section-body-list .order-card-main {
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-areas: "img details" "btn btn";
+    row-gap: 10px;
+  }
+
+  .section-body-list .order-image {
+    grid-area: img;
+    width: 52px;
+    height: 52px;
+  }
+
+  .section-body-list .order-details {
+    grid-area: details;
+  }
+
+  .section-body-list .order-reorder-btn {
+    grid-area: btn;
+    width: 100%;
+  }
+}
+
+/* Green: the date, "Paid" label and pills were dark text on the dark green
+   card; use the white and gold of the rest of the page. */
+.section-body-list .order-title { color: #ffffff; }
+.section-body-list .order-timestamp { color: rgba(255, 255, 255, 0.78); }
+.section-body-list .order-pill-row span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f4f6f4;
+}
+.section-body-list .order-card-footer { background: rgba(0, 0, 0, 0.18); }
+.section-body-list .order-paid-summary span { color: #d4af37; }
+.section-body-list .order-paid-summary strong { color: #ffffff; }
+.section-body-list .order-menu-price { color: rgba(255, 255, 255, 0.72); }
+.section-body-list .order-reorder-btn:not(:disabled):not(.added) { color: #043927; }

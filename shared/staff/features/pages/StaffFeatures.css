@@ -51,3 +51,22 @@ button.sf-card:hover, button.sf-card:focus-visible { border-color: var(--sf-acce
   .sf-page { padding: 16px 12px 96px; }
   .sf-stat strong { font-size: 20px; }
 }
+
+/* "More tools" in the app's own dashboard-card layouts (variant "modules" /
+   "action"): the cards take the app's .module-card / .action-card styles.
+   Only the line icon needs sizing and a colour, like the app's image icons. */
+.sf-more-modules { margin-top: 8px; }
+.sf-tool-circle svg { width: 36px; height: 36px; flex-shrink: 0; }
+.sf-tone-menu .sf-tool-circle { color: #dc2626; }
+.sf-tone-finance .sf-tool-circle { color: #2e7d32; }
+.sf-tone-orders .sf-tool-circle { color: #b7791f; }
+.sf-tone-inventory .sf-tool-circle { color: #2563eb; }
+.sf-more-action { margin-top: 8px; }
+.sf-tool-action { position: relative; }
+.sf-tool-action .sf-tag { position: absolute; top: 14px; right: 14px; margin: 0; }
+.sf-tool-action button { min-height: 44px; }
+
+/* "modules" More Tools cards: link always under the text, never on top of it. */
+.sf-tool-module { display: flex; flex-direction: column; }
+.sf-tool-module .module-top { flex: 1 1 auto; }
+.sf-tool-module .module-bottom { position: relative; left: auto; bottom: auto; z-index: 1; margin-top: 16px; }

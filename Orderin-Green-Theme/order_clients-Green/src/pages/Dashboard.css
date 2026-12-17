@@ -609,3 +609,58 @@
   width:fit-content;
   margin:0 0 10px auto;
 }
+
+/* "More tools" cards (shared StaffMoreTools, variant "modules"): the same
+   93px gold circle and gold icon as this dashboard's own module icons. */
+.sf-more-modules .sf-tool-circle{
+  width:93px; height:93px; min-width:93px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(211,167,73,.5); color:#D3A749;
+}
+.sf-more-modules .sf-tool-circle svg{ width:40px; height:40px; }
+
+/* Even dashboard cards at every width: each card is a column (badge, icon
+   and text, then the "Open … →" link at the bottom), every icon is the same
+   93px, and the text block starts at the same place in every card. Before,
+   the link was pinned 22px from the bottom and sat on the icon whenever the
+   text ran to three lines. */
+.modules-grid{ align-items:stretch; }
+.module-card{
+  display:flex;
+  flex-direction:column;
+  min-height:220px;
+  padding:20px 24px 22px;
+}
+.module-card .module-badge{ margin:0 0 12px auto; }
+.module-top{
+  align-items:center;
+  gap:20px;
+  flex:1;
+}
+.module-top > img,
+.module-top > .sf-tool-circle{
+  width:93px;
+  height:93px;
+  min-width:93px;
+  flex-shrink:0;
+}
+.module-top > div:last-child{ flex:1; min-width:0; }
+.module-top h3{ margin:0 0 6px; line-height:1.3; }
+.module-top p{ margin:0; line-height:1.6; }
+.module-bottom{
+  position:relative;
+  left:auto;
+  bottom:auto;
+  z-index:1;
+  margin-top:18px;
+  display:inline-flex;
+  align-items:center;
+  min-height:24px;
+}
+@media (max-width: 600px) {
+  .module-card{ min-height:0; padding:18px; }
+  .module-top{ gap:16px; }
+  .module-top > img,
+  .module-top > .sf-tool-circle{ width:72px; height:72px; min-width:72px; }
+  .sf-more-modules .sf-tool-circle svg{ width:32px; height:32px; }
+}

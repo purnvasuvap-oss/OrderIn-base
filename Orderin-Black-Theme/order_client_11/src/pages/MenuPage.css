@@ -2163,3 +2163,48 @@ input:checked + .slider:before {
     flex: 1;
   }
 }
+/* Add / edit item editor: on tablet and desktop the page is locked to the
+   screen height so only the table scrolls. While the editor is open it sits
+   in that same frame, so its lower fields, the customizations section and
+   the Save / Cancel footer were cut off and could not be scrolled to. While
+   an editor is open the page grows with it and scrolls normally. */
+@media (min-width: 768px) {
+  .menu-management-container:has(.menu-editor-panel) {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+}
+.menu-editor-panel { overflow: visible; max-height: none; }
+.menu-editor-panel .menu-editor-field,
+.menu-editor-panel .menu-customizations-field { min-width: 0; overflow: visible; }
+.menu-editor-footer { position: relative; z-index: 1; flex-wrap: wrap; }
+.menu-editor-footer button { min-height: 44px; }
+
+/* Editor controls at least 44px each way (price steppers, Veg / Non-veg switch). */
+.menu-editor-panel .menu-price-stepper {
+  grid-template-columns: 44px minmax(74px, 1fr) 44px;
+}
+.menu-editor-panel .menu-type-toggle {
+  grid-template-columns: auto 64px auto;
+  padding: 0 12px;
+}
+.menu-editor-panel .menu-type-switch {
+  width: 64px;
+  height: 44px;
+  min-height: 44px;
+}
+.menu-editor-panel .menu-type-switch span {
+  top: 6px;
+  left: 6px;
+  width: 32px;
+  height: 32px;
+}
+.menu-editor-panel .menu-type-switch.is-nonveg span {
+  transform: translateX(20px);
+}
+.menu-editor-panel .menu-type-switch:focus-visible {
+  outline: 3px solid rgba(15, 113, 83, 0.45);
+  outline-offset: 2px;
+}

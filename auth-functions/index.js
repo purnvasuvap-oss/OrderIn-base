@@ -15,6 +15,7 @@
 const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 const { createAuthService, AuthError } = require('./src/service');
+const { createPasscodeSeal } = require('./src/passcodeSeal');
 const { withAppCheck } = require('./src/appCheckFunctions');
 const { clientIp } = require('./src/clientIp');
 const { createRateLimiter } = require('./src/rateLimit');
@@ -31,6 +32,8 @@ const REGION = 'asia-south1'; // same as Firestore
 const service = createAuthService({
   db: admin.firestore(),
   FieldValue: admin.firestore.FieldValue,
+  // Section passcodes readable again in the admin panel (key only in the functions env).
+  passcodeSeal: createPasscodeSeal(process.env.PASSCODE_SEAL_KEY),
   mintToken: (uid, claims) => admin.auth().createCustomToken(uid, claims),
   logger: functions.logger,
 });

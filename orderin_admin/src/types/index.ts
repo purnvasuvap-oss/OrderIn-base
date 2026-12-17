@@ -18,6 +18,10 @@ export interface RestaurantAccessCredential {
   username?: string;
   secret: string;
   configured: boolean;
+  /** Saved before passcodes were kept readable: stored only as a hash, so it cannot be shown. */
+  legacy?: boolean;
+  /** When it was last saved (ms), if known. */
+  updatedAt?: number | null;
 }
 
 export interface Restaurant {

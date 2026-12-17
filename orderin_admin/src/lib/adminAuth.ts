@@ -90,9 +90,18 @@ interface ServerCredential {
   username?: string;
   configured: boolean;
   managedElsewhere?: boolean;
+  /** Section passcodes saved since they are kept readable (admins only). */
+  secret?: string;
+  /** A section passcode stored only as a hash: it cannot be shown. */
+  legacy?: boolean;
+  updatedAt?: number | null;
 }
 
-/** The server never returns a secret; `secret` is always empty here. */
+/**
+ * Login passwords never come back. Section passcodes come back readable for an
+ * admin when they were saved since that was switched on; older ones are
+ * flagged `legacy` (stored only as a hash).
+ */
 export async function listCredentials(app: FirebaseApp, restaurantId: string, roles: AccessRole[]): Promise<RestaurantAccessCredential[]> {
   const { credentials } = await call<{ credentials: ServerCredential[] }>(app, 'adminListCredentials', { rid: restaurantId });
   return credentials
@@ -101,8 +110,10 @@ export async function listCredentials(app: FirebaseApp, restaurantId: string, ro
       id: c.id,
       role: c.role as AccessRole,
       username: c.kind === 'login' ? c.username || c.docId : undefined,
-      secret: '',
+      secret: c.kind === 'section' && typeof c.secret === 'string' ? c.secret : '',
       configured: c.configured,
+      legacy: c.kind === 'section' ? Boolean(c.legacy) : undefined,
+      updatedAt: c.updatedAt ?? null,
     }));
 }
 

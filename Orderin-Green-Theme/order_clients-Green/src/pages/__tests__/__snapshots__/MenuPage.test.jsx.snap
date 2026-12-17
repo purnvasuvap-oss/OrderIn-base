@@ -151,14 +151,16 @@ exports[`MenuPage > matches the snapshot 1`] = `
       class="filters-bar"
     >
       <div
-        class="search-box"
+        class="search-box has-clear"
       >
         <span
+          aria-hidden="true"
           class="search-icon"
         >
           🔍
         </span>
         <input
+          aria-label="Search dishes"
           class="search-input"
           placeholder="Search dish name..."
           type="text"
