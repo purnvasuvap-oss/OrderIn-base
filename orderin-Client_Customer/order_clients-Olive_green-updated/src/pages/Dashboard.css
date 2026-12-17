@@ -392,3 +392,20 @@
     display: none;
   }
 }
+/* Dashboard module cards: the "Open ... ->" link was pinned to the bottom
+   corner over the text, so a longer description ran into it (Menu at 1280px).
+   It now sits under the text, at the bottom of the card. */
+.modules-grid > .module-card {
+  display: flex;
+  flex-direction: column;
+}
+.modules-grid > .module-card .module-top {
+  flex: 1 1 auto;
+}
+.modules-grid > .module-card .module-bottom {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  z-index: 1;
+  margin-top: 16px;
+}
