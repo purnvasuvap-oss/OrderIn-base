@@ -10,7 +10,10 @@
  *
  * The restaurant can use either or both; a running real offer is shown first.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "../../firebase";
+import { APP_RESTAURANT_ID } from "../../config/appRestaurant";
 import { applyExpiryOffer, endExpiryOffer, priceString } from "../../services/expiryOfferService";
 import notify from "../../utils/notify";
 
@@ -38,7 +41,32 @@ const runningOffer = (item) => {
   return ends && ends.getTime() > Date.now() ? { ...o, ends } : null;
 };
 
-export function ShownDiscountField({ item, onChange }) {
+/**
+ * The restaurant-wide "Shown discount on promoted dishes" switch
+ * (Restaurant/{rid}/settings/discounts, Financial > CHARGES & TAXES).
+ * Customers see a dish's shown discount only while it is on.
+ * null while loading or if it cannot be read.
+ */
+function useShownDiscountSwitch(enabled) {
+  const [on, setOn] = useState(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    try {
+      return onSnapshot(
+        doc(db, "Restaurant", APP_RESTAURANT_ID, "settings", "discounts"),
+        (snap) => setOn(snap.exists() && snap.data()?.shownDiscountEnabled === true),
+        () => setOn(null),
+      );
+    } catch {
+      return undefined;
+    }
+  }, [enabled]);
+  return on;
+}
+
+export function ShownDiscountField({ item, onChange, shownEnabled }) {
+  const live = useShownDiscountSwitch(Boolean(item?.promotions) && shownEnabled === undefined);
+  const switchOn = shownEnabled === undefined ? live : shownEnabled;
   if (!item?.promotions) return null;
   const value = item.promotionShownOff ?? "";
   const price = money(item.price);
@@ -57,9 +85,15 @@ export function ShownDiscountField({ item, onChange }) {
       />
       {price > 0 && (
         <small>
-          {original > 0
-            ? <>Customers pay ₹{price}; the menu shows <s>₹{original}</s> ₹{price}.</>
-            : <>Off: no discount is shown. Type a % (1-90) to show one.</>}
+          {original <= 0
+            ? <>Off: no discount is shown. Type a % (1-90) to show one.</>
+            : switchOn === false
+              ? <>
+                  <strong>Customers do not see this yet.</strong> Shown discounts are switched off for the
+                  restaurant. Turn on &ldquo;Shown discount on promoted dishes&rdquo; in Financial &rarr; CHARGES &amp; TAXES
+                  &rarr; Discounts, and the menu will show <s>₹{original}</s> ₹{price}.
+                </>
+              : <>Customers pay ₹{price}; the menu shows <s>₹{original}</s> ₹{price}.</>}
         </small>
       )}
     </label>

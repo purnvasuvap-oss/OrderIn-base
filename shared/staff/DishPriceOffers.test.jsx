@@ -5,6 +5,13 @@ vi.mock("../../services/expiryOfferService", () => ({
   applyExpiryOffer: vi.fn(), endExpiryOffer: vi.fn(), priceString: (n) => String(n),
 }));
 vi.mock("../../utils/notify", () => ({ default: vi.fn() }));
+vi.mock("../../firebase", () => ({ db: {} }));
+vi.mock("../../config/appRestaurant", () => ({ APP_RESTAURANT_ID: "r1" }));
+let switchDoc = null;
+vi.mock("firebase/firestore", () => ({
+  doc: (...path) => path.slice(1).join("/"),
+  onSnapshot: (_ref, next) => { next({ exists: () => switchDoc !== null, data: () => switchDoc }); return () => {}; },
+}));
 
 const { shownOriginal, ShownDiscountField, RealOfferField } = await import("./DishPriceOffers.jsx");
 
@@ -22,8 +29,22 @@ describe("dish price offers", () => {
     expect(container.textContent).toBe("");
     rerender(<ShownDiscountField item={{ price: "200", promotions: true }} onChange={() => {}} />);
     expect(screen.getByText(/Off: no discount is shown/)).toBeTruthy();
-    rerender(<ShownDiscountField item={{ price: "200", promotions: true, promotionShownOff: 50 }} onChange={() => {}} />);
+    rerender(<ShownDiscountField item={{ price: "200", promotions: true, promotionShownOff: 50 }} onChange={() => {}} shownEnabled />);
     expect(screen.getByText(/Customers pay ₹200/).textContent).toMatch(/₹400/);
+  });
+
+  it("says customers cannot see it while the restaurant switch is off", () => {
+    const item = { price: "349", promotions: true, promotionShownOff: 60 };
+    switchDoc = null; // no settings saved yet = off
+    const { unmount } = render(<ShownDiscountField item={item} onChange={() => {}} />);
+    expect(screen.getByText(/Customers do not see this yet/)).toBeTruthy();
+    expect(screen.getByText(/Shown discount on promoted dishes/)).toBeTruthy();
+    unmount();
+    switchDoc = { shownDiscountEnabled: true };
+    render(<ShownDiscountField item={item} onChange={() => {}} />);
+    expect(screen.queryByText(/Customers do not see this yet/)).toBeNull();
+    expect(screen.getByText(/Customers pay ₹349/).textContent).toMatch(/₹873/);
+    switchDoc = null;
   });
 
   it("asks to save a new dish before a real offer", () => {
