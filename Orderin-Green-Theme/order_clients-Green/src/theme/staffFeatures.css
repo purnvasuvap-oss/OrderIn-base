@@ -58,3 +58,16 @@
   --bs-preview-bg: rgba(0, 0, 0, 0.22); --bs-rule: rgba(244, 246, 244, 0.18); --bs-rule-strong: rgba(244, 246, 244, 0.35);
   --bs-danger: #fca5a5; --bs-focus: #d4af37;
 }
+
+/* Finance analytics (Earnings, Sales Trends, Order Analytics) in the same
+   dark green look as Customer Loyalty. */
+:root {
+  --fx-card: #043927; --fx-card-2: #0b4a33; --fx-line: rgba(163, 184, 153, 0.2);
+  --fx-title: #f4f6f4; --fx-text: rgba(244, 246, 244, 0.85); --fx-muted: rgba(244, 246, 244, 0.72);
+  --fx-accent: #d4af37; --fx-on-accent: #043927; --fx-track: rgba(244, 246, 244, 0.1);
+  --fx-up: #4ade80; --fx-down: #f87171; --fx-nonveg: #f0957d; --fx-warn: #fbbf24; --fx-earn: #7cc4ff;
+  --fx-high: #4ade80; --fx-high-bg: rgba(74, 222, 128, 0.1);
+  --fx-avg: #fbbf24; --fx-avg-bg: rgba(251, 191, 36, 0.1);
+  --fx-low: #f87171; --fx-low-bg: rgba(248, 113, 113, 0.1);
+  --fx-none: #cbd5e1; --fx-none-bg: rgba(203, 213, 225, 0.08);
+}

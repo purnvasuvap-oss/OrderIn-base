@@ -1382,7 +1382,12 @@ td {
 .fin-app .fin-orders-table { --fin-strong: #f4f6f4; --fin-muted: #c9d6c3; --fin-faint: #c9d6c3; }
 .fin-app .print-btn { color: #d4af37; }
 .fin-app .print-btn svg path { fill: currentColor; }
-.fin-app .fin-earnings-filter-card, .fin-app .fin-earnings-section { --fin-card-title: #043927; }
-.fin-app .OrderAnalytics-header h3 { color: #f4f6f4; }
-.fin-app .OrderAnalytics-header h3 svg { color: #d4af37; }
-.fin-app .OrderAnalytics-subtitle { color: #d4af37; }
+
+/* Earnings Calculation cards in the same dark style as Customer Loyalty
+   (they were white and pale blue/orange; the colours were inline, hence
+   !important). */
+.fin-app .fin-earnings-filter-card, .fin-app .fin-earnings-section { background: var(--fx-card-2) !important; border: 1px solid var(--fx-line); --fin-card-title: var(--fx-title); }
+.fin-app .fin-earnings-summary-card, .fin-app .fin-earnings-breakdown-card { background: var(--fx-card) !important; border-color: var(--fx-line) !important; --fin-strong: var(--fx-title); --fin-muted: var(--fx-muted); --fin-faint: var(--fx-muted); --fin-earn: var(--fx-earn); --fin-tax: var(--fx-accent); --fin-chip: var(--fx-text); --fin-chip-bg: var(--fx-track); }
+.fin-app .fin-earnings-summary-card:first-child { border-color: var(--fx-earn) !important; }
+.fin-app .fin-earnings-summary-card:last-child { border-color: var(--fx-accent) !important; }
+.fin-app .fin-earnings-filter-controls span { color: var(--fx-muted) !important; }

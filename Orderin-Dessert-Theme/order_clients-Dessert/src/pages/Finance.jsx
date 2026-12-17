@@ -940,12 +940,12 @@ function App() {
               <div className="fin-earnings-summary-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginBottom: "30px" }}>
                 <div className="fin-earnings-summary-card" style={{ background: "#f0f7ff", padding: "20px", borderRadius: "12px", border: "2px solid #2196f3" }}>
                   <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginBottom: "5px", fontWeight: "600" }}>TOTAL EARNINGS</div>
-                  <div style={{ fontSize: "28px", fontWeight: "700", color: "#2196f3" }}>₹{formatCurrency(earningsData.totalEarnings)}</div>
+                  <div style={{ fontSize: "28px", fontWeight: "700", color: "var(--fin-earn, #2196f3)" }}>₹{formatCurrency(earningsData.totalEarnings)}</div>
                   <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginTop: "5px" }}>Orders: {filteredEarnings.length}</div>
                 </div>
                 <div className="fin-earnings-summary-card" style={{ background: "#fff3e0", padding: "20px", borderRadius: "12px", border: "2px solid #ff9800" }}>
                   <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginBottom: "5px", fontWeight: "600" }}>TOTAL TAX</div>
-                  <div style={{ fontSize: "28px", fontWeight: "700", color: "#ff9800" }}>₹{formatCurrency(earningsData.totalTax)}</div>
+                  <div style={{ fontSize: "28px", fontWeight: "700", color: "var(--fin-tax, #ff9800)" }}>₹{formatCurrency(earningsData.totalTax)}</div>
                   <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginTop: "5px" }}>From all payments</div>
                 </div>
               </div>
@@ -959,13 +959,13 @@ function App() {
                       <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", fontWeight: "600", marginBottom: "10px", textTransform: "uppercase" }}>
                         {formatEarningsPaymentLabel(type)}
                       </div>
-                      <div style={{ fontSize: "18px", fontWeight: "700", color: "#2196f3", marginBottom: "8px" }}>
+                      <div style={{ fontSize: "18px", fontWeight: "700", color: "var(--fin-earn, #2196f3)", marginBottom: "8px" }}>
                         ₹{formatCurrency(data.earnings)}
                       </div>
                       <div style={{ fontSize: "12px", color: "var(--fin-faint, #999)", marginBottom: "5px" }}>
                         Orders: {data.count}
                       </div>
-                      <div style={{ fontSize: "12px", color: "var(--fin-chip, #666)", background: "#f5f5f5", padding: "6px", borderRadius: "4px", marginBottom: "10px" }}>
+                      <div style={{ fontSize: "12px", color: "var(--fin-chip, #666)", background: "var(--fin-chip-bg, #f5f5f5)", padding: "6px", borderRadius: "4px", marginBottom: "10px" }}>
                         Avg: ₹{data.count > 0 ? formatCurrency(data.earnings / data.count) : "0.00"}
                       </div>
                       <div style={{ fontSize: "12px", color: "var(--fin-faint, #999)", paddingTop: "8px", borderTop: "1px solid #eee" }}>
@@ -985,13 +985,13 @@ function App() {
                       <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", fontWeight: "600", marginBottom: "10px", textTransform: "uppercase" }}>
                         {formatEarningsPaymentLabel(type)} TAX
                       </div>
-                      <div style={{ fontSize: "18px", fontWeight: "700", color: "#ff9800", marginBottom: "8px" }}>
+                      <div style={{ fontSize: "18px", fontWeight: "700", color: "var(--fin-tax, #ff9800)", marginBottom: "8px" }}>
                         ₹{formatCurrency(data.tax)}
                       </div>
                       <div style={{ fontSize: "12px", color: "var(--fin-faint, #999)", marginBottom: "5px" }}>
                         From {data.count} orders
                       </div>
-                      <div style={{ fontSize: "12px", color: "var(--fin-chip, #666)", background: "#f5f5f5", padding: "6px", borderRadius: "4px" }}>
+                      <div style={{ fontSize: "12px", color: "var(--fin-chip, #666)", background: "var(--fin-chip-bg, #f5f5f5)", padding: "6px", borderRadius: "4px" }}>
                         Avg Tax: ₹{data.count > 0 ? formatCurrency(data.tax / data.count) : "0.00"}
                       </div>
                     </div>

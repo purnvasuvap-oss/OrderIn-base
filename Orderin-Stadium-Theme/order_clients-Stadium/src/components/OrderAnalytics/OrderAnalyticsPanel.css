@@ -433,3 +433,29 @@
     align-items: flex-start;
   }
 }
+
+/* Dark-theme look, matching Customer Loyalty and the rest of this app.
+   Colours come from the --fx-* values in src/theme/staffFeatures.css. */
+.OrderAnalytics-panel { color: var(--fx-text); }
+.OrderAnalytics-header h3 { color: var(--fx-title); }
+.OrderAnalytics-header h3 svg, .OrderAnalytics-filters svg { color: var(--fx-accent); }
+.OrderAnalytics-subtitle, .OrderAnalytics-loading, .OrderAnalytics-summary { color: var(--fx-muted); }
+.OrderAnalytics-filters, .OrderAnalytics-section { background: var(--fx-card-2); border-color: var(--fx-line); }
+.OrderAnalytics-section h4 { color: var(--fx-title); }
+.OrderAnalytics-bar-label, .OrderAnalytics-bar-value, .OrderAnalytics-weekday-count { color: var(--fx-title); }
+.OrderAnalytics-bar-pct, .OrderAnalytics-weekday-label, .OrderAnalytics-category-more { color: var(--fx-muted); }
+.OrderAnalytics-bar-track, .OrderAnalytics-weekday-bar-track { background: var(--fx-track); }
+.OrderAnalytics-weekday-bar { background: var(--fx-accent); }
+.OrderAnalytics-weekday-item, .OrderAnalytics-category-item { color: var(--fx-text); background: var(--fx-track); }
+.OrderAnalytics-insight-card, .OrderAnalytics-recommendation { background: var(--fx-card); border-color: var(--fx-line); }
+.OrderAnalytics-insight-label { color: var(--fx-accent); }
+.OrderAnalytics-insight-value { color: var(--fx-title); }
+.OrderAnalytics-insight-tag { background: var(--fx-track); color: var(--fx-accent); }
+.OrderAnalytics-low-traffic-card { background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.4); }
+.OrderAnalytics-low-traffic-suggestion { color: var(--fx-warn); }
+.OrderAnalytics-warning-badge { color: var(--fx-down); background: rgba(248, 113, 113, 0.15); }
+.OrderAnalytics-common-item { background: rgba(74, 222, 128, 0.08); border-color: rgba(74, 222, 128, 0.3); }
+.OrderAnalytics-common-name { color: var(--fx-up); }
+.OrderAnalytics-common-qty { color: var(--fx-text); }
+.OrderAnalytics-common-days { color: var(--fx-title); background: rgba(74, 222, 128, 0.15); }
+.OrderAnalytics-rec-item { color: var(--fx-title); background: var(--fx-track); border-color: var(--fx-line); }

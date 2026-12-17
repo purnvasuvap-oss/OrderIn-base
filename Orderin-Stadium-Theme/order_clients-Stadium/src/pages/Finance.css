@@ -1384,6 +1384,4 @@ td {
 .fin-app .fin-orders-table { --fin-strong: #f1d6b5; --fin-muted: #c9b39a; --fin-faint: #c9b39a; }
 .fin-app .print-btn { color: #d8b17a; }
 .fin-app .print-btn svg path { fill: currentColor; }
-.fin-app .fin-earnings-summary-card, .fin-app .fin-earnings-breakdown-card { --fin-strong: #fff1dc; --fin-muted: #f1d6b5; --fin-faint: #f1d6b5; }
-.fin-app .OrderAnalytics-header h3, .fin-app .OrderAnalytics-header h3 svg { color: #f1d6b5; }
-.fin-app .OrderAnalytics-subtitle { color: #f1d6b5; }
+.fin-app .fin-earnings-summary-card, .fin-app .fin-earnings-breakdown-card { --fin-strong: #fff1dc; --fin-muted: #f1d6b5; --fin-faint: #f1d6b5; --fin-chip: #f1d6b5; --fin-chip-bg: rgba(15, 15, 17, 0.45); }
