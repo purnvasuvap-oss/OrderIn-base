@@ -1377,3 +1377,13 @@ td {
    the table number / phone under a customer never below 12px. */
 .fin-nav-btn { min-height: 44px; box-sizing: border-box; }
 .fin-table-no { font-size: max(12px, 0.9em); }
+
+/* Readable Finance text on the Stadium theme (labels were black or grey on
+   the dark steel cards, and + Manual Order did not match the other buttons). */
+.fin-app .fin-manual-order-btn { background: linear-gradient(180deg, #c38a5a, #855333); color: #fff1dc; border: 1px solid #e4bd86; }
+.fin-app .fin-orders-table { --fin-strong: #f1d6b5; --fin-muted: #c9b39a; --fin-faint: #c9b39a; }
+.fin-app .print-btn { color: #d8b17a; }
+.fin-app .print-btn svg path { fill: currentColor; }
+.fin-app .fin-earnings-summary-card, .fin-app .fin-earnings-breakdown-card { --fin-strong: #fff1dc; --fin-muted: #f1d6b5; --fin-faint: #f1d6b5; }
+.fin-app .OrderAnalytics-header h3, .fin-app .OrderAnalytics-header h3 svg { color: #f1d6b5; }
+.fin-app .OrderAnalytics-subtitle { color: #f1d6b5; }

@@ -15,3 +15,14 @@
   --sf-soft-rgb: 245, 223, 187;
   --sf-soft-strong: #b5823f;
 }
+
+/* Finance > Charges & taxes and Discounts panels: a dark card with cream text
+   and gold buttons, like the order tables. They were white with the page's
+   cream text, so nothing on them could be read. */
+.billing-settings {
+  --bs-bg: #261013; --bs-fg: #fdf6ea; --bs-title: #f2bb46; --bs-heading: #f2bb46;
+  --bs-border: rgba(242, 187, 70, 0.3); --bs-accent: #f2bb46;
+  --bs-save-bg: #f2bb46; --bs-save-fg: #3f0b11;
+  --bs-preview-bg: rgba(255, 255, 255, 0.05); --bs-rule: rgba(253, 246, 234, 0.18); --bs-rule-strong: rgba(253, 246, 234, 0.35);
+  --bs-danger: #fca5a5; --bs-focus: #f2bb46;
+}

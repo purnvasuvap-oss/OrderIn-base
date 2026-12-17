@@ -47,3 +47,14 @@
 .sf-page .sf-stat { background: #0b4a33; border: 1px solid rgba(212, 175, 55, 0.2); }
 .sf-page .sf-primary-btn { background: #d4af37; color: #043927; min-height: 44px; }
 .sf-page .sf-primary-btn:hover, .sf-page .sf-primary-btn:focus-visible { background: #e2c25a; }
+
+/* Finance > Charges & taxes and Discounts panels: a dark green card with
+   white text and gold buttons, like the Settings cards. They were white with
+   the page's near-white text, so nothing on them could be read. */
+.billing-settings {
+  --bs-bg: #043927; --bs-fg: #f4f6f4; --bs-title: #f4f6f4; --bs-heading: #d4af37;
+  --bs-border: rgba(212, 175, 55, 0.25); --bs-accent: #d4af37;
+  --bs-save-bg: #d4af37; --bs-save-fg: #043927;
+  --bs-preview-bg: rgba(0, 0, 0, 0.22); --bs-rule: rgba(244, 246, 244, 0.18); --bs-rule-strong: rgba(244, 246, 244, 0.35);
+  --bs-danger: #fca5a5; --bs-focus: #d4af37;
+}

@@ -32,6 +32,13 @@ describe('applyPreset', () => {
     const twice = applyPreset(once, 'gst18');
     expect(twice.taxes.map((t) => `${t.code}:${t.rate}`)).toEqual(['CGST:9', 'SGST:9']);
   });
+
+  it('keeps the invoice details (quick-add used to drop them and crash the screen)', () => {
+    const invoice = { ...blankInvoice(), enabled: true, prefix: 'INV' };
+    for (const id of ['gst5', 'gst18', 'packaging', 'service']) {
+      expect(applyPreset({ taxes: [], charges: [], invoice }, id).invoice).toBe(invoice);
+    }
+  });
 });
 
 describe('cleanExtraCharges', () => {

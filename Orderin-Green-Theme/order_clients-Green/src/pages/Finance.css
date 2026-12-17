@@ -1374,3 +1374,15 @@ td {
    the table number / phone under a customer never below 12px. */
 .fin-nav-btn { min-height: 44px; box-sizing: border-box; }
 .fin-table-no { font-size: max(12px, 0.9em); }
+
+/* Readable Finance text on the Green Bowl theme (labels were pale on sage,
+   black or grey on dark green, or near-white on the light earnings cards). */
+.fin-app .fin-nav-btn, .fin-app .fin-manual-order-btn { color: #043927; }
+.fin-app .fin-nav-btn.active { background: #043927; color: #d4af37; box-shadow: inset 0 0 0 1px #d4af37, 0 4px 8px rgba(0, 0, 0, 0.2); }
+.fin-app .fin-orders-table { --fin-strong: #f4f6f4; --fin-muted: #c9d6c3; --fin-faint: #c9d6c3; }
+.fin-app .print-btn { color: #d4af37; }
+.fin-app .print-btn svg path { fill: currentColor; }
+.fin-app .fin-earnings-filter-card, .fin-app .fin-earnings-section { --fin-card-title: #043927; }
+.fin-app .OrderAnalytics-header h3 { color: #f4f6f4; }
+.fin-app .OrderAnalytics-header h3 svg { color: #d4af37; }
+.fin-app .OrderAnalytics-subtitle { color: #d4af37; }
