@@ -21,3 +21,13 @@
   --sf-soft-rgb: 231, 229, 216;
   --sf-soft-strong: #a7ad7a;
 }
+
+/* Finance analytics (Earnings, Sales Trends, Order Analytics) in this app's
+   own look (Olive: white cards, olive titles and bars). Used by the "Themed look" rules in those screens. */
+:root {
+  --fx-card: #ffffff; --fx-card-2: #f7f5e9; --fx-line: rgba(99, 110, 44, 0.18);
+  --fx-title: #1c1b17; --fx-text: #2d2c25; --fx-muted: #5f5d50;
+  --fx-accent: #636e2c; --fx-on-accent: #ffffff; --fx-track: #ecebdf;
+  --fx-earn: #3f441c; --fx-tax: #8a5a14;
+  --fx-up: #15803d; --fx-down: #dc2626; --fx-nonveg: #c2410c; --fx-warn: #b45309;
+}

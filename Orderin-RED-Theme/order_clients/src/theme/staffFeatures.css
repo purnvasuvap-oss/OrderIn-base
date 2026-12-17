@@ -48,3 +48,13 @@
 /* The page's warm gradient is sized to its content; a short page (Settings)
    ended it part-way down the screen. Fill at least the screen under the header. */
 .sf-page { min-height: calc(100vh - 84px); min-height: calc(100dvh - 84px); box-sizing: border-box; }
+
+/* Finance analytics (Earnings, Sales Trends, Order Analytics) in this app's
+   own look (Crimson Kitchen: white cards, deep red titles and bars). Used by the "Themed look" rules in those screens. */
+:root {
+  --fx-card: #ffffff; --fx-card-2: #fff5f4; --fx-line: rgba(183, 28, 28, 0.14);
+  --fx-title: #261013; --fx-text: #3b2a2b; --fx-muted: #6b5556;
+  --fx-accent: #c62828; --fx-on-accent: #ffffff; --fx-track: #fbe3e1;
+  --fx-earn: #b71c1c; --fx-tax: #b45309;
+  --fx-up: #15803d; --fx-down: #dc2626; --fx-nonveg: #c2410c; --fx-warn: #b45309;
+}

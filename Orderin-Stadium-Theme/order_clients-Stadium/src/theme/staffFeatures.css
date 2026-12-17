@@ -15,3 +15,29 @@
   --sf-soft-rgb: 245, 223, 187;
   --sf-soft-strong: #b5823f;
 }
+
+/* Finance > Charges & taxes and Discounts panels: a dark steel panel with
+   ivory text, gold outline buttons and a copper Save button, like the rest of
+   the Stadium dashboard. They were white with the page's cream text, so
+   nothing on them could be read. */
+.billing-settings {
+  --bs-bg: linear-gradient(120deg, #29292a 0%, #3c3c3d 50%, #29292a 100%);
+  --bs-fg: #f1d6b5; --bs-title: #f1d6b5; --bs-heading: #d8b17a;
+  --bs-border: rgba(216, 177, 122, 0.38); --bs-accent: #d8b17a;
+  --bs-save-bg: linear-gradient(180deg, #c38a5a, #855333); --bs-save-fg: #fff1dc;
+  --bs-preview-bg: rgba(0, 0, 0, 0.25); --bs-rule: rgba(241, 214, 181, 0.18); --bs-rule-strong: rgba(241, 214, 181, 0.35);
+  --bs-danger: #f0a898; --bs-focus: #d8b17a;
+}
+
+/* Finance analytics (Sales Trends, Order Analytics) in the same dark steel
+   look as the rest of the Stadium dashboard. */
+:root {
+  --fx-card: linear-gradient(120deg, #29292a 0%, #3c3c3d 50%, #29292a 100%); --fx-card-2: rgba(15, 15, 17, 0.55); --fx-line: rgba(216, 177, 122, 0.3);
+  --fx-title: #f1d6b5; --fx-text: #f1d6b5; --fx-muted: #d9c4a8;
+  --fx-accent: #d8b17a; --fx-on-accent: #19191b; --fx-track: rgba(241, 214, 181, 0.12);
+  --fx-up: #4ade80; --fx-down: #f87171; --fx-nonveg: #f0957d; --fx-warn: #fbbf24; --fx-earn: #7cc4ff;
+  --fx-high: #4ade80; --fx-high-bg: rgba(74, 222, 128, 0.1);
+  --fx-avg: #fbbf24; --fx-avg-bg: rgba(251, 191, 36, 0.1);
+  --fx-low: #f87171; --fx-low-bg: rgba(248, 113, 113, 0.1);
+  --fx-none: #cbd5e1; --fx-none-bg: rgba(203, 213, 225, 0.08);
+}

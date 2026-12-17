@@ -159,3 +159,23 @@
   color: #d1d5db;
   font-style: italic;
 }
+
+/* Dark-theme look, matching Customer Loyalty and the rest of this app.
+   Colours come from the --fx-* values in src/theme/staffFeatures.css. */
+.SalesTrends-panel { background: var(--fx-card); border: 1px solid var(--fx-line); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); color: var(--fx-text); }
+.SalesTrends-panel h3 { color: var(--fx-title); }
+.SalesTrends-subtitle, .SalesTrends-loading { color: var(--fx-muted); }
+.SalesTrends-chart { border-bottom-color: var(--fx-line); }
+.SalesTrends-bar, .SalesTrends-monthly .SalesTrends-bar { background: var(--fx-accent); }
+.SalesTrends-delta.up { color: var(--fx-up); }
+.SalesTrends-delta.down { color: var(--fx-down); }
+.SalesTrends-day-label, .SalesTrends-veg-day { color: var(--fx-muted); }
+.SalesTrends-veg-bar { background: var(--fx-track); }
+.SalesTrends-veg-pct { color: var(--fx-up); }
+.SalesTrends-veg-pct.nonveg { color: var(--fx-nonveg); }
+.SalesTrends-insights-title { color: var(--fx-accent); }
+.SalesTrends-insight-row { border-color: var(--fx-line); color: var(--fx-text); background: var(--fx-card-2); }
+.SalesTrends-toggle { border-color: var(--fx-accent); background: transparent; color: var(--fx-accent); }
+.SalesTrends-toggle:hover, .SalesTrends-toggle:focus-visible { background: var(--fx-accent); color: var(--fx-on-accent); }
+.SalesTrends-overlay { background: var(--fx-card-2); color: var(--fx-title); border: 1px solid var(--fx-line); }
+.SalesTrends-overlay span { color: var(--fx-muted); }

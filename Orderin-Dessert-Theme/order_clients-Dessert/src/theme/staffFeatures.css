@@ -15,3 +15,27 @@
   --sf-soft-rgb: 245, 223, 187;
   --sf-soft-strong: #b5823f;
 }
+
+/* Finance > Charges & taxes and Discounts panels: a dark card with cream text
+   and gold buttons, like the order tables. They were white with the page's
+   cream text, so nothing on them could be read. */
+.billing-settings {
+  --bs-bg: #261013; --bs-fg: #fdf6ea; --bs-title: #f2bb46; --bs-heading: #f2bb46;
+  --bs-border: rgba(242, 187, 70, 0.3); --bs-accent: #f2bb46;
+  --bs-save-bg: #f2bb46; --bs-save-fg: #3f0b11;
+  --bs-preview-bg: rgba(255, 255, 255, 0.05); --bs-rule: rgba(253, 246, 234, 0.18); --bs-rule-strong: rgba(253, 246, 234, 0.35);
+  --bs-danger: #fca5a5; --bs-focus: #f2bb46;
+}
+
+/* Finance analytics (Earnings, Sales Trends, Order Analytics) in the same
+   dark maroon look as the order tables and Customer Loyalty. */
+:root {
+  --fx-card: #261013; --fx-card-2: #34151a; --fx-line: rgba(242, 187, 70, 0.22);
+  --fx-title: #fdf6ea; --fx-text: rgba(253, 246, 234, 0.85); --fx-muted: rgba(245, 223, 187, 0.78);
+  --fx-accent: #f2bb46; --fx-on-accent: #3f0b11; --fx-track: rgba(253, 246, 234, 0.1);
+  --fx-up: #4ade80; --fx-down: #f87171; --fx-nonveg: #f0957d; --fx-warn: #fbbf24; --fx-earn: #7cc4ff;
+  --fx-high: #4ade80; --fx-high-bg: rgba(74, 222, 128, 0.1);
+  --fx-avg: #fbbf24; --fx-avg-bg: rgba(251, 191, 36, 0.1);
+  --fx-low: #f87171; --fx-low-bg: rgba(248, 113, 113, 0.1);
+  --fx-none: #cbd5e1; --fx-none-bg: rgba(203, 213, 225, 0.08);
+}

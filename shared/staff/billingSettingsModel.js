@@ -47,7 +47,9 @@ export const PRESETS = [
 export const applyPreset = (draft, presetId) => {
   const preset = PRESETS.find((p) => p.id === presetId);
   if (!preset) return draft;
-  const next = { taxes: [...(draft.taxes || [])], charges: [...(draft.charges || [])] };
+  // Keep everything else in the draft (the invoice details): dropping it
+  // crashed the Charges & taxes screen on the first quick-add.
+  const next = { ...draft, taxes: [...(draft.taxes || [])], charges: [...(draft.charges || [])] };
   if (preset.taxes) {
     const codes = new Set(preset.taxes.map((t) => t.code));
     next.taxes = next.taxes.filter((t) => !codes.has(t.code)).concat(preset.taxes.map((t) => ({ ...t })));

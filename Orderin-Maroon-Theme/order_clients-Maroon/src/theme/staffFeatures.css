@@ -15,3 +15,13 @@
   --sf-soft-rgb: 245, 223, 187;
   --sf-soft-strong: #b5823f;
 }
+
+/* Finance analytics (Earnings, Sales Trends, Order Analytics) in this app's
+   own look (Maroon Kitchen: cream cards, maroon titles, bronze bars). Used by the "Themed look" rules in those screens. */
+:root {
+  --fx-card: #fffdf8; --fx-card-2: #fbf3e8; --fx-line: rgba(63, 11, 17, 0.13);
+  --fx-title: #3f0b11; --fx-text: #261013; --fx-muted: #6b5a55;
+  --fx-accent: #9c6c34; --fx-on-accent: #ffffff; --fx-track: #f3e6d3;
+  --fx-earn: #3f0b11; --fx-tax: #9c6c34;
+  --fx-up: #15803d; --fx-down: #dc2626; --fx-nonveg: #c2410c; --fx-warn: #b45309;
+}

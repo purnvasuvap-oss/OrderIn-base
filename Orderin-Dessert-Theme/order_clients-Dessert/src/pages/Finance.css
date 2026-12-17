@@ -1374,3 +1374,21 @@ td {
    the table number / phone under a customer never below 12px. */
 .fin-nav-btn { min-height: 44px; box-sizing: border-box; }
 .fin-table-no { font-size: max(12px, 0.9em); }
+
+/* Readable Finance text on the dessert theme (labels were cream on bronze,
+   black on the dark tables, or cream on the light earnings cards). */
+.fin-app .fin-nav-btn, .fin-app .fin-manual-order-btn { color: #3f0b11; }
+.fin-app .fin-manual-order-btn:hover { background: #c99550; }
+.fin-app .fin-nav-btn.active { background: #3f0b11; color: #f2bb46; box-shadow: inset 0 0 0 1px #f2bb46, 0 4px 8px rgba(0, 0, 0, 0.2); }
+.fin-app .fin-orders-table { --fin-strong: #fdf6ea; --fin-muted: #f5dfbb; --fin-faint: #f5dfbb; }
+.fin-app .print-btn { color: #f2bb46; }
+.fin-app .print-btn svg path { fill: currentColor; }
+
+/* Earnings Calculation cards in this app's own colours, like Customer
+   Loyalty (they were white and pale blue/orange; the colours were inline,
+   hence !important). Colours: --fx-* in src/theme/staffFeatures.css. */
+.fin-app .fin-earnings-filter-card, .fin-app .fin-earnings-section { background: var(--fx-card-2) !important; border: 1px solid var(--fx-line); --fin-card-title: var(--fx-title); }
+.fin-app .fin-earnings-summary-card, .fin-app .fin-earnings-breakdown-card, .fin-app .fin-earnings-type-card { background: var(--fx-card) !important; border-color: var(--fx-line) !important; color: var(--fx-text); --fin-strong: var(--fx-title); --fin-muted: var(--fx-muted); --fin-faint: var(--fx-muted); --fin-earn: var(--fx-earn); --fin-tax: var(--fx-tax, var(--fx-accent)); --fin-chip: var(--fx-text); --fin-chip-bg: var(--fx-track); }
+.fin-app .fin-earnings-summary-card:first-child { border-color: var(--fx-earn) !important; }
+.fin-app .fin-earnings-summary-card:last-child { border-color: var(--fx-tax, var(--fx-accent)) !important; }
+.fin-app .fin-earnings-filter-controls span { color: var(--fx-muted) !important; }

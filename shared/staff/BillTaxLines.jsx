@@ -23,8 +23,9 @@ export const billExtraLines = (order) => {
     .filter((l) => !SKIP.has(l.code) && Number.isFinite(l.amount) && l.amount !== 0);
 };
 
-const rowStyle = { fontSize: "12px", color: "#666" };
-const valueStyle = { fontWeight: "700", color: "#000" };
+// Colours come from the page when it sets them (dark Finance tables), else grey and black.
+const rowStyle = { fontSize: "12px", color: "var(--fin-muted, #666)" };
+const valueStyle = { fontWeight: "700", color: "var(--fin-strong, #000)" };
 
 export default function BillTaxLines({ order, formatCurrency }) {
   const fmt = (n) => (formatCurrency ? formatCurrency(n) : (Number(n) || 0).toFixed(2));

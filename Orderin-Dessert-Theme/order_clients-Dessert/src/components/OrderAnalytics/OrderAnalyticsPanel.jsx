@@ -6,10 +6,10 @@ import "./OrderAnalyticsPanel.css";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const ORDER_CATEGORIES = {
-  HIGHLY_ORDERED: { label: "Highly Ordered", minPct: 15, color: "#15803d", bg: "#dcfce7" },
-  AVERAGE_ORDERED: { label: "Average Ordered", minPct: 5, color: "#b45309", bg: "#fef3c7" },
-  LOW_ORDERED: { label: "Low Ordered", minPct: 0.1, color: "#dc2626", bg: "#fee2e2" },
-  NOT_ORDERED: { label: "Not Ordered", minPct: 0, color: "#6b7280", bg: "#f1f5f9" },
+  HIGHLY_ORDERED: { label: "Highly Ordered", minPct: 15, color: "var(--fx-high, #15803d)", bg: "var(--fx-high-bg, #dcfce7)" },
+  AVERAGE_ORDERED: { label: "Average Ordered", minPct: 5, color: "var(--fx-avg, #b45309)", bg: "var(--fx-avg-bg, #fef3c7)" },
+  LOW_ORDERED: { label: "Low Ordered", minPct: 0.1, color: "var(--fx-low, #dc2626)", bg: "var(--fx-low-bg, #fee2e2)" },
+  NOT_ORDERED: { label: "Not Ordered", minPct: 0, color: "var(--fx-none, #6b7280)", bg: "var(--fx-none-bg, #f1f5f9)" },
 };
 
 function OrderAnalyticsPanel() {
