@@ -17,3 +17,13 @@
   --sf-soft-rgb: 209, 213, 219;
   --sf-soft-strong: #9ca3af;
 }
+
+/* Finance analytics (Earnings, Sales Trends, Order Analytics) in this app's
+   own look (Black: white cards, near-black titles, red accents). Used by the "Themed look" rules in those screens. */
+:root {
+  --fx-card: #ffffff; --fx-card-2: #f9fafb; --fx-line: #e5e7eb;
+  --fx-title: #111827; --fx-text: #1f2937; --fx-muted: #4b5563;
+  --fx-accent: #dc2626; --fx-on-accent: #ffffff; --fx-track: #eef0f3;
+  --fx-earn: #111827; --fx-tax: #dc2626;
+  --fx-up: #15803d; --fx-down: #dc2626; --fx-nonveg: #c2410c; --fx-warn: #b45309;
+}

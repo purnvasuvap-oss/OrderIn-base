@@ -1354,3 +1354,12 @@ td {
    the table number / phone under a customer never below 12px. */
 .fin-nav-btn { min-height: 44px; box-sizing: border-box; }
 .fin-table-no { font-size: max(12px, 0.9em); }
+
+/* Earnings Calculation cards in this app's own colours, like Customer
+   Loyalty (they were white and pale blue/orange; the colours were inline,
+   hence !important). Colours: --fx-* in src/theme/staffFeatures.css. */
+.fin-app .fin-earnings-filter-card, .fin-app .fin-earnings-section { background: var(--fx-card-2) !important; border: 1px solid var(--fx-line); --fin-card-title: var(--fx-title); }
+.fin-app .fin-earnings-summary-card, .fin-app .fin-earnings-breakdown-card, .fin-app .fin-earnings-type-card { background: var(--fx-card) !important; border-color: var(--fx-line) !important; color: var(--fx-text); --fin-strong: var(--fx-title); --fin-muted: var(--fx-muted); --fin-faint: var(--fx-muted); --fin-earn: var(--fx-earn); --fin-tax: var(--fx-tax, var(--fx-accent)); --fin-chip: var(--fx-text); --fin-chip-bg: var(--fx-track); }
+.fin-app .fin-earnings-summary-card:first-child { border-color: var(--fx-earn) !important; }
+.fin-app .fin-earnings-summary-card:last-child { border-color: var(--fx-tax, var(--fx-accent)) !important; }
+.fin-app .fin-earnings-filter-controls span { color: var(--fx-muted) !important; }

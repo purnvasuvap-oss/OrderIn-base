@@ -535,11 +535,11 @@ function App() {
           </div>
 
           {loadingAccounts ? (
-            <div style={{ padding: "40px", textAlign: "center", color: "#666" }}>
+            <div style={{ padding: "40px", textAlign: "center", color: "var(--fin-muted, #666)" }}>
               Loading all customer orders...
             </div>
           ) : filteredOrders.length === 0 ? (
-            <div style={{ padding: "40px", textAlign: "center", color: "#999" }}>
+            <div style={{ padding: "40px", textAlign: "center", color: "var(--fin-faint, #999)" }}>
               {allCustomerOrders.length === 0 ? "No orders found" : "No orders match your search"}
             </div>
           ) : (
@@ -573,7 +573,7 @@ function App() {
                         {order.itemDetails && order.itemDetails.map((item, idx) => (
                           <div key={idx} style={{ marginBottom: "10px", paddingBottom: "10px", borderBottom: idx < order.itemDetails.length - 1 ? "1px solid #eee" : "none" }}>
                             <div style={{ fontWeight: "700" }}>{item.quantity}x {item.name}</div>
-                            <div style={{ fontSize: "12px", color: "#666", marginTop: "3px" }}>₹{item.price} × {item.quantity} = ₹{item.total}</div>
+                            <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginTop: "3px" }}>₹{item.price} × {item.quantity} = ₹{item.total}</div>
                           </div>
                         ))}
                       </td>
@@ -582,7 +582,7 @@ function App() {
                           order.specs.map((spec, idx) => (
                             <div key={idx} style={{ marginBottom: "8px", paddingBottom: "8px", borderBottom: idx < order.specs.length - 1 ? "1px solid #eee" : "none" }}>
                               <div style={{ fontWeight: "600", fontSize: "13px" }}>{spec.name}</div>
-                              <div style={{ fontSize: "12px", color: "#666", marginTop: "2px" }}>
+                              <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginTop: "2px" }}>
                                 {spec.instructions && spec.instructions !== "-" ? spec.instructions : "No special instructions"}
                               </div>
                             </div>
@@ -593,8 +593,8 @@ function App() {
                       </td>
                       <td>
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                          <div style={{ fontSize: "12px", color: "#666" }}>
-                            Subtotal: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.subtotal)}</span>
+                          <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)" }}>
+                            Subtotal: <span style={{ fontWeight: "700", color: "var(--fin-strong, #000)" }}>₹{formatCurrency(order.subtotal)}</span>
                           </div>
                           <BillTaxLines order={order} formatCurrency={formatCurrency} />
                           <div style={{ fontSize: "13px", fontWeight: "700", color: "#e74c3c", paddingTop: "4px", borderTop: "1px solid #eee" }}>
@@ -603,13 +603,13 @@ function App() {
                         </div>
                       </td>
                       <td>
-                        <div style={{ color: "#000" }}>{order.paymentType || "Online"}</div>
-                        <div style={{ color: "#000" }}>₹{formatCurrency(order.paidAmount)}</div>
+                        <div style={{ color: "var(--fin-strong, #000)" }}>{order.paymentType || "Online"}</div>
+                        <div style={{ color: "var(--fin-strong, #000)" }}>₹{formatCurrency(order.paidAmount)}</div>
                       </td>
                       <td>
                         {order.timestamp ? (
                           <>
-                            <div style={{ fontSize: "12px", color: "#666" }}>
+                            <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)" }}>
                               {new Date(order.timestamp.toDate?.() || order.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                             </div>
                             <strong>{formatTime(order.timestamp)}</strong>
@@ -730,11 +730,11 @@ function App() {
             </button>
           </div>
           {loadingTransit ? (
-            <div style={{ padding: "40px", textAlign: "center", color: "#666" }}>
+            <div style={{ padding: "40px", textAlign: "center", color: "var(--fin-muted, #666)" }}>
               Loading daily transit orders...
             </div>
           ) : dailyTransitOrders.length === 0 ? (
-            <div style={{ padding: "40px", textAlign: "center", color: "#999" }}>
+            <div style={{ padding: "40px", textAlign: "center", color: "var(--fin-faint, #999)" }}>
               No orders found for today
             </div>
           ) : (
@@ -767,7 +767,7 @@ function App() {
                           {order.itemDetails && order.itemDetails.map((item, idx) => (
                             <div key={idx} style={{ marginBottom: "10px", paddingBottom: "10px", borderBottom: idx < order.itemDetails.length - 1 ? "1px solid #eee" : "none" }}>
                               <div style={{ fontWeight: "700" }}>{item.quantity}x {item.name}</div>
-                              <div style={{ fontSize: "12px", color: "#666", marginTop: "3px" }}>₹{item.price} × {item.quantity} = ₹{item.total}</div>
+                              <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginTop: "3px" }}>₹{item.price} × {item.quantity} = ₹{item.total}</div>
                             </div>
                           ))}
                         </td>
@@ -776,7 +776,7 @@ function App() {
                             order.specs.map((spec, idx) => (
                               <div key={idx} style={{ marginBottom: "8px", paddingBottom: "8px", borderBottom: idx < order.specs.length - 1 ? "1px solid #eee" : "none" }}>
                                 <div style={{ fontWeight: "600", fontSize: "13px" }}>{spec.name}</div>
-                                <div style={{ fontSize: "12px", color: "#666", marginTop: "2px" }}>
+                                <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginTop: "2px" }}>
                                   {spec.instructions && spec.instructions !== "-" ? spec.instructions : "No special instructions"}
                                 </div>
                               </div>
@@ -787,8 +787,8 @@ function App() {
                         </td>
                         <td>
                           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                            <div style={{ fontSize: "12px", color: "#666" }}>
-                              Subtotal: <span style={{ fontWeight: "700", color: "#000" }}>₹{formatCurrency(order.subtotal)}</span>
+                            <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)" }}>
+                              Subtotal: <span style={{ fontWeight: "700", color: "var(--fin-strong, #000)" }}>₹{formatCurrency(order.subtotal)}</span>
                             </div>
                             <BillTaxLines order={order} formatCurrency={formatCurrency} />
                             <div style={{ fontSize: "13px", fontWeight: "700", color: "#e74c3c", paddingTop: "4px", borderTop: "1px solid #eee" }}>
@@ -934,14 +934,14 @@ function App() {
                 {/* Summary Cards */}
                 <div className="fin-earnings-summary-grid">
                   <div className="fin-earnings-summary-card" style={{ background: "#f0f7ff", padding: "20px", borderRadius: "12px", border: "2px solid #2196f3" }}>
-                    <div style={{ fontSize: "12px", color: "#666", marginBottom: "5px", fontWeight: "600" }}>TOTAL EARNINGS</div>
-                    <div style={{ fontSize: "28px", fontWeight: "700", color: "#2196f3" }}>₹{formatCurrency(earningsData.totalEarnings)}</div>
-                    <div style={{ fontSize: "12px", color: "#666", marginTop: "5px" }}>Orders: {filteredEarnings.length}</div>
+                    <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginBottom: "5px", fontWeight: "600" }}>TOTAL EARNINGS</div>
+                    <div style={{ fontSize: "28px", fontWeight: "700", color: "var(--fin-earn, #2196f3)" }}>₹{formatCurrency(earningsData.totalEarnings)}</div>
+                    <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginTop: "5px" }}>Orders: {filteredEarnings.length}</div>
                   </div>
                   <div className="fin-earnings-summary-card" style={{ background: "#fff3e0", padding: "20px", borderRadius: "12px", border: "2px solid #ff9800" }}>
-                    <div style={{ fontSize: "12px", color: "#666", marginBottom: "5px", fontWeight: "600" }}>TOTAL TAX</div>
-                    <div style={{ fontSize: "28px", fontWeight: "700", color: "#ff9800" }}>₹{formatCurrency(earningsData.totalTax)}</div>
-                    <div style={{ fontSize: "12px", color: "#666", marginTop: "5px" }}>From all payments</div>
+                    <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginBottom: "5px", fontWeight: "600" }}>TOTAL TAX</div>
+                    <div style={{ fontSize: "28px", fontWeight: "700", color: "var(--fin-tax, #ff9800)" }}>₹{formatCurrency(earningsData.totalTax)}</div>
+                    <div style={{ fontSize: "12px", color: "var(--fin-muted, #666)", marginTop: "5px" }}>From all payments</div>
                   </div>
                 </div>
 
@@ -957,7 +957,7 @@ function App() {
                     {Object.entries(earningsData.byPaymentType).map(([type, data]) => (
                       <div key={type} className="fin-earnings-type-card" style={{ background: "white", border: "1px solid #eee" }}>
                         <div className="fin-earnings-type-name">{type}</div>
-                        <div className="fin-earnings-type-value" style={{ color: "#2196f3" }}>
+                        <div className="fin-earnings-type-value" style={{ color: "var(--fin-earn, #2196f3)" }}>
                           ₹{formatCurrency(data.earnings)}
                         </div>
                         <div className="fin-earnings-type-count">
@@ -986,7 +986,7 @@ function App() {
                     {Object.entries(earningsData.byPaymentType).map(([type, data]) => (
                       <div key={`tax-${type}`} className="fin-earnings-type-card" style={{ background: "white", border: "1px solid #eee" }}>
                         <div className="fin-earnings-type-name">{type} TAX</div>
-                        <div className="fin-earnings-type-value tax-value" style={{ color: "#ff9800" }}>
+                        <div className="fin-earnings-type-value tax-value" style={{ color: "var(--fin-tax, #ff9800)" }}>
                           ₹{formatCurrency(data.tax)}
                         </div>
                         <div className="fin-earnings-type-count">

@@ -97,7 +97,7 @@ exports[`Finance > matches the snapshot 1`] = `
         </svg>
       </div>
       <div
-        style="padding: 40px; text-align: center; color: rgb(102, 102, 102);"
+        style="padding: 40px; text-align: center; color: var(--fin-muted, #666);"
       >
         Loading all customer orders...
       </div>
