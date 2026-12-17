@@ -816,3 +816,54 @@
   align-items: center;
   justify-content: center;
 }
+
+/* ===== Notifications in the Green Bowl theme =====
+   Dark green panel and items, white headings and gold supporting text,
+   at every width. The close (X) is 44px and has its own space at the end
+   of the tab bar, so it no longer sits on the "Order Alerts" tab. */
+.notification-content { background: #043927; color: #f4f6f4; border: 1px solid rgba(212, 175, 55, 0.25); }
+.notification-content .tab-bar { padding-right: 52px; background: #043927; border-bottom: 1px solid rgba(212, 175, 55, 0.25); }
+.notification-content .tab-button { min-height: 48px; background: transparent; color: rgba(244, 246, 244, 0.75); font-size: 14px; }
+.notification-content .tab-button:hover { background: rgba(212, 175, 55, 0.08); color: #f4f6f4; }
+.notification-content .tab-button.active { color: #d4af37; border-bottom-color: #d4af37; background: rgba(212, 175, 55, 0.12); }
+.notification-content .close-btn {
+  top: 2px; right: 4px; width: 44px; height: 44px;
+  color: #d4af37; border-radius: 10px;
+}
+.notification-content .close-btn:hover,
+.notification-content .close-btn:focus-visible { color: #f4f6f4; background: rgba(212, 175, 55, 0.16); }
+.notification-content .tab-content::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.45); }
+.notification-content .empty-state { color: #d4af37; }
+
+.notification-content .activity-item,
+.notification-content .feedback-item,
+.notification-content .order-alert-item {
+  background: #0b4a33;
+  border: 1px solid rgba(212, 175, 55, 0.18);
+  border-left: 4px solid #d4af37;
+  box-shadow: none;
+}
+.notification-content .activity-item:hover,
+.notification-content .feedback-item:hover,
+.notification-content .order-alert-item:hover { background: #0e553b; box-shadow: none; }
+.notification-content .order-alert-item.billing-issue { border-left-color: #fca5a5; }
+.notification-content .activity-message,
+.notification-content .customer-name { color: #f4f6f4; }
+.notification-content .activity-time,
+.notification-content .feedback-phone,
+.notification-content .feedback-footer-section,
+.notification-content .feedback-timestamp,
+.notification-content .alert-section-title,
+.notification-content .rating-label,
+.notification-content .text-label { color: #d4af37; }
+.notification-content .feedback-comment { color: #f4f6f4; background: rgba(212, 175, 55, 0.08); }
+.notification-content .feedback-divider { background: rgba(212, 175, 55, 0.2); }
+.notification-content .feedback-index { background: rgba(212, 175, 55, 0.16); color: #d4af37; box-shadow: none; }
+.notification-content .rating-stars { background: rgba(212, 175, 55, 0.1); }
+.notification-content .star.filled { color: #d4af37; }
+.notification-content .star.empty { color: rgba(244, 246, 244, 0.3); }
+.notification-content .alert-badge.queued { background: rgba(147, 197, 253, 0.16); color: #bfdbfe; }
+.notification-content .alert-badge.billing-issue-badge { background: rgba(252, 165, 165, 0.16); color: #fecaca; }
+.notification-content .activity-time,
+.notification-content .feedback-phone,
+.notification-content .alert-badge { font-size: 12px; }

@@ -56,3 +56,19 @@ offers change stock and prices from other pages. Finance has no collection of
 its own (it reads orders and the menu), and inventory is also written by the
 POS and by automatic stock deductions, so those passcodes still only guard
 the staff app's screens.
+
+### Showing saved passcodes to the admin
+
+The admin panel's "View old passcodes" can show section passcodes in plain
+text. `adminSetCredential` keeps, next to the hash, an AES-256-GCM sealed copy
+(`src/passcodeSeal.js`), and only `adminListCredentials` opens it, only for an
+admin. Sign-in still checks the hash. Staff login passwords are never sealed.
+
+The key is `PASSCODE_SEAL_KEY` (32 random bytes, base64) in
+`auth-functions/.env`, which is git-ignored. Make one with
+`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+Keep the same key from then on: with a different key, passcodes saved
+earlier show as protected again, until they are set once more. Without a key,
+nothing is sealed and every passcode shows as protected (the old behaviour).
+Passcodes saved before this existed are stored only as a hash and can never
+be shown: the admin panel labels them and says to set them again.

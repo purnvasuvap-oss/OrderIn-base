@@ -193,3 +193,29 @@ label.veg-toggle-ui { min-height: 44px !important; box-sizing: border-box; }
 /* Menu "All Veg": the whole label is the click target, so it gets the 44px
    height; the checkbox inside keeps its size and look. */
 label.menu-all-veg-control { min-height: 44px !important; box-sizing: border-box; }
+
+/* Menu page search with a clear (X) button (Green, Dessert, Maroon, Olive).
+   Even padding, a visible focus ring on the whole box, and a 44px X that
+   clears the text in one tap and puts the cursor back in the field. */
+.search-box.has-clear {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 2px 2px 2px 14px; box-sizing: border-box;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.search-box.has-clear input { flex: 1; min-width: 0; min-height: 44px; padding: 0; outline: none; box-shadow: none; }
+.search-box.has-clear input:focus, .search-box.has-clear input:focus-visible { outline: none; box-shadow: none; }
+.search-box.has-clear:focus-within {
+  box-shadow: 0 0 0 3px rgba(var(--sf-accent-rgb, 212, 175, 55), 0.55);
+}
+.search-box.has-clear .search-icon { flex-shrink: 0; line-height: 1; }
+.search-box.has-clear .search-clear {
+  flex-shrink: 0; width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer;
+}
+.search-box.has-clear .search-clear:hover,
+.search-box.has-clear .search-clear:focus-visible {
+  background: rgba(var(--sf-accent-rgb, 212, 175, 55), 0.18);
+  outline: 2px solid rgba(var(--sf-accent-rgb, 212, 175, 55), 0.8); outline-offset: -2px;
+}

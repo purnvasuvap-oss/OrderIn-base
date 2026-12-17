@@ -573,3 +573,11 @@
     display: none;
   }
 }
+/* "More tools" cards (shared StaffMoreTools, variant "modules"): the same
+   93px gold circle and gold icon as this dashboard's own module icons. */
+.sf-more-modules .sf-tool-circle{
+  width:93px; height:93px; min-width:93px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(211,167,73,.5); color:#D3A749;
+}
+.sf-more-modules .sf-tool-circle svg{ width:40px; height:40px; }

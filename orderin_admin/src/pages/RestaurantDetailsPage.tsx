@@ -15,6 +15,7 @@ import { PostpaidCard } from '../components/PostpaidCard';
 import { PublicDetailsCard } from '../components/PublicDetailsCard';
 import { BrandingCard } from '../components/BrandingCard';
 import { MenuToolsCard } from '../components/MenuToolsCard';
+import { PasscodeHistory } from '../components/PasscodeHistory';
 import { loadBankDetails, type BankDetails } from '../lib/bankDetails';
 import { format } from 'date-fns';
 import { selectSales, paymentMethodLabel, type ChannelFilter } from '../store/selectors';
@@ -1062,48 +1063,12 @@ export const RestaurantDetailsPage = () => {
           title={`${accessHistoryRole === 'menuAccess' ? 'Menu' : accessHistoryRole === 'FinanceAccess' ? 'Finance' : accessHistoryRole === 'InventoryAccess' ? 'Inventory' : 'Staff'} old passcodes`}
         >
           {accessHistoryRole && (
-            <div style={{ maxHeight: '60vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {accessCredentials.filter((credential) => credential.role === accessHistoryRole).length === 0 ? (
-                <p style={{ color: '#94a3b8', fontSize: '0.875rem' }}>No old passcodes configured.</p>
-              ) : (
-                accessCredentials
-                  .filter((credential) => credential.role === accessHistoryRole)
-                  .map((credential) => (
-                    <div key={credential.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.5rem', alignItems: 'center', padding: '0.6rem', borderRadius: '0.5rem', background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(148,163,184,0.15)' }}>
-                      {credential.secret ? (
-                      <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                        <input
-                          aria-label="Old passcode"
-                          type={accessVisibility[`old:${credential.id}`] ? 'text' : 'password'}
-                          value={credential.secret}
-                          readOnly
-                          style={{ minWidth: 0, flex: 1, padding: '0.55rem', borderRadius: '0.4rem', border: '1px solid rgba(148,163,184,0.25)', background: 'rgba(15,23,42,0.7)', color: '#f1f5f9' }}
-                        />
-                        <button
-                          type="button"
-                          aria-label="Show old passcode"
-                          onClick={() => setAccessVisibility((values) => ({ ...values, [`old:${credential.id}`]: !values[`old:${credential.id}`] }))}
-                          style={{ border: 'none', background: 'none', color: '#94a3b8', cursor: 'pointer' }}
-                        >
-                          {accessVisibility[`old:${credential.id}`] ? <EyeOff size={16} /> : <Eye size={16} />}
-                        </button>
-                      </div>
-                      ) : (
-                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Passcode set (hidden)</span>
-                      )}
-                      <button
-                        type="button"
-                        aria-label="Delete old passcode"
-                        disabled={accessSaving}
-                        onClick={() => void removeAccessCredential(credential)}
-                        style={{ border: 'none', background: 'none', color: '#f87171', cursor: 'pointer' }}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  ))
-              )}
-            </div>
+            <PasscodeHistory
+              key={accessHistoryRole}
+              credentials={accessCredentials.filter((credential) => credential.role === accessHistoryRole)}
+              saving={accessSaving}
+              onDelete={(credential) => void removeAccessCredential(credential)}
+            />
           )}
         </Modal>
 

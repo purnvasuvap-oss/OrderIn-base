@@ -542,7 +542,7 @@ exports[`Dashboard > matches the snapshot 1`] = `
       </section>
       <section
         aria-label="More tools"
-        class="sf-more"
+        class="sf-more sf-more-action"
       >
         <h3
           class="section-label sf-more-title"
@@ -550,30 +550,33 @@ exports[`Dashboard > matches the snapshot 1`] = `
           More tools
         </h3>
         <div
-          class="sf-grid"
+          class="cards-grid"
         >
-          <button
-            class="sf-card"
+          <div
+            class="action-card sf-tool-action"
             data-tool="kitchen"
-            type="button"
+            role="button"
+            tabindex="0"
           >
             <span
               class="sf-tag"
             >
               Open to all
             </span>
-            <h3>
+            <div
+              class="action-icon card-orders"
+            >
               <svg
                 aria-hidden="true"
                 class="lucide lucide-chef-hat"
                 fill="none"
-                height="18"
+                height="26"
                 stroke="currentColor"
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 stroke-width="2"
                 viewBox="0 0 24 24"
-                width="18"
+                width="26"
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <path
@@ -583,40 +586,45 @@ exports[`Dashboard > matches the snapshot 1`] = `
                   d="M6 17h12"
                 />
               </svg>
+            </div>
+            <h3>
               Kitchen Display
             </h3>
             <p>
               Full-screen order board for the kitchen line.
             </p>
-            <span
-              aria-hidden="true"
-              class="sf-go"
+            <button
+              aria-label="Open Kitchen Display"
+              type="button"
             >
-              Open Kitchen Display →
-            </span>
-          </button>
-          <button
-            class="sf-card"
+              Open
+            </button>
+          </div>
+          <div
+            class="action-card sf-tool-action"
             data-tool="tables"
-            type="button"
+            role="button"
+            tabindex="0"
           >
             <span
               class="sf-tag"
             >
               Open to all
             </span>
-            <h3>
+            <div
+              class="action-icon card-inventory"
+            >
               <svg
                 aria-hidden="true"
                 class="lucide lucide-layout-grid"
                 fill="none"
-                height="18"
+                height="26"
                 stroke="currentColor"
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 stroke-width="2"
                 viewBox="0 0 24 24"
-                width="18"
+                width="26"
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <rect
@@ -648,40 +656,45 @@ exports[`Dashboard > matches the snapshot 1`] = `
                   y="14"
                 />
               </svg>
+            </div>
+            <h3>
               Tables
             </h3>
             <p>
               Floor, seating and live table status.
             </p>
-            <span
-              aria-hidden="true"
-              class="sf-go"
+            <button
+              aria-label="Open Tables"
+              type="button"
             >
-              Open Tables →
-            </span>
-          </button>
-          <button
-            class="sf-card"
+              Open
+            </button>
+          </div>
+          <div
+            class="action-card sf-tool-action"
             data-tool="staff"
-            type="button"
+            role="button"
+            tabindex="0"
           >
             <span
               class="sf-tag"
             >
               Manager PIN
             </span>
-            <h3>
+            <div
+              class="action-icon card-finance"
+            >
               <svg
                 aria-hidden="true"
                 class="lucide lucide-users"
                 fill="none"
-                height="18"
+                height="26"
                 stroke="currentColor"
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 stroke-width="2"
                 viewBox="0 0 24 24"
-                width="18"
+                width="26"
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <path
@@ -699,40 +712,45 @@ exports[`Dashboard > matches the snapshot 1`] = `
                   r="4"
                 />
               </svg>
+            </div>
+            <h3>
               Staff Management
             </h3>
             <p>
               Staff, shifts, attendance and payroll.
             </p>
-            <span
-              aria-hidden="true"
-              class="sf-go"
+            <button
+              aria-label="Open Staff Management"
+              type="button"
             >
-              Open Staff Management →
-            </span>
-          </button>
-          <button
-            class="sf-card"
+              Open
+            </button>
+          </div>
+          <div
+            class="action-card sf-tool-action"
             data-tool="portal"
-            type="button"
+            role="button"
+            tabindex="0"
           >
             <span
               class="sf-tag"
             >
               Staff PIN
             </span>
-            <h3>
+            <div
+              class="action-icon card-menu"
+            >
               <svg
                 aria-hidden="true"
                 class="lucide lucide-circle-user"
                 fill="none"
-                height="18"
+                height="26"
                 stroke="currentColor"
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 stroke-width="2"
                 viewBox="0 0 24 24"
-                width="18"
+                width="26"
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <circle
@@ -749,40 +767,45 @@ exports[`Dashboard > matches the snapshot 1`] = `
                   d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"
                 />
               </svg>
+            </div>
+            <h3>
               My Staff Portal
             </h3>
             <p>
               Your shifts, attendance and payslips.
             </p>
-            <span
-              aria-hidden="true"
-              class="sf-go"
+            <button
+              aria-label="Open My Staff Portal"
+              type="button"
             >
-              Open My Staff Portal →
-            </span>
-          </button>
-          <button
-            class="sf-card"
+              Open
+            </button>
+          </div>
+          <div
+            class="action-card sf-tool-action"
             data-tool="settings"
-            type="button"
+            role="button"
+            tabindex="0"
           >
             <span
               class="sf-tag"
             >
               Open to all
             </span>
-            <h3>
+            <div
+              class="action-icon card-orders"
+            >
               <svg
                 aria-hidden="true"
                 class="lucide lucide-settings"
                 fill="none"
-                height="18"
+                height="26"
                 stroke="currentColor"
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 stroke-width="2"
                 viewBox="0 0 24 24"
-                width="18"
+                width="26"
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <path
@@ -794,67 +817,20 @@ exports[`Dashboard > matches the snapshot 1`] = `
                   r="3"
                 />
               </svg>
+            </div>
+            <h3>
               Settings
             </h3>
             <p>
               Online orders, billing, menu, tables and staff in one place.
             </p>
-            <span
-              aria-hidden="true"
-              class="sf-go"
+            <button
+              aria-label="Open Settings"
+              type="button"
             >
-              Open Settings →
-            </span>
-          </button>
-          <button
-            class="sf-card"
-            data-tool="reports"
-            type="button"
-          >
-            <span
-              class="sf-tag"
-            >
-              Finance PIN
-            </span>
-            <h3>
-              <svg
-                aria-hidden="true"
-                class="lucide lucide-chart-column"
-                fill="none"
-                height="18"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                viewBox="0 0 24 24"
-                width="18"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M3 3v16a2 2 0 0 0 2 2h16"
-                />
-                <path
-                  d="M18 17V9"
-                />
-                <path
-                  d="M13 17V5"
-                />
-                <path
-                  d="M8 17v-3"
-                />
-              </svg>
-              Reports
-            </h3>
-            <p>
-              Sales, top items and payments for today, 7 or 30 days.
-            </p>
-            <span
-              aria-hidden="true"
-              class="sf-go"
-            >
-              Open Reports →
-            </span>
-          </button>
+              Open
+            </button>
+          </div>
         </div>
       </section>
       <footer

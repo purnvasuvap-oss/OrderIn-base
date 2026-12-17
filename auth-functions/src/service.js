@@ -141,7 +141,10 @@ const adminPasscodeConfig = (env = process.env) => ({
 
 function createAuthService({
   db, FieldValue, mintToken, now = () => Date.now(), logger = SILENT_LOGGER, adminPasscode = adminPasscodeConfig(),
+  // Optional (src/passcodeSeal.js): keeps section passcodes readable for admins.
+  passcodeSeal = null,
 }) {
+  const sealFor = (kind, secret) => (kind === 'section' && passcodeSeal ? { sealed: passcodeSeal.seal(secret) } : {});
   const restRef = (rid) => db.collection('Restaurant').doc(rid);
   const secureCol = (rid) => restRef(rid).collection('secureCredentials');
   const legacyCol = (rid, name) => restRef(rid).collection('accessControl').doc('roles').collection(name);
@@ -229,6 +232,7 @@ function createAuthService({
               }
               : {}),
             hash,
+            ...sealFor(kind, secret),
             migratedAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
           });
@@ -503,6 +507,9 @@ function createAuthService({
     const items = snap.docs.map((d) => {
       const c = d.data();
       const updated = parseTimestamp(c.updatedAt);
+      // Section passcodes saved since sealing began can be shown to the admin.
+      // Older ones exist only as a hash: flagged legacy, never revealable.
+      const secret = c.kind === 'section' && passcodeSeal && c.hash ? passcodeSeal.open(c.sealed) : null;
       return {
         id: d.id,
         kind: c.kind,
@@ -511,6 +518,7 @@ function createAuthService({
         username: c.kind === 'login' ? c.username : undefined,
         configured: Boolean(c.hash),
         updatedAt: updated ? updated.getTime() : null,
+        ...(c.kind === 'section' ? { secret: secret || undefined, legacy: Boolean(c.hash) && !secret } : {}),
       };
     });
     // PayrollAccess stays in its old place (see top of file): report that it is set, nothing more.
@@ -550,6 +558,8 @@ function createAuthService({
     await ref.set({
       kind: 'section', name: role, docId: id,
       hash: await hashSecret(value),
+      // Always replaced or cleared with the hash, so an old copy never outlives it.
+      sealed: passcodeSeal ? passcodeSeal.seal(value) : FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     return { id: ref.id };

@@ -1482,15 +1482,29 @@ const MenuPage = () => {
       {/* ================= FILTER BAR ================= */}
       <div className="filters-bar">
         {/* Search */}
-        <div className="search-box">
-          <span className="search-icon">🔍</span>
+        <div className="search-box has-clear">
+          <span className="search-icon" aria-hidden="true">🔍</span>
           <input
             type="text"
+            aria-label="Search dishes"
             placeholder="Search dish name..."
             value={searchTerm}
             className="search-input"
             onChange={(e) => setSearchTerm(e.target.value)}
           />
+          {searchTerm && (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label="Clear search"
+              onClick={(e) => {
+                setSearchTerm("");
+                e.currentTarget.parentElement.querySelector("input")?.focus();
+              }}
+            >
+              ×
+            </button>
+          )}
         </div>
 
         {/* Category */}

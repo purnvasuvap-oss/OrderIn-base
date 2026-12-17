@@ -162,6 +162,42 @@ test('admin: list never returns secrets; set, use, delete', { skip }, async () =
   await rejects(service.adminSetCredential({ caller: ADMIN, rid: RID, role: 'mainLogin', username: 'x', secret: '12' }), 'invalid-argument');
 });
 
+test('admin: section passcodes saved with a seal key can be shown; older ones are legacy', { skip }, async () => {
+  const { createAuthService } = require('../src/service');
+  const { createPasscodeSeal } = require('../src/passcodeSeal');
+  const sealing = createAuthService({
+    db,
+    FieldValue: admin.firestore.FieldValue,
+    mintToken: async () => 'token',
+    now: () => clock,
+    passcodeSeal: createPasscodeSeal(require('crypto').randomBytes(32).toString('base64')),
+  });
+  // Saved before sealing existed: hash only.
+  await service.adminSetCredential({ caller: ADMIN, rid: RID, role: 'StaffAccess', secret: '5151' });
+  await sealing.adminSetCredential({ caller: ADMIN, rid: RID, role: 'InventoryAccess', secret: '7272' });
+
+  await rejects(sealing.adminListCredentials({ caller: { staff: true, rid: RID, role: 'mainLogin' }, rid: RID }), 'permission-denied');
+  const { credentials } = await sealing.adminListCredentials({ caller: ADMIN, rid: RID });
+  const inv = credentials.find((c) => c.id === 'section__InventoryAccess__passcode');
+  const staff = credentials.find((c) => c.id === 'section__StaffAccess__passcode');
+  assert.equal(inv.secret, '7272');
+  assert.equal(inv.legacy, false);
+  assert.equal(staff.secret, undefined);
+  assert.equal(staff.legacy, true);
+  // Logins are never revealed, and the stored doc keeps no plain copy.
+  assert.ok(credentials.filter((c) => c.kind === 'login').every((c) => c.secret === undefined && c.legacy === undefined));
+  const stored = JSON.stringify((await secure(RID, 'section__InventoryAccess__passcode').get()).data());
+  assert.ok(!stored.includes('7272'));
+  // Sign-in still works off the hash.
+  assert.deepEqual(await sealing.unlockSection({ caller: ADMIN, rid: RID, section: 'InventoryAccess', passcode: '7272', ip: 's' }), { ok: true });
+
+  // Changing it without the key clears the old sealed copy, so it never shows a stale passcode.
+  await service.adminSetCredential({ caller: ADMIN, rid: RID, role: 'InventoryAccess', secret: '8383' });
+  const after = (await sealing.adminListCredentials({ caller: ADMIN, rid: RID })).credentials.find((c) => c.id === inv.id);
+  assert.equal(after.secret, undefined);
+  assert.equal(after.legacy, true);
+});
+
 test('POS employee login sync and password change', { skip }, async () => {
   const manager = { staff: true, rid: RID, role: 'managerLogin', docId: 'E7' };
   const cashier = { staff: true, rid: RID, role: 'cashierLogin', docId: 'E9' };

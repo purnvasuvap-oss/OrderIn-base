@@ -15,3 +15,35 @@
   --sf-soft-rgb: 163, 184, 153;
   --sf-soft-strong: #899b81;
 }
+
+/* Settings (and Reports) pages in the Green Bowl dashboard style: dark green
+   cards with a gold top bar, white titles, gold text and gold "Open →"
+   links on the dark page, instead of white cards with dark green headings
+   that could not be read on the dark background. */
+.sf-page { color: #f4f6f4; }
+.sf-page .sf-page-head h1 { color: #f4f6f4; }
+.sf-page .sf-page-head p { color: #d4af37; opacity: 1; font-weight: 600; }
+.sf-page .sf-back { background: #043927; color: #d4af37; border: 1px solid rgba(212, 175, 55, 0.45); }
+.sf-page .sf-back:hover, .sf-page .sf-back:focus-visible { background: #0b4a33; }
+.sf-page .sf-grid { gap: 20px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.sf-page .sf-card {
+  position: relative; overflow: hidden;
+  background: #043927; color: #d4af37;
+  border: 1px solid rgba(212, 175, 55, 0.18); border-radius: 16px;
+  padding: 22px 22px 20px; gap: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+.sf-page .sf-card::before { content: ""; position: absolute; top: 0; left: 0; width: 60px; height: 4px; background: #d4af37; }
+.sf-page button.sf-card:hover, .sf-page button.sf-card:focus-visible { border-color: #d4af37; background: #06432e; }
+.sf-page .sf-card h2, .sf-page .sf-card h3 { color: #f4f6f4; font-size: 18px; }
+.sf-page .sf-card h2 svg, .sf-page .sf-card h3 svg { color: #d4af37; }
+.sf-page .sf-card p { color: #d4af37; opacity: 1; line-height: 1.6; }
+.sf-page .sf-card .sf-go { color: #d4af37; font-size: 14px; font-weight: 600; }
+.sf-page .sf-tag { background: rgba(212, 175, 55, 0.14); color: #d4af37; font-weight: 600; }
+.sf-page .sf-muted { color: #d4af37; opacity: 1; }
+.sf-page .sf-list li { border-bottom-color: rgba(212, 175, 55, 0.2); }
+.sf-page .sf-tabs { background: rgba(212, 175, 55, 0.1); }
+.sf-page .sf-tabs button[aria-pressed="true"] { background: #d4af37; color: #043927; }
+.sf-page .sf-stat { background: #0b4a33; border: 1px solid rgba(212, 175, 55, 0.2); }
+.sf-page .sf-primary-btn { background: #d4af37; color: #043927; min-height: 44px; }
+.sf-page .sf-primary-btn:hover, .sf-page .sf-primary-btn:focus-visible { background: #e2c25a; }

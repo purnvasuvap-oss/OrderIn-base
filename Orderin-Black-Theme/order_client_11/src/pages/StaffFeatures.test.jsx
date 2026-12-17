@@ -64,4 +64,36 @@ describe("staff Settings, Reports, More tools and page not found", () => {
     renderAt(<StaffMoreTools only={["settings", "reports"]} />);
     expect(screen.getAllByRole("button")).toHaveLength(2);
   });
+
+  it("More tools leaves Reports off the dashboard by default (Financial opens it)", () => {
+    renderAt(<StaffMoreTools />);
+    expect(screen.queryByText("Reports")).not.toBeInTheDocument();
+    expect(screen.getByText("Settings")).toBeInTheDocument();
+  });
+
+  it("More tools in the dashboard-card layouts labels each card with its own name", async () => {
+    const { container, unmount } = renderAt(<StaffMoreTools variant="modules" />);
+    const cards = [...container.querySelectorAll(".module-card")];
+    expect(cards).toHaveLength(5);
+    for (const card of cards) {
+      const name = card.querySelector("h3").textContent;
+      expect(card.querySelector(".module-bottom").textContent).toBe(`Open ${name} →`);
+    }
+    // Same tone classes as the app's own module cards (top bar, wave, link colour).
+    expect(container.querySelector('[data-tool="kitchen"]').className).toContain("orders-module");
+    expect(container.querySelector('[data-tool="kitchen"] .module-bottom').className).toContain("yellow-text");
+    expect(container.querySelectorAll(".module-badge")).toHaveLength(5);
+    await userEvent.click(screen.getByText("Settings"));
+    expect(screen.getByText(`at ${routes.settings}`)).toBeInTheDocument();
+    unmount();
+
+    const bare = renderAt(<StaffMoreTools variant="modules" tags={false} />);
+    expect(bare.container.querySelectorAll(".module-badge")).toHaveLength(0);
+    bare.unmount();
+
+    const action = renderAt(<StaffMoreTools variant="action" only={["kitchen", "tables"]} />);
+    expect(action.container.querySelectorAll(".action-card")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Open Kitchen Display" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Tables" })).toBeInTheDocument();
+  });
 });
